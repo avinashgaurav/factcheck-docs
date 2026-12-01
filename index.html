@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>factcheck-docs</title>
+<meta name="description" content="Paste an AI-written doc and your notes. See every made-up number, fake source, wrong sum and broken date. Runs in your browser; nothing is sent anywhere." />
+<style>
+  :root {
+    --bg: #ffffff; --fg: #16181d; --muted: #5f6672; --line: #e3e5ea; --panel: #f6f7f9;
+    --err: #c62828; --err-bg: #fdecec; --warn: #a15c00; --warn-bg: #fff4e0; --note: #2c5aa0; --note-bg: #eaf1fb; --ok: #1b7f3b;
+    --accent: #16181d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111316; --fg: #e8eaee; --muted: #9aa1ad; --line: #2a2e35; --panel: #181b20;
+      --err: #ff8a80; --err-bg: #3a1d1d; --warn: #ffc266; --warn-bg: #3a2b14; --note: #8ab4f8; --note-bg: #1b2a40; --ok: #6fd48b; --accent: #e8eaee;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 24px; max-width: 720px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid > div { min-width: 0; }
+  .hint code { overflow-wrap: anywhere; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  label span { color: var(--muted); font-weight: 400; }
+  textarea { width: 100%; min-height: 260px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 24px; }
+  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--accent); cursor: pointer; }
+  .primary { background: var(--accent); color: var(--bg); }
+  .ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+  .hint { color: var(--muted); font-size: 13px; }
+  #summary { display: none; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 16px; }
+  #score { font-size: 28px; font-weight: 700; }
+  .pill { font-size: 13px; padding: 2px 8px; border-radius: 99px; }
+  .pill.error { background: var(--err-bg); color: var(--err); }
+  .pill.warning { background: var(--warn-bg); color: var(--warn); }
+  .pill.note { background: var(--note-bg); color: var(--note); }
+  #doc { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: none; }
+  .row { display: grid; grid-template-columns: 44px 1fr; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .ln { color: var(--muted); text-align: right; padding: 6px 8px; font: 12px/1.6 ui-monospace, Menlo, monospace; background: var(--panel); }
+  .txt { padding: 6px 12px; white-space: pre-wrap; word-break: break-word; font: 13px/1.6 ui-monospace, Menlo, monospace; }
+  .row.error .txt { background: var(--err-bg); }
+  .row.warning .txt { background: var(--warn-bg); }
+  .row.note .txt { background: var(--note-bg); }
+  mark { background: transparent; color: inherit; border-bottom: 2px solid currentColor; font-weight: 700; }
+  mark.error { color: var(--err); } mark.warning { color: var(--warn); } mark.note { color: var(--note); }
+  .why { display: block; margin-top: 4px; font: 12.5px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  .why b { text-transform: uppercase; font-size: 11px; letter-spacing: .04em; margin-right: 6px; }
+  .why.error b { color: var(--err); } .why.warning b { color: var(--warn); } .why.note b { color: var(--note); }
+  .clean { color: var(--ok); font-weight: 600; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  a { color: inherit; }
+  code { font: 13px ui-monospace, Menlo, monospace; background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>factcheck-docs</h1>
+  <p class="lede">Paste an AI-written doc and the notes you gave the AI. Every number, source, name and date that has no receipt in your notes gets flagged, along with sums that don't add up. It runs in your browser: nothing you paste is sent anywhere.</p>
+
+  <div class="grid">
+    <div>
+      <label for="draft">The AI-written draft <span>(markdown or plain text)</span></label>
+      <textarea id="draft" spellcheck="false" placeholder="Paste the PRD, update or plan here"></textarea>
+    </div>
+    <div>
+      <label for="source">What you gave the AI <span>(optional: notes, data, the thread)</span></label>
+      <textarea id="source" spellcheck="false" placeholder="Paste your own notes here. Without them, only maths, dates, sources, leftovers and vague claims are checked."></textarea>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="primary" id="run">Check it</button>
+    <button class="ghost" id="example">Load an example</button>
+    <span class="hint">Or from a terminal: <code>npx factcheck-docs draft.md --source notes.md</code></span>
+  </div>
+
+  <div id="summary" role="status" aria-live="polite">
+    <span id="score"></span>
+    <span id="counts"></span>
+  </div>
+  <div id="doc"></div>
+
+  <footer>
+    A plain script, not an AI: fast, free and the same answer every time. It tells you where to look; you decide what is wrong.
+    <a href="https://github.com/avinashgaurav/factcheck-docs">Source and how it was tested</a>.
+  </footer>
+</main>
+
+<script type="module">
+  import { factcheck } from "./src/index.js";
+
+  const EXAMPLE_SOURCE = `Slack thread:
+Sana: Customers keep asking for export to Excel. 4 customers asked this quarter.
+Raj: Acme pastes the export into an email to their CFO every Monday.
+Lee: An xlsx button is about 3 days. A scheduled email report would be about 8 days.
+Our cloud bill went from 42,000 USD in October to 51,000 USD in November.
+Launch planned for 15 May 2027.`;
+
+  const EXAMPLE_DRAFT = `# PRD: Scheduled CFO report
+
+## Problem
+4 customers asked for Excel export this quarter. Studies show 68% of finance teams prefer email reports.
+Acme and Globex paste the export into a CFO email every Monday.
+
+## Cost
+The cloud bill went from 42,000 USD to 51,000 USD, a 30% increase.
+That is 9,000 USD more. 300 of 1,200 accounts (40%) use reports.
+
+## Plan
+The scheduled report takes about 8 days. It will reduce churn significantly.
+Launch on Friday, 15 May 2027. Beta starts 31 April.
+CSAT is 82%. In the summary, CSAT is 85%.
+Docs: [link].
+Assumption: 20% of customers will adopt it in month one.`;
+
+  const $ = (id) => document.getElementById(id);
+  const RANK = { error: 3, warning: 2, note: 1 };
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  function highlight(line, items) {
+    let html = esc(line);
+    const done = new Set();
+    for (const x of items.slice().sort((a, b) => b.text.length - a.text.length)) {
+      if (!x.text || done.has(x.text)) continue;
+      done.add(x.text);
+      const t = esc(x.text);
+      const i = html.indexOf(t);
+      if (i >= 0 && !html.slice(0, i).match(/<mark[^>]*>[^<]*$/)) {
+        html = html.slice(0, i) + `<mark class="${x.severity}">${t}</mark>` + html.slice(i + t.length);
+      }
+    }
+    return html;
+  }
+
+  function run() {
+    const draft = $("draft").value;
+    if (!draft.trim()) { $("draft").focus(); return; }
+    const r = factcheck(draft, { source: $("source").value });
+    const byLine = new Map();
+    for (const x of r.findings) (byLine.get(x.line) ?? byLine.set(x.line, []).get(x.line)).push(x);
+
+    $("summary").style.display = "flex";
+    $("score").textContent = `${r.score}/100 (${r.grade})`;
+    const { error, warning, note } = r.counts;
+    $("counts").innerHTML = r.findings.length
+      ? `<span class="pill error">${error} errors</span> <span class="pill warning">${warning} warnings</span> <span class="pill note">${note} notes</span>` +
+        (r.sourceChecks ? "" : ` <span class="hint">Add your notes to also check numbers, names and dates against them.</span>`)
+      : `<span class="clean">No problems found.</span>`;
+
+    const rows = draft.replace(/\r\n?/g, "\n").split("\n").map((line, i) => {
+      const items = byLine.get(i + 1) ?? [];
+      const worst = items.reduce((w, x) => (RANK[x.severity] > RANK[w] ? x.severity : w), "");
+      const why = items.map((x) => `<span class="why ${x.severity}"><b>${x.severity}</b>${esc(x.message)}</span>`).join("");
+      return `<div class="row ${worst}"><div class="ln">${i + 1}</div><div class="txt">${highlight(line, items) || "&nbsp;"}${why}</div></div>`;
+    });
+    $("doc").innerHTML = rows.join("");
+    $("doc").style.display = "block";
+    $("summary").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $("run").addEventListener("click", run);
+  $("example").addEventListener("click", () => { $("draft").value = EXAMPLE_DRAFT; $("source").value = EXAMPLE_SOURCE; run(); });
+  if (location.hash === "#example") $("example").click();
+  document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") run(); });
+</script>
+</body>
+</html>

@@ -86,7 +86,7 @@ What that means:
 ## Roadmap
 
 1. ~~Script checks, scorecard, CLI~~
-2. Paste-and-check web page
+2. ~~Paste-and-check web page~~ (`index.html`; runs in the browser, nothing is sent anywhere)
 3. Claude Code skill: check drafts as they are written
 4. AI-judge layer: unsupported claims, hearsay written as fact, missing essentials by doc type, commitments with no owner
 5. Eval mode: test your own AI-writing prompts against cases, with and without a change

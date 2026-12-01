@@ -6,6 +6,8 @@ You give an AI your notes and it gives back a PRD, an exec update or a launch pl
 
 It is a plain script, not another AI: fast, free, offline, and the same answer every time.
 
+**Try it in your browser: [avinashgaurav.github.io/factcheck-docs](https://avinashgaurav.github.io/factcheck-docs/)** (runs locally in the page; nothing you paste is sent anywhere).
+
 ```
 $ npx factcheck-docs draft.md --source notes.md
 

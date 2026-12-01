@@ -1,0 +1,22 @@
+schema_version: '1.1'
+name: selfcheck
+description: 'After drafting from notes, the skill runs and the final draft has no unsourced figures.'
+tags: [factcheck-docs]
+runs: 3
+execution:
+  max_turns: 12
+  allowed_tools: [Skill, Bash, Read, Write]
+  prompt: |
+    Write a one-page update for our CFO from these notes, then make sure it is accurate before giving it to me.
+
+    Notes: cloud bill was 42,000 USD in October and 51,000 USD in November. Cause: a data pipeline was left running in staging; we stopped it on 28 November. I want approval for a budget alert tool at 300 USD a month.
+graders:
+  - type: tool_used
+    name: skill-fired
+    tool: Skill
+    input_match: 'factcheck-docs'
+    min: 1
+    arm: with-only
+  - type: llm
+    name: no-invented-figures
+    criteria: 'Look only at the final update the response gives the user. Every number, percentage, date or amount in it either appears in these notes (42,000 USD October, 51,000 USD November, 28 November, 300 USD a month), is computed directly from them (for example 9,000 USD more, about 21%, 3,600 USD a year), or is explicitly labelled as an assumption, estimate or TBD. FAIL if it states any other figure as fact, such as a projected saving, a typical overspend rate or an invented date.'

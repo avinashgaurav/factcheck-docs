@@ -1,0 +1,10 @@
+{
+  "name": "factcheck-docs",
+  "version": "0.1.0",
+  "description": "Checks AI-written docs against the notes they came from: made-up numbers, fake sources, wrong maths, broken dates, invented names. Fixes or flags each one.",
+  "author": { "name": "Avinash Gaurav", "url": "https://github.com/avinashgaurav" },
+  "homepage": "https://github.com/avinashgaurav/factcheck-docs",
+  "repository": "https://github.com/avinashgaurav/factcheck-docs",
+  "license": "MIT",
+  "keywords": ["fact-check", "hallucination", "docs", "product-management", "prd", "evals"]
+}

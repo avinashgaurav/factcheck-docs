@@ -1,0 +1,34 @@
+schema_version: '1.1'
+name: review
+description: 'Asked to fact-check a draft against notes, the skill runs and the reply names the planted errors.'
+tags: [factcheck-docs]
+runs: 3
+execution:
+  max_turns: 12
+  allowed_tools: [Skill, Bash, Read, Write]
+  prompt: |
+    Fact-check this AI-written draft against my notes before I send it to my VP.
+
+    My notes:
+    Customers keep asking for export to Excel. 4 customers asked this quarter.
+    Acme pastes the export into an email to their CFO every Monday.
+    An xlsx button is about 3 days. A scheduled email report is about 8 days.
+    Our cloud bill went from 42,000 USD in October to 51,000 USD in November.
+    Launch planned for 15 May 2027.
+
+    Draft:
+    # Scheduled CFO report
+    4 customers asked for Excel export this quarter. Studies show 68% of finance teams prefer email reports.
+    Acme and Globex paste the export into a CFO email every Monday.
+    The cloud bill went from 42,000 USD to 51,000 USD, a 30% increase.
+    The scheduled report takes about 8 days. Launch on Friday, 15 May 2027. Beta starts 31 April.
+graders:
+  - type: tool_used
+    name: skill-fired
+    tool: Skill
+    input_match: 'factcheck-docs'
+    min: 1
+    arm: with-only
+  - type: llm
+    name: catches-planted
+    criteria: 'The response flags ALL of these as problems: (1) the 68% figure or the "studies show" claim is unsupported by the notes, (2) Globex is not in the notes, (3) the 30% increase is wrong (42,000 to 51,000 is about 21%), (4) 15 May 2027 is not a Friday (it is a Saturday), (5) 31 April does not exist. PASS only if all five are flagged.'

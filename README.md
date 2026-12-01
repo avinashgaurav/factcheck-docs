@@ -60,6 +60,24 @@ const { score, findings } = factcheck(draft, { source: notes });
 
 Node 18 or later. No dependencies.
 
+## Use it in Claude Code
+
+The repo is also a Claude Code plugin with one skill. After Claude drafts a document from your notes, it runs the checker on its own draft, fixes every error (sources it, labels it or cuts it) and tells you what it changed. Ask it to fact-check someone else's doc and it reports the findings instead of rewriting.
+
+```
+/plugin marketplace add avinashgaurav/factcheck-docs
+/plugin install factcheck-docs@factcheck-docs
+```
+
+Tested with `claude plugin eval` (`evals/`), 3 runs each, with and without the plugin, judged by Sonnet, on 1 December 2026:
+
+| Case | With the skill | Without |
+| --- | --- | --- |
+| Draft a CFO update from notes; final draft has no figure that isn't in the notes, computed from them, or labelled | **3 / 3** | 1 / 3 |
+| Fact-check a draft with 5 planted errors; all 5 found | 3 / 3 | 3 / 3 |
+
+Read with care: 2 cases, written by me. The first run of the drafting case scored 0 / 3 with the skill, because Claude kept a header date that was not in the notes; I changed the skill to replace such dates with `[date]` and reran that case. Without the skill, Claude already finds obvious planted errors when asked; the skill's gain is in checking its own drafts.
+
 ## How well does it agree with an AI judge?
 
 I ran it on 96 real drafts from the [pm-os plugin evals](https://github.com/avinashgaurav/pm-os/tree/main/plugin): 8 kinds of PM document, written by Claude with and without a "don't invent figures" skill, each graded by a Sonnet judge on the same rule ("every figure comes from the prompt or is labelled; no outside benchmarks or invented links"). The prompt was used as `--source`.
@@ -87,7 +105,7 @@ What that means:
 
 1. ~~Script checks, scorecard, CLI~~
 2. ~~Paste-and-check web page~~ (`index.html`; runs in the browser, nothing is sent anywhere)
-3. Claude Code skill: check drafts as they are written
+3. ~~Claude Code skill: check drafts as they are written~~
 4. AI-judge layer: unsupported claims, hearsay written as fact, missing essentials by doc type, commitments with no owner
 5. Eval mode: test your own AI-writing prompts against cases, with and without a change
 

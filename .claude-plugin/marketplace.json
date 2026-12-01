@@ -1,0 +1,13 @@
+{
+  "name": "factcheck-docs",
+  "owner": { "name": "Avinash Gaurav", "url": "https://github.com/avinashgaurav" },
+  "description": "Fact-check AI-written docs against the notes they came from.",
+  "plugins": [
+    {
+      "name": "factcheck-docs",
+      "source": "./",
+      "description": "Checks AI-written docs against the notes they came from: made-up numbers, fake sources, wrong maths, broken dates, invented names.",
+      "category": "productivity"
+    }
+  ]
+}

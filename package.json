@@ -1,0 +1,16 @@
+{
+  "name": "factcheck-docs",
+  "version": "0.1.0",
+  "description": "Catch made-up numbers, fake sources, wrong maths and broken dates in AI-written docs. Checks the draft against what you gave the AI.",
+  "type": "module",
+  "bin": { "factcheck-docs": "bin/factcheck-docs.js" },
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "keywords": ["ai", "llm", "hallucination", "fact-check", "evals", "product-management", "prd", "claude", "chatgpt", "docs"],
+  "author": "Avinash Gaurav (https://github.com/avinashgaurav)",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/avinashgaurav/factcheck-docs.git" }
+}

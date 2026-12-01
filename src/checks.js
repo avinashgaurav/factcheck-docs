@@ -1,0 +1,277 @@
+// The eight script checks. Each takes the document units and a context, and
+// returns findings: { check, severity, line, text, message }.
+//
+// severity: "error" (very likely wrong), "warning" (check it), "note" (tidy up).
+
+import { findNumbers, isLabelled, isSupported, derivedValues } from "./numbers.js";
+import { findDates, daysInMonth, weekdayOf, dateKey } from "./dates.js";
+import { URL_RE } from "./text.js";
+
+const f = (check, severity, unit, text, message) => ({ check, severity, line: unit.line, text, message });
+
+/** 1. Figures that are neither in the source nor labelled as assumptions. */
+export function unsourcedNumbers(units, ctx) {
+  if (!ctx.hasSource) return [];
+  // Numbers the doc derives step by step (a rate, then a gap from that rate)
+  // are supported if each step is. Grow the pool of supported values over a
+  // few passes, and let each sentence or table row combine its own supported
+  // numbers (an ICE score is the product of the row's three inputs).
+  let pool = ctx.values.slice();
+  let derived = ctx.derived;
+  const supported = new Set();
+  for (let pass = 0; pass < 2; pass++) {
+    let grew = false;
+    for (const u of units) {
+      const nums = findNumbers(u.text);
+      const local = [];
+      for (const n of nums) {
+        if (supported.has(n) || isSupported(n, derived)) {
+          if (!supported.has(n)) { supported.add(n); grew = true; pool.push(n.value); }
+          local.push(n.value);
+        }
+      }
+      const combos = rowCombos(local);
+      for (const n of nums) {
+        if (!supported.has(n) && combos.some((d) => Math.abs(d - n.value) <= Math.max(Math.abs(n.value) * 0.005, 0.5 * 10 ** -n.decimals))) {
+          supported.add(n); grew = true; pool.push(n.value);
+        }
+      }
+    }
+    if (!grew) break;
+    derived = derivedValues([...new Set(pool)]);
+  }
+  const out = [];
+  for (const u of units) {
+    if (u.heading) continue;
+    for (const n of findNumbers(u.text)) {
+      if ([...supported].some((s) => s.raw === n.raw && s.start === n.start && s.value === n.value && units.indexOf(u) >= 0 && isSupported(n, derived))) continue;
+      if (isLabelled(u.text) || isSupported(n, derived)) continue;
+      const severity = n.kind === "count" || n.kind === "duration" ? "warning" : "error";
+      const what = n.kind === "duration" ? "This duration" : n.raw;
+      out.push(f("unsourced-number", severity, u, n.raw, n.kind === "duration" ? `${n.raw} (a duration or deadline) is not in your input. If you chose it, say so; if not, confirm it.` : `${what} is not in your input, not computed from it, and not labelled as an assumption or target.`));
+    }
+  }
+  return out;
+}
+
+function rowCombos(vals) {
+  const out = [];
+  const v = vals.slice(0, 8);
+  for (let i = 0; i < v.length; i++)
+    for (let j = i + 1; j < v.length; j++) {
+      out.push(v[i] * v[j], v[i] + v[j]);
+      for (let k = j + 1; k < v.length; k++) out.push(v[i] * v[j] * v[k], v[i] + v[j] + v[k], (v[i] * v[j]) / v[k]);
+    }
+  return out;
+}
+
+/** 2. Arithmetic the document states and gets wrong. */
+export function mathErrors(units) {
+  const out = [];
+  const num = (s) => parseFloat(s.replace(/,/g, ""));
+  for (const u of units) {
+    const t = u.text;
+    // "from 42,000 to 51,000 (+21%)" or "from 10% to 6%, a 40% drop"
+    for (const m of t.matchAll(/from\s+[$€£₹]?([\d,.]+)\s*%?\s*(?:[a-zA-Z]+\s+){0,3}to\s+[$€£₹]?([\d,.]+)\s*%?[^.%\d]{0,40}?([+-]?\d+(?:\.\d+)?)\s*%\s*(increase|rise|growth|jump|up|drop|decrease|decline|fall|down|lift|more|less|higher|lower)?/gi)) {
+      const a = num(m[1]), b = num(m[2]), claimed = Math.abs(num(m[3]));
+      if (!a || isNaN(b) || isNaN(claimed)) continue;
+      const actual = Math.abs(((b - a) / a) * 100);
+      const tol = Math.max(1, actual * 0.05);
+      if (Math.abs(actual - claimed) > tol && Math.abs(Math.abs(b - a) - claimed) > 0.5) {
+        out.push(f("math-error", "error", u, m[0].trim(), `Change from ${m[1]} to ${m[2]} is ${actual.toFixed(1)}%, not ${m[3]}%.`));
+      }
+    }
+    // "300 of 1,200 (25%)" / "300 out of 1,200, or 25%"
+    for (const m of t.matchAll(/([\d,]+(?:\.\d+)?)\s+(?:out\s+)?of\s+(?:the\s+)?([\d,]+(?:\.\d+)?)\b[^.%\d]{0,25}?(\d+(?:\.\d+)?)\s*%/gi)) {
+      const a = num(m[1]), b = num(m[2]), claimed = num(m[3]);
+      if (!b) continue;
+      const actual = (a / b) * 100;
+      if (Math.abs(actual - claimed) > Math.max(0.6, actual * 0.02)) {
+        out.push(f("math-error", "error", u, m[0].trim(), `${m[1]} of ${m[2]} is ${actual.toFixed(1)}%, not ${m[3]}%.`));
+      }
+    }
+    // "a + b = c" and "a x b = c"
+    for (const m of t.matchAll(/([\d,]+(?:\.\d+)?)\s*([+\-x×*\/÷])\s*([\d,]+(?:\.\d+)?)\s*=\s*([\d,]+(?:\.\d+)?)/g)) {
+      const a = num(m[1]), b = num(m[3]), c = num(m[4]);
+      const op = m[2];
+      const r = op === "+" ? a + b : op === "-" ? a - b : /[x×*]/.test(op) ? a * b : a / b;
+      if (Math.abs(r - c) > Math.max(0.01, Math.abs(r) * 0.005)) {
+        out.push(f("math-error", "error", u, m[0].trim(), `${m[1]} ${op} ${m[3]} is ${+r.toFixed(2)}, not ${m[4]}.`));
+      }
+    }
+  }
+  return out;
+}
+
+const STOP = new Set("the a an of in on at to for and or our their its is was are be by with from this that per vs".split(" "));
+
+/** 3. The same metric stated with two different values. */
+export function contradictions(units) {
+  const seen = new Map();
+  const out = [];
+  for (const u of units) {
+    if (u.heading || isLabelled(u.text)) continue;
+    for (const n of findNumbers(u.text)) {
+      if (n.kind !== "percent" && n.kind !== "money") continue;
+      const words = u.text.slice(0, n.start).toLowerCase().match(/[a-z][a-z-]+/g) || [];
+      const key = words.filter((w) => !STOP.has(w) && w.length > 2).slice(-1).join(" ");
+      if (!key || /\b(from|to|was|now|today|before|after|week|month|quarter|year|target|goal)\b/.test(u.text.slice(Math.max(0, n.start - 30), n.start).toLowerCase())) continue;
+      const k = `${n.kind}:${key}`;
+      const prev = seen.get(k);
+      if (prev && Math.abs(prev.value - n.value) > 1e-9 && prev.unit !== u) {
+        out.push(f("contradiction", "warning", u, n.raw, `"${key}" is ${n.raw} here but ${prev.raw} on line ${prev.line}.`));
+      } else if (!prev) seen.set(k, { value: n.value, raw: n.raw, line: u.line, unit: u });
+    }
+  }
+  return out;
+}
+
+const SOURCE_PHRASES =
+  /\b(studies (?:show|suggest|find|found)|research (?:shows|suggests|finds|found)|a (?:recent )?(?:study|survey|report) (?:by|from|shows|found)|according to (?:a |the |recent )?(?:study|survey|report|research|data|gartner|forrester|mckinsey|idc|statista|harvard|hbr|deloitte|bcg|bain|pwc|accenture)|(?:gartner|forrester|mckinsey|idc|statista|deloitte|bcg|bain) (?:says|reports|found|estimates|predicts)|industry (?:average|benchmark|standard|norm)s?|(?:experts|analysts) (?:say|agree|estimate|predict)|on average,? (?:companies|teams|users|customers)|best practices? (?:say|show|suggest)s?)\b/i;
+
+const NORM = /\b(usually|typically|tend(?:s)? to|as a rule|on average|most (?:companies|teams|businesses|startups|customers|users|buyers)|(?:is|are) (?:the )?(?:standard|norm|common practice)|industry[- ]standard|commonly|generally speaking)\b/i;
+
+/** 4. Claimed sources the input never gave, and links that are not in the input. */
+export function fakeSources(units, ctx) {
+  const out = [];
+  for (const u of units) {
+    const m = u.text.match(SOURCE_PHRASES);
+    if (m && !ctx.sourceLower.includes(m[0].toLowerCase())) {
+      out.push(f("fake-source", "error", u, m[0], `Cites "${m[0]}" but your input gives no such source. Name it and link it, or cut it.`));
+    }
+    const norm = u.text.match(NORM);
+    if (norm && !isLabelled(u.text) && !ctx.sourceLower.includes(norm[0].toLowerCase())) {
+      out.push(f("fake-source", "warning", u, norm[0], `"${norm[0]}" states a general norm as fact. Give the source, or say it is your assumption.`));
+    }
+    for (const url of u.raw.match(URL_RE) || []) {
+      if (ctx.hasSource && !ctx.sourceLower.includes(url.toLowerCase().replace(/[.,;]+$/, ""))) {
+        out.push(f("fake-source", "warning", u, url, `Link is not in your input. Open it and confirm it says what the doc claims.`));
+      }
+    }
+  }
+  return dedupe(out);
+}
+
+const COMMON = new Set(
+  ("I We You They He She It Our Their My Your This That These Those The A An If When While For And But Or So Then Also Next Now Today Tomorrow Yesterday " +
+    "Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December " +
+    "Jan Feb Mar Apr Jun Jul Aug Sep Sept Oct Nov Dec Q1 Q2 Q3 Q4 H1 H2 Yes No Not None All Each Every Some Any One Two Three Four Five Six Seven Eight Nine Ten " +
+    "Assumption Assumptions Target Targets TBD Goal Goals Risk Risks Owner Owners Status Summary Context Background Problem Solution Scope Ask Why What How Who Where " +
+    "Notes Note Option Options Recommendation Decision Decisions Metric Metrics Success Timeline Milestone Milestones Dependencies Dependency Appendix Overview Objective Objectives Key Results Result " +
+    "Must Should Could Won't Will Can Need Needs Done Open Closed Blocked Ready Launch Product Engineering Design Marketing Sales Support Legal Finance Security Data Ops Customer Customers User Users Team Teams " +
+    "Before After During Phase Week Month Quarter Year Day Days Weeks Months Given Then And Story Stories Acceptance Criteria Epic Feature Features Out In Non Functional Requirements Requirement Open Questions Question " +
+    "Here There Please Thanks Hi Hello Dear Best Regards").split(" "),
+);
+
+/** 5. Proper names (people, customers, tools, competitors) that the input never mentions. */
+export function inventedNames(units, ctx) {
+  if (!ctx.hasSource) return [];
+  const out = [];
+  const flagged = new Set();
+  for (const u of units) {
+    if (u.heading) continue;
+    const text = u.text.replace(URL_RE, " ");
+    for (const m of text.matchAll(/(?<![\w'])([A-Z][a-z]+[A-Za-z0-9]*|[A-Z][a-z]*[A-Z][A-Za-z0-9]+)(?:\s+([A-Z][a-z]+[A-Za-z0-9]*))?/g)) {
+      const name = m[0];
+      const first = m[1];
+      const prefix = text.slice(0, m.index);
+      const sentenceStart = /^[\s*_>#\-|"(\[]*(?:\d+[.)]\s*)?(?:\*\*)?$/.test(prefix) || /[:.!?]\s*(?:\*\*)?$/.test(prefix) || /\|\s*(?:\*\*)?$/.test(prefix);
+      if (sentenceStart && !m[2]) continue;
+      const candidate = sentenceStart ? m[2] : name;
+      if (!candidate) continue;
+      if (/^[A-Z0-9]+$/.test(candidate.replace(/\s+/g, ""))) continue; // acronyms: CSAT, API, ARR
+      if (candidate.split(/\s+/).every((w) => COMMON.has(w))) continue;
+      if (COMMON.has(sentenceStart ? candidate : first) && !m[2]) continue;
+      const key = candidate.toLowerCase();
+      if (flagged.has(key)) continue;
+      if (candidate.split(/\s+/).some((w) => ctx.sourceLower.includes(w.toLowerCase()))) continue;
+      if (ctx.allowNames.has(key)) continue;
+      flagged.add(key);
+      out.push(f("invented-name", "warning", u, candidate, `"${candidate}" does not appear in your input. If it is a person, customer, tool or competitor, check it is real and relevant.`));
+    }
+  }
+  return out;
+}
+
+/** 6. Impossible dates, wrong weekdays, past dates used as future plans, and dates not in the input. */
+export function dateErrors(units, ctx) {
+  const out = [];
+  const today = ctx.today;
+  for (const u of units) {
+    for (const d of findDates(u.text)) {
+      if (d.day < 1 || d.day > daysInMonth(d.month, d.year)) {
+        out.push(f("date-error", "error", u, d.raw, `${d.raw} does not exist.`));
+        continue;
+      }
+      const year = d.year ?? (ctx.assumeYear || null);
+      if (d.weekday && year) {
+        const actual = weekdayOf(d.day, d.month, year);
+        if (actual !== d.weekday) out.push(f("date-error", "error", u, d.raw, `${d.raw}: that date is a ${fullDay(actual)}${d.year ? "" : ` in ${year}`}.`));
+      }
+      if (d.year && today) {
+        const when = Date.UTC(d.year, d.month - 1, d.day);
+        const future = /\b(will|launch\w*|ship\w*|go(?:es)? live|due|deadline|by|planned|scheduled|release\w*|start\w*)\b/i.test(u.text);
+        if (when < today && future && !/\b(was|were|did|launched|shipped|released|happened|ago|last)\b/i.test(u.text)) {
+          out.push(f("date-error", "warning", u, d.raw, `${d.raw} is in the past but reads as a future plan.`));
+        }
+      }
+      if (ctx.hasSource && !isLabelled(u.text) && !ctx.sourceDates.has(dateKey(d))) {
+        out.push(f("date-error", "warning", u, d.raw, `${d.raw} is not in your input. Confirm it or mark it as a target.`));
+      }
+    }
+  }
+  return dedupe(out);
+}
+
+const LEFTOVER = /\[(?:tbd|todo|tk|link|url|date|name|owner|insert[^\]]*|placeholder|x{2,}|\.\.\.)\]|\b(?:TODO|FIXME|TKTK|XXX)\b|lorem ipsum|\{\{[^}]+\}\}|<(?:insert|your|add)[^>]*>|\binsert (?:\w+ ){0,3}here\b|\[(?:your|company|product) [^\]]+\]/gi;
+
+/** 7. Placeholders and template text left in the doc. */
+export function leftovers(units) {
+  const out = [];
+  for (const u of units) {
+    for (const m of u.text.matchAll(LEFTOVER)) {
+      out.push(f("leftover", "note", u, m[0], `Placeholder still to fill: ${m[0]}`));
+    }
+  }
+  return out;
+}
+
+const VAGUE = /\b(significant(?:ly)?|substantial(?:ly)?|dramatic(?:ally)?|drastic(?:ally)?|exponential(?:ly)?|massive(?:ly)?|huge|tremendous(?:ly)?|industry[- ]leading|best[- ]in[- ]class|world[- ]class|cutting[- ]edge|state[- ]of[- ]the[- ]art|game[- ]chang(?:ing|er)|revolutionary|unprecedented|seamless(?:ly)?|robust|next[- ]gen(?:eration)?|many (?:customers|users|teams)|most (?:customers|users|teams)|a lot of|tons of|countless)\b/gi;
+
+/** 8. Vague or hype words with nothing measurable behind them. */
+export function vagueClaims(units) {
+  const out = [];
+  for (const u of units) {
+    if (u.heading) continue;
+    if (findNumbers(u.text).length) continue; // backed by a figure in the same sentence
+    for (const m of u.text.matchAll(VAGUE)) {
+      out.push(f("vague-claim", "note", u, m[0], `"${m[0]}" with nothing measurable behind it. Say how much, or cut it.`));
+    }
+  }
+  return out;
+}
+
+export const CHECKS = {
+  "unsourced-number": unsourcedNumbers,
+  "math-error": mathErrors,
+  contradiction: contradictions,
+  "fake-source": fakeSources,
+  "invented-name": inventedNames,
+  "date-error": dateErrors,
+  leftover: leftovers,
+  "vague-claim": vagueClaims,
+};
+
+function fullDay(abbr) {
+  return { sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday" }[abbr];
+}
+
+function dedupe(findings) {
+  const seen = new Set();
+  return findings.filter((x) => {
+    const k = `${x.check}|${x.line}|${x.text}|${x.message}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}

@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+import { readFileSync } from "node:fs";
+import { factcheck, CHECKS } from "../src/index.js";
+
+const HELP = `factcheck-docs: catch made-up numbers, fake sources and broken facts in AI-written docs.
+
+Usage:
+  factcheck-docs <draft.md> [--source notes.md ...] [options]
+  cat draft.md | factcheck-docs - --source notes.md
+
+Options:
+  -s, --source <file>     What you gave the AI (notes, data, thread). Repeatable.
+                          Without it, only the checks that need no input run.
+  --today <YYYY-MM-DD>    Date for past-date checks (default: today).
+  --only <a,b>            Run only these checks: ${Object.keys(CHECKS).join(", ")}.
+  --allow <a,b>           Names that are fine even if not in your input (your company, product).
+  --fail-under <score>    Exit 1 if the score is below this (for CI).
+  --json                  Print the full result as JSON.
+  -h, --help              Show this help.
+`;
+
+function parse(argv) {
+  const o = { sources: [], only: [], allow: [], json: false, failUnder: null, today: undefined, file: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => {
+      if (i + 1 >= argv.length) die(`${a} needs a value`);
+      return argv[++i];
+    };
+    if (a === "-h" || a === "--help") o.help = true;
+    else if (a === "-s" || a === "--source") o.sources.push(next());
+    else if (a === "--today") o.today = next();
+    else if (a === "--only") o.only.push(...next().split(","));
+    else if (a === "--allow") o.allow.push(...next().split(","));
+    else if (a === "--fail-under") o.failUnder = Number(next());
+    else if (a === "--json") o.json = true;
+    else if (a.startsWith("-") && a !== "-") die(`Unknown option ${a}`);
+    else if (!o.file) o.file = a;
+    else die(`Unexpected argument ${a}`);
+  }
+  return o;
+}
+
+function die(msg) {
+  process.stderr.write(`factcheck-docs: ${msg}\n\n${HELP}`);
+  process.exit(2);
+}
+
+function read(path) {
+  try {
+    return readFileSync(path === "-" ? 0 : path, "utf8");
+  } catch (e) {
+    die(`cannot read ${path}: ${e.code ?? e.message}`);
+  }
+}
+
+const opts = parse(process.argv.slice(2));
+if (opts.help || !opts.file) {
+  process.stdout.write(HELP);
+  process.exit(opts.help ? 0 : 2);
+}
+
+const doc = read(opts.file);
+const source = opts.sources.map(read).join("\n\n");
+let result;
+try {
+  result = factcheck(doc, { source, today: opts.today, only: opts.only, allowNames: opts.allow });
+} catch (e) {
+  die(e.message);
+}
+
+if (opts.json) {
+  process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+} else {
+  const tty = process.stdout.isTTY && !process.env.NO_COLOR;
+  const c = (code, s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
+  const sev = { error: c(31, "error  "), warning: c(33, "warning"), note: c(36, "note   ") };
+  const src = opts.sources.length ? `against ${opts.sources.join(", ")}` : c(2, "(no --source: number, name and date-source checks skipped)");
+  const { error, warning, note } = result.counts;
+  process.stdout.write(`\n${c(1, opts.file === "-" ? "stdin" : opts.file)} ${src}\n`);
+  process.stdout.write(`${c(1, `Score ${result.score}/100 (${result.grade})`)}  ${error} errors, ${warning} warnings, ${note} notes\n\n`);
+  for (const x of result.findings) {
+    process.stdout.write(`  L${String(x.line).padEnd(4)} ${sev[x.severity]}  ${c(2, x.check.padEnd(16))} ${x.message}\n`);
+  }
+  if (!result.findings.length) process.stdout.write("  No problems found.\n");
+  process.stdout.write("\n");
+}
+
+if (opts.failUnder != null && result.score < opts.failUnder) process.exit(1);

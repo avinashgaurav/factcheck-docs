@@ -23,7 +23,7 @@ It is a plain script, not another AI: fast, free, private, and the same answer e
 **On the website** ([avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/)) you paste text or drop a Word, PDF or markdown file; everything runs in the page and nothing is uploaded. You get each flag explained under its line, "Fix my draft" with a reason for every change, a summary to paste into Slack, and a share link that carries the draft inside the link itself. Try the PRD, exec update or launch plan examples to see it work.
 
 ```
-$ npx manti draft.md --source notes.md
+$ npx @avinashgaurav/manti draft.md --source notes.md
 
 draft.md against notes.md
 Score 14/100 (F)  6 errors, 7 warnings, 5 notes
@@ -35,7 +35,7 @@ Accuracy 68  ·  Maths 80  ·  Sources 84  ·  Dates 87  ·  Completeness 96  ·
   L5    warning  invented-name    "Globex" does not appear in your input. If it is a person, customer, tool or competitor, check it is real and relevant.
   ...
 
-$ npx manti draft.md --source notes.md --fix > fixed.md
+$ npx @avinashgaurav/manti draft.md --source notes.md --fix > fixed.md
 Fixed 5 things. 10 left for you ...
 ```
 
@@ -79,21 +79,21 @@ A number counts as sourced if it is in your notes, or a reader could compute it 
 ## Usage
 
 ```bash
-npx manti draft.md --source notes.md          # check a draft against your notes
-npx manti draft.md -s thread.txt -s data.csv  # several sources
-cat draft.md | npx manti - -s notes.md         # from stdin
-npx manti draft.md                             # no source: maths, dates, sources, leftovers, vague claims only
-npx manti draft.md -s notes.md --json          # machine-readable
-npx manti draft.md -s notes.md --fail-under 80 # exit 1 below 80, for CI
-npx manti draft.md -s notes.md --fix > fixed.md  # safe fixes; what's left goes to stderr
-npx manti draft.md -s notes.md --allow Acme,Northwind   # names that are fine
-ANTHROPIC_API_KEY=... npx manti draft.md -s notes.md --ai  # add the optional AI double-check
+npx @avinashgaurav/manti draft.md --source notes.md          # check a draft against your notes
+npx @avinashgaurav/manti draft.md -s thread.txt -s data.csv  # several sources
+cat draft.md | npx @avinashgaurav/manti - -s notes.md         # from stdin
+npx @avinashgaurav/manti draft.md                             # no source: maths, dates, sources, leftovers, vague claims only
+npx @avinashgaurav/manti draft.md -s notes.md --json          # machine-readable
+npx @avinashgaurav/manti draft.md -s notes.md --fail-under 80 # exit 1 below 80, for CI
+npx @avinashgaurav/manti draft.md -s notes.md --fix > fixed.md  # safe fixes; what's left goes to stderr
+npx @avinashgaurav/manti draft.md -s notes.md --allow Acme,Northwind   # names that are fine
+ANTHROPIC_API_KEY=... npx @avinashgaurav/manti draft.md -s notes.md --ai  # add the optional AI double-check
 ```
 
 From code:
 
 ```js
-import { factcheck, fixAll } from "manti";
+import { factcheck, fixAll } from "@avinashgaurav/manti";
 const { score, dimensions, findings } = factcheck(draft, { source: notes });
 const { text } = fixAll(draft, (t) => factcheck(t, { source: notes }).findings);
 ```

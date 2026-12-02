@@ -75,7 +75,7 @@ if (env.GITHUB_STEP_SUMMARY) {
   const lines = ["## Manti", "", files.length ? "| Doc | Score | Errors | Warnings | Notes | Checked against notes |" : "No docs to check.", files.length ? "|---|---|---|---|---|---|" : ""];
   for (const { file, r, withSource } of rows) lines.push(`| \`${file}\` | **${r.score}** (${r.grade}) | ${r.counts.error} | ${r.counts.warning} | ${r.counts.note} | ${withSource ? "yes" : "no"} |`);
   if (failUnder > 0 && files.length) lines.push("", lowest < failUnder ? `Failed: the lowest score is ${lowest}, below ${failUnder}.` : `Passed: every doc scores ${failUnder} or more.`);
-  lines.push("", "Fix most of it with `npx manti <doc> -s <notes> --fix`, or paste it into https://avinashgaurav.github.io/manti/.");
+  lines.push("", "Fix most of it with `npx @avinashgaurav/manti <doc> -s <notes> --fix`, or paste it into https://avinashgaurav.github.io/manti/.");
   appendFileSync(env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
 }
 if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `lowest-score=${lowest}\n`);

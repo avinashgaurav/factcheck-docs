@@ -18,7 +18,7 @@ Some choices:
 
 - No AI by default. Same answer every time, runs in the browser, nothing is uploaded. There's an optional AI pass with your own key for reworded claims the rules can't see; every AI finding must quote the draft word for word or it's dropped.
 - It treats a number as sourced if a reader could compute it from the notes (sums, ratios, percent changes, monthly to yearly), including step by step.
-- CLI (`npx manti draft.md -s notes.md --fix`), a GitHub Action that annotates docs in PRs, and a Claude Code plugin.
+- CLI (`npx @avinashgaurav/manti draft.md -s notes.md --fix`), a GitHub Action that annotates docs in PRs, and a Claude Code plugin.
 
 How good is it? On 96 Claude-written drafts graded by an AI judge, errors plus warnings flagged 19 of the 25 the judge failed, and also flagged 32 of 71 it passed, mostly durations and counts the judge was inconsistent about. Small, one-off and I tuned rules on those drafts, so take it as a reviewer's aid, not a verdict. Method and script are in the README.
 

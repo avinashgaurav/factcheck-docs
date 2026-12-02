@@ -114,14 +114,14 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 
 /* hero demo: one floating glass page, scanned, flagged, then fixed (8s loop) */
 .demo { cursor: pointer; }
-.demo { position: relative; height: 560px; perspective: 1400px; --rx: 6deg; --ry: -14deg; }
+.demo { position: relative; height: 610px; perspective: 1600px; --rx: 4deg; --ry: -8deg; }
 .scene { position: absolute; inset: 56px 40px 24px 24px; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s ease-out; }
 .float { position: absolute; inset: 0; transform-style: preserve-3d; animation: float 6s ease-in-out infinite; }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 /* a tablet running the app */
-.device { position: absolute; inset: 0 10px 120px 0; border-radius: 30px; padding: 14px; background: linear-gradient(160deg, #2a3340, #12171e); box-shadow: 0 40px 80px -30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08) inset, 0 2px 0 rgba(255,255,255,.12) inset; }
+.device { position: absolute; inset: 0 0 112px 0; border-radius: 20px; padding: 12px 12px 30px; background: linear-gradient(160deg, #2a3340, #12171e); box-shadow: 0 40px 80px -30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08) inset, 0 2px 0 rgba(255,255,255,.12) inset; }
 .device .cam { position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #0b0f14; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
-.screen { position: absolute; inset: 14px; border-radius: 18px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+.screen { position: absolute; inset: 12px 12px 30px; border-radius: 10px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
 .sbar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--glass-hi); font-size: 12px; }
 .sbar b { font: 800 13px var(--f-display); } .sbar .file { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sbar .dots i { width: 9px; height: 9px; }
@@ -137,8 +137,8 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .sscore .swap { display: inline-grid; } .sscore .swap > * { grid-area: 1 / 1; }
 .sscore .n { font: 800 36px/1 var(--f-display); font-variant-numeric: tabular-nums; max-width: none !important; }
 .sscore .bef { color: var(--err); animation: was 10s steps(1) infinite; } .sscore .aft { color: var(--ok); animation: now 10s steps(1) infinite; }
-.sflags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.sflags li { font-size: 11.5px; line-height: 1.3; padding: 7px 9px; border-radius: 9px; background: var(--glass-hi); border: 1px solid var(--line); display: flex; gap: 7px; align-items: center; opacity: 0; color: var(--ink); }
+.sflags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 0; }
+.sflags li { font-size: 11.5px; line-height: 1.25; padding: 5px 9px; border-radius: 9px; background: var(--glass-hi); border: 1px solid var(--line); display: flex; gap: 7px; align-items: center; opacity: 0; color: var(--ink); }
 .sflags li i { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--err); animation: dot 10s steps(1) infinite; }
 @keyframes dot { 0% { background: var(--err); } 71% { background: var(--ok); } 97% { background: var(--err); } }
 .l1 { animation: li1 10s ease infinite; } .l2 { animation: li2 10s ease infinite; } .l3 { animation: li3 10s ease infinite; } .l4 { animation: li4 10s ease infinite; }
@@ -166,7 +166,14 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .notes { position: absolute; left: -26px; bottom: 0; width: 270px; padding: 13px 15px; border-radius: 16px; transform: translateZ(60px); display: flex; flex-direction: column; gap: 3px; }
 .notes .kind { color: var(--leaf); margin-bottom: 4px; }
 .notes p { font: 12px/1.5 var(--f-mono); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.demo .manti { position: absolute; right: 60px; top: -70px; width: 110px; height: 92px; transform: translateZ(30px); filter: drop-shadow(0 10px 14px rgba(244,63,94,.25)); }
+/* desktop: a monitor on a stand */
+.device .logo-dot { position: absolute; bottom: 10px; left: 50%; width: 30px; height: 4px; margin-left: -15px; border-radius: 99px; background: rgba(255,255,255,.14); }
+.stand { position: absolute; left: 50%; bottom: 66px; width: 110px; height: 46px; margin-left: -60px; background: linear-gradient(180deg, #1a2029, #2b3440); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+.stand::after { content: ""; position: absolute; left: -70px; right: -70px; bottom: -12px; height: 12px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, #333d4a, #171c24); box-shadow: 0 18px 30px -12px rgba(0,0,0,.6); }
+/* the mantis patrols the whole top edge of the screen, turning round at each end */
+.walker { position: absolute; left: 18px; right: 18px; top: -72px; height: 92px; pointer-events: none; }
+.demo .manti { position: absolute; top: 0; left: 0; width: 110px; height: 92px; filter: drop-shadow(0 10px 14px rgba(244,63,94,.25)); animation: roam 16s linear infinite; }
+@keyframes roam { 0% { left: calc(100% - 110px); transform: scaleX(-1); } 48.5% { left: 0; transform: scaleX(-1); } 50% { left: 0; transform: scaleX(1); } 98.5% { left: calc(100% - 110px); transform: scaleX(1); } 100% { left: calc(100% - 110px); transform: scaleX(-1); } }
 .mark .eyes, .manti .eyes { transform-origin: 85px 22px; animation: look 6s ease-in-out infinite; }
 @keyframes look { 0%,40%,100% { transform: translateX(0); } 45%,60% { transform: translateX(-3px); } 65%,85% { transform: translateX(3px); } }
 
@@ -190,8 +197,6 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 @keyframes hl4 { 0%, 47% { background: transparent; } 48%, 69% { background: var(--ok-bg); color: var(--ink); } 72%, 100% { background: transparent; } }
 /* the mantis is alive: it walks along the tablet with the scan, taps each problem, and blinks */
 .manti g, .manti path { transform-box: fill-box; }
-.m-walk { animation: mwalk 10s ease-in-out infinite; }
-@keyframes mwalk { 0% { transform: translateX(0); } 50% { transform: translateX(-46px); } 62% { transform: translateX(-46px); } 70% { transform: translateX(-20px); } 100% { transform: translateX(0); } }
 .m-body { transform-origin: 80% 50%; animation: mbob 1.2s ease-in-out infinite; }
 @keyframes mbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
 .lg { transform-origin: 50% 0; animation: mleg .6s ease-in-out infinite alternate; } .lg.b { animation-delay: -.3s; }
@@ -465,11 +470,11 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <p class="lede">Paste the AI's draft and the notes you gave it. Manti checks every number, name, quote, source and date against your notes, shows you what doesn't match, and fixes what it can in one click.</p>
     <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><button class="alt" id="npx" title="Copy the command">or run <code>npx @avinashgaurav/manti</code></button></div>
     <div class="phone-demo glass" aria-hidden="true">
-      <div class="pd-top"><span class="kind">AI draft, checked</span><span class="pd-score"><s>46</s> 96</span></div>
-      <p>up <s>30%</s> <ins>21.4%</ins></p>
-      <p><s>Studies show</s> 68% <ins>(estimate)</ins></p>
-      <p>Priya (<s>VP</s> <ins>PM</ins>) owns it</p>
-      <p><s>Friday</s> <ins>Saturday</ins>, 15 May 2027</p>
+      <div class="pd-top"><span class="kind">AI draft, checked</span><span class="pd-score"><s>50</s> 100</span></div>
+      <p>120 to 150, up <s>50%</s> <ins>25%</ins></p>
+      <p><s>Studies show</s> 70% <ins>(estimate)</ins></p>
+      <p>Aisha (<s>Head of Sales</s> <ins>Sales Lead</ins>)</p>
+      <p><s>Thursday</s> <ins>Friday</ins>, 11 June 2027</p>
     </div>
     <ul class="trust"><li><span><b>25</b> checks</span></li><li>Word, PDF or text</li><li>Nothing leaves your browser</li><li>Free and open source</li></ul>
   </div>
@@ -477,28 +482,28 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   <div class="demo" id="demo" aria-hidden="true" title="Click to run this draft in the checker">
     <div class="scene"><div class="float">
       <div class="device">
-        <span class="cam"></span>
+        <span class="cam"></span><span class="logo-dot"></span>
         <div class="screen">
-          <div class="sbar"><span class="dots"><i></i><i></i><i></i></span><b>manti</b><span class="file">launch-update.md</span><span class="stat"><span class="st0">Reading against your notes…</span><span class="st1">4 claims your notes don’t back</span><span class="st2">Fixed: matches your notes</span></span></div>
+          <div class="sbar"><span class="dots"><i></i><i></i><i></i></span><b>manti</b><span class="file">summer-sale.md</span><span class="stat"><span class="st0">Reading against your notes…</span><span class="st1">4 claims your notes don’t back</span><span class="st2">Fixed: matches your notes</span></span></div>
           <div class="sbody">
             <div class="sdoc">
               <p class="kind">AI draft</p>
-              <p class="ttl">Launch update</p>
-              <p class="ln">Revenue went from $42k to $51k, up <span class="sw f1"><span class="was">30%</span><span class="now">21.4%</span></span>.</p>
-              <p class="ln"><span class="sw f2"><span class="was">Studies show 68%</span><span class="now">68% (estimate)</span></span> of CFOs prefer email.</p>
-              <p class="ln">Priya (<span class="sw f3"><span class="was">VP</span><span class="now">PM</span></span>) owns the launch.</p>
-              <p class="ln">The build takes about 8 days.</p>
-              <p class="ln">We launch on <span class="sw f4"><span class="was">Friday</span><span class="now">Saturday</span></span>, 15 May 2027.</p>
+              <p class="ttl">Summer sale</p>
+              <p class="ln">Orders went from 120 to 150, up <span class="sw f1"><span class="was">50%</span><span class="now">25%</span></span>.</p>
+              <p class="ln"><span class="sw f2"><span class="was">Studies show 70%</span><span class="now">70% (estimate)</span></span> of shoppers buy online.</p>
+              <p class="ln">Aisha (<span class="sw f3"><span class="was">Head of Sales</span><span class="now">Sales Lead</span></span>) runs the sale.</p>
+              <p class="ln">The new website is about 2 weeks away.</p>
+              <p class="ln">Team party on <span class="sw f4"><span class="was">Thursday</span><span class="now">Friday</span></span>, 11 June 2027.</p>
               <div class="bar" style="width:78%"></div><div class="bar" style="width:52%"></div>
               <div class="scan"></div>
             </div>
             <div class="sside">
-              <div class="sscore"><span class="lbl">Score</span><span class="swap"><span class="n bef">46</span><span class="n aft">96</span></span></div>
+              <div class="sscore"><span class="lbl">Score</span><span class="swap"><span class="n bef">50</span><span class="n aft">100</span></span></div>
               <ul class="sflags">
-                <li class="l1"><i></i><span><b>Maths</b>Should be 21.4%</span></li>
-                <li class="l2"><i></i><span><b>No source</b>No study in notes</span></li>
-                <li class="l3"><i></i><span><b>Wrong title</b>Notes: Priya is PM</span></li>
-                <li class="l4"><i></i><span><b>Wrong day</b>15 May is a Saturday</span></li>
+                <li class="l1"><i></i><span><b>Maths</b>120 to 150 is +25%</span></li>
+                <li class="l2"><i></i><span><b>No source</b>Your notes cite no study</span></li>
+                <li class="l3"><i></i><span><b>Wrong title</b>Aisha is Sales Lead</span></li>
+                <li class="l4"><i></i><span><b>Wrong day</b>11 June 2027 is a Friday</span></li>
               </ul>
               <span class="fixbtn">Fix my draft</span>
             </div>
@@ -507,12 +512,13 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       </div>
       <div class="notes glass">
         <p class="kind">Your notes</p>
-        <p class="n1">Revenue: $42k in Q2, $51k in Q3.</p>
-        <p class="n3">Priya (PM) owns the launch.</p>
-        <p>Lee: the build is about 8 days.</p>
-        <p class="n4">Launch planned for 15 May 2027.</p>
+        <p class="n1">Orders: 120 in May, 150 in June.</p>
+        <p class="n3">Aisha (Sales Lead) runs the sale.</p>
+        <p>Ben: new website about 2 weeks away.</p>
+        <p class="n4">Team party on 11 June 2027.</p>
       </div>
-      <svg class="manti" viewBox="0 0 120 100" aria-hidden="true"><g class="m-walk">
+      <div class="stand"></div>
+      <div class="walker"><svg class="manti" viewBox="0 0 120 100" aria-hidden="true"><g class="m-walk">
         <path class="m-tail" d="M10 70 L2 60 L4 78 Z M10 70 L2 82 L14 84 Z" fill="#14b8a6"/>
         <g class="m-legs" stroke="#f43f5e" stroke-width="3" stroke-linecap="round" fill="none"><path class="lg a" d="M28 82 l-3 9"/><path class="lg b" d="M40 83 l-2 9"/><path class="lg a" d="M52 82 l0 9"/><path class="lg b" d="M64 79 l2 9"/></g>
         <g class="m-body" fill="url(#mb)" stroke="rgba(0,0,0,.12)" stroke-width="1"><ellipse cx="18" cy="70" rx="10" ry="9"/><ellipse cx="32" cy="72" rx="11" ry="11"/><ellipse cx="47" cy="71" rx="12" ry="12"/><ellipse cx="63" cy="67" rx="13" ry="13"/><ellipse cx="80" cy="60" rx="15" ry="14"/></g>
@@ -520,7 +526,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         <g class="m-head"><g class="m-ant" stroke="#14b8a6" stroke-width="4" stroke-linecap="round"><path d="M80 48 L74 26 M88 48 L96 26"/></g>
         <g class="eyes"><ellipse cx="73" cy="22" rx="9" ry="11" fill="url(#me)" stroke="#1b2333" stroke-width="2"/><ellipse cx="97" cy="22" rx="9" ry="11" fill="url(#me)" stroke="#1b2333" stroke-width="2"/><rect class="lid" x="66" y="20" width="14" height="4" rx="2" fill="#1b2333"/><rect class="lid" x="90" y="20" width="14" height="4" rx="2" fill="#1b2333"/></g>
         <path class="m-wh" d="M92 52 q14 -10 26 -6 M92 56 q12 -2 22 6" stroke="#a78bfa" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-      </g></svg>
+      </g></svg></div>
     </div></div>
   </div>
 </div></div>
@@ -635,14 +641,17 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       <li>Every AI finding must quote your draft word for word, or Manti drops it.</li>
     </ul>
     <label class="fld">Anthropic or Gemini API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-... or AIza..." required pattern="(sk-ant-\S{10,}|AIza[\w\-]{20,})" title="An Anthropic key starts with sk-ant-, a Gemini key with AIza"></label>
-    <p style="font-size:13px">No key? Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>, or a Claude key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Manti uses Claude Opus 5.5 or Gemini 2.5 Flash, depending on the key.</p>
+    <p style="font-size:13px">No key? Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>, or a Claude key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Pick the model below.</p>
+    <label class="fld">Model<select id="aiModel" aria-describedby="aiModelHint"></select></label>
+    <p id="aiModelHint" style="font-size:13px;margin-top:-4px">The list follows your key. You can also type any model ID your key can use in the box below.</p>
+    <label class="fld">Other model ID (optional)<input id="aiModelOther" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. gemini-4-carbon"></label>
     <label class="chk"><input type="checkbox" id="aiRemember"> Keep the key in this tab until I close it</label>
     <div class="dlg-b"><button type="button" class="btn btn-ghost" id="aiCancel">Cancel</button><button type="submit" class="btn btn-main">Run AI check</button></div>
   </form>
 </dialog>
 
 <script type="module">
-import { factcheck, fixAll, DIMENSIONS, aiCheck, aiProvider } from "./src/index.js";
+import { factcheck, fixAll, DIMENSIONS, aiCheck, aiProvider, AI_MODELS } from "./src/index.js";
 import { fileToText } from "./web/files.js";
 
 const $ = (id) => document.getElementById(id);
@@ -757,15 +766,15 @@ Users love it and engagement grew 3x.
 
 ## Rollback
 Turn off the feature flag.` },
-  hero: { label: "Launch note", src: `Revenue: $42k in Q2, $51k in Q3.
-Priya (PM) owns the launch.
-Lee: the build is about 8 days.
-Launch planned for 15 May 2027.`, draft: `# Launch note: CFO email report
-Revenue went from $42k to $51k, up 30%.
-Studies show 68% of CFOs prefer email.
-Priya (VP) owns the launch.
-The build takes about 8 days.
-We launch on Friday, 15 May 2027.` },
+  hero: { label: "Summer sale", src: `Orders: 120 in May, 150 in June.
+Aisha (Sales Lead) runs the summer sale.
+Ben: the new website is about 2 weeks away.
+Team party on 11 June 2027.`, draft: `# Summer sale
+Orders went from 120 to 150, up 50%.
+Studies show 70% of shoppers buy online.
+Aisha (Head of Sales) runs the summer sale.
+The new website is about 2 weeks away.
+Team party on Thursday, 11 June 2027.` },
 };
 
 let state = { r: null, draft: "", filter: null, fixed: null, extra: null };
@@ -943,9 +952,19 @@ $("aiOpen").addEventListener("click", () => {
   if (!state.r) { run(); return; }
   if (!$("source").value.trim()) { toast("Add your notes in box 2 first: the AI checks the draft against them."); mode("paste"); $("source").focus(); return; }
   $("aiKey").value = state.aiKey || savedKey(); $("aiRemember").checked = !!savedKey();
+  fillModels();
   $("aiDlg").showModal();
 });
 $("aiCancel").addEventListener("click", () => $("aiDlg").close());
+// the model list follows the key: Claude models for sk-ant-..., Gemini models for AIza...
+const MODEL_KEY = "manti.aiModel";
+function fillModels() {
+  const p = aiProvider($("aiKey").value) || "anthropic", sel = $("aiModel"), keep = sel.value || (() => { try { return sessionStorage.getItem(MODEL_KEY) || ""; } catch { return ""; } })();
+  const list = AI_MODELS[p];
+  sel.innerHTML = list.map((m) => `<option value="${m.id}">${m.label}</option>`).join("");
+  if (list.some((m) => m.id === keep)) sel.value = keep;
+}
+$("aiKey").addEventListener("input", fillModels);
 $("aiForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const key = $("aiKey").value.trim();
@@ -956,7 +975,9 @@ $("aiForm").addEventListener("submit", async (e) => {
   const draft = $("draft").value, source = $("source").value, btn = $("aiOpen");
   btn.disabled = true; btn.textContent = `${aiProvider(key) === "gemini" ? "Gemini" : "Claude"} is reading your draft\u2026`;
   try {
-    const items = await aiCheck(draft, source, { apiKey: key, browser: true });
+    const model = $("aiModelOther").value.trim() || $("aiModel").value;
+    try { sessionStorage.setItem(MODEL_KEY, $("aiModel").value); } catch {}
+    const items = await aiCheck(draft, source, { apiKey: key, model, browser: true });
     state.extra = { draft, source, items };
     run({ keepDiff: true });
     toast(items.length ? `The AI found ${items.length} more thing${items.length === 1 ? "" : "s"} to check.` : "The AI found nothing more.");
@@ -1102,7 +1123,7 @@ $("demo").addEventListener("click", () => {
 const fine = matchMedia("(pointer: fine)").matches && !REDUCE;
 if (fine) {
   const demo = $("demo");
-  addEventListener("pointermove", (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; demo.style.setProperty("--ry", `${-14 + x * 12}deg`); demo.style.setProperty("--rx", `${6 - y * 8}deg`); }, { passive: true });
+  addEventListener("pointermove", (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; demo.style.setProperty("--ry", `${-8 + x * 10}deg`); demo.style.setProperty("--rx", `${4 - y * 6}deg`); }, { passive: true });
 }
 
 // a shared report link (#r=...) opens that draft and notes; otherwise the exec update example

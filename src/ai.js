@@ -4,7 +4,22 @@
 // Every finding must quote the draft word for word; anything that doesn't is dropped, so the AI can't invent lines.
 
 export const AI_MODEL = "claude-opus-5-5";
-export const GEMINI_MODEL = "gemini-2.5-flash";
+// gemini-2.5-flash was retired on 1 Dec 2026 (its endpoint now routes to a Flash-Lite model)
+export const GEMINI_MODEL = "gemini-3.8-flash";
+
+/** Models people can pick for the double-check, per provider. The first is the default. */
+export const AI_MODELS = {
+  anthropic: [
+    { id: "claude-opus-5-5", label: "Claude Opus 5.5 (most careful)" },
+    { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 (balanced)" },
+    { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (fastest, cheapest)" },
+  ],
+  gemini: [
+    { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (fast, strong)" },
+    { id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro preview (most careful)" },
+    { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (cheapest)" },
+  ],
+};
 
 /** Which provider a key belongs to: "anthropic" (sk-ant-...) or "gemini" (AIza...), else null. */
 export function aiProvider(key = "") {
@@ -81,7 +96,7 @@ async function geminiCheck(draft, source, { apiKey, model = GEMINI_MODEL, signal
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text: userText(draft, source) }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: GSCHEMA, temperature: 0, maxOutputTokens: 16000 },
+      generationConfig: { responseMimeType: "application/json", responseSchema: GSCHEMA, maxOutputTokens: 16000 },
     }),
   });
   if (!res.ok) throw await errorFrom(res, "gemini");

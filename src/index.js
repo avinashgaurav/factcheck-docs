@@ -96,4 +96,4 @@ function toUtcDay(d) {
 
 export { CHECKS };
 export { fixDraft, fixAll } from "./fix.js";
-export { aiCheck, aiProvider, AI_MODEL, GEMINI_MODEL } from "./ai.js";
+export { aiCheck, aiProvider, AI_MODEL, GEMINI_MODEL, AI_MODELS } from "./ai.js";

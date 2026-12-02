@@ -1,6 +1,7 @@
 // Finding numbers in text and deciding whether a source supports them.
 
 import { stripUrls } from "./text.js";
+import { findDates } from "./dates.js";
 
 const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec";
 const MULT = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9 };
@@ -37,7 +38,12 @@ export function findNumbers(sentence) {
     if (/^:\d/.test(after) || /\d:$/.test(before)) continue; // times 10:30
     if (/[A-Za-z][-–]$/.test(before)) continue; // L-14, T-3, D-7 countdown labels
     // Section and key-result numbers: "KR 1.1", "Objective 2", "**3.2**", "Step 4.1"
-    if (/^\d{1,2}(\.\d{1,2})?$/.test(n) && !cur && !pct && /(?:\b(?:KR|O|Obj(?:ective)?|Key Result|Step|Phase|Section|Stage|Story|Epic)\s*|^[\s>*|#-]*\**)$/i.test(text.slice(Math.max(0, start - 16), start))) continue;
+    if (/^\d{1,2}(\.\d{1,2})?$/.test(n) && !cur && !pct && /\b(?:KR|O|Obj(?:ective)?|Key Result|Step|Phase|Section|Stage|Story|Epic)\s*$/i.test(text.slice(Math.max(0, start - 16), start))) continue;
+    // At the start of a line only when it reads as a number label ("3.2 Scope", "**3**", "2: Pricing"),
+    // not "19 enterprise deals are blocked".
+    if (/^\d{1,2}(\.\d{1,2})?$/.test(n) && !cur && !pct && /^[\s>*|#-]*\**$/.test(text.slice(0, start)) && (n.includes(".") || /\*\*$/.test(text.slice(0, start)) || /^\**(?:\s+[A-Z]|[:.)]|\s*$)/.test(text.slice(end)))) continue;
+    // ...and the rest of a list of them: "KR1.1–1.4", "KR 1.1, 1.2 and 3.2"
+    if (/^\d{1,2}(\.\d{1,2})?$/.test(n) && !cur && !pct && /\b(?:KRs?|Key Results?|Steps?|Sections?|Phases?)\s*\d{1,2}(?:\.\d{1,2})?(?:\s*(?:[,–-]|and|to)\s*\d{1,2}(?:\.\d{1,2})?)*\s*(?:[,–-]|and|to)\s*$/i.test(text.slice(Math.max(0, start - 60), start))) continue;
 
     let value = parseFloat(n.replace(/,/g, ""));
     if (scale) value *= MULT[scale.trim().toLowerCase()] ?? 1;
@@ -66,19 +72,43 @@ export function sourceValues(sourceText) {
   return [...new Set(values)];
 }
 
+/** The numbers in the source a reader would compute with: everything but dates, years, times and list markers. */
+export function sourceFigures(sourceText) {
+  const values = [];
+  for (const line of sourceText.split(/\n/)) {
+    const text = stripUrls(line);
+    const dates = findDates(text).map((d) => [d.index, d.index + d.raw.length]);
+    for (const m of text.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+      const at = m.index, v = parseFloat(m[0].replace(/,/g, ""));
+      if (dates.some(([a, b]) => at >= a && at < b)) continue; // "11 December", "2026-05-15"
+      if (/^\d{4}$/.test(m[0]) && v >= 1900 && v <= 2100) continue; // a year
+      if (/^\s*$/.test(text.slice(0, at)) && /^[.)]\s/.test(text.slice(at + m[0].length))) continue; // "1. item"
+      if (/\d:$/.test(text.slice(0, at)) || /^:\d/.test(text.slice(at + m[0].length))) continue; // 14:05
+      if (/[A-Za-z][-–]?$/.test(text.slice(0, at))) continue; // Q3, KR1, INC-2291
+      values.push(v);
+    }
+  }
+  return [...new Set(values)];
+}
+
 /**
  * Values a reader can compute from the source: sums, differences, ratios,
  * percentages and percent changes of any two source numbers, and simple
  * time conversions of one.
+ * Two-number results only combine `figures`: a day of the month, a year or a list number
+ * is not something a reader computes with, and letting them in made almost every
+ * invented number look derived (any value within 10 of a real one, and nearly any
+ * percentage as the "change" between two dates).
  */
-export function derivedValues(values) {
+export function derivedValues(values, figures = values) {
   const out = new Set(values);
+  const fig = new Set(figures);
   for (const a of values) {
     for (const f of [12, 4, 52, 365, 1 / 12, 1 / 4, 1 / 52, 1 / 365]) out.add(a * f);
     if (Math.abs(a) <= 1) out.add(a * 100); // 0.25 -> 25%
     if (Math.abs(a) >= 1) out.add(a / 100); // 25% -> 0.25
   }
-  const vs = values.slice(0, 200);
+  const vs = values.filter((v) => fig.has(v)).slice(0, 200);
   for (const a of vs) {
     for (const b of vs) {
       if (a === b) continue;

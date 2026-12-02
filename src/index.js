@@ -1,7 +1,7 @@
 // Manti (factcheck-docs): check an AI-written document against the input it was written from.
 
 import { toUnits } from "./text.js";
-import { sourceValues, derivedValues } from "./numbers.js";
+import { sourceValues, sourceFigures, derivedValues } from "./numbers.js";
 import { findDates, dateKey } from "./dates.js";
 import { CHECKS } from "./checks.js";
 
@@ -32,6 +32,7 @@ export function factcheck(doc, opts = {}) {
   const source = opts.source ?? "";
   const hasSource = source.trim().length > 0;
   const values = hasSource ? sourceValues(source) : [];
+  const figures = hasSource ? sourceFigures(source) : [];
   const today = opts.today === null ? null : toUtcDay(opts.today ? new Date(opts.today) : new Date());
   const sourceDates = new Set();
   if (hasSource) for (const line of source.split("\n")) for (const d of findDates(line)) sourceDates.add(dateKey(d));
@@ -41,7 +42,8 @@ export function factcheck(doc, opts = {}) {
     source,
     sourceLower: source.toLowerCase(),
     values,
-    derived: hasSource ? derivedValues(values) : [],
+    figures,
+    derived: hasSource ? derivedValues(values, figures) : [],
     sourceDates,
     today,
     assumeYear: today ? new Date(today).getUTCFullYear() : null,

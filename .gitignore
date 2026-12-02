@@ -3,3 +3,4 @@ node_modules/
 *.log
 evals/results/
 .claude/worktrees/
+.gstack/

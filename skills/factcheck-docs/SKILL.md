@@ -22,7 +22,7 @@ A script checks the draft against its source material. It catches what a reader 
    node "<this skill's base directory>/../../bin/manti.js" /tmp/factcheck-draft.md --source /tmp/factcheck-source.md --json
    ```
 
-   If that path is not available, use `npx -y manti` with the same arguments.
+   If that path is not available, use `npx -y @avinashgaurav/manti` with the same arguments.
 
    To apply the safe fixes first (maths, weekdays, per-month vs per-year, table totals, fake "studies show" sources dropped, unsourced figures labelled as estimates), add `--fix`: the fixed draft goes to stdout and what is left goes to stderr. Read the fixed draft before using it.
 4. **Act on the findings.**

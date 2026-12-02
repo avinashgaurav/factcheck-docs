@@ -426,7 +426,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <p class="eyebrow">The fact-checker for AI-written docs</p>
     <h1 aria-label="Catch what the AI made up, before your boss does.">Catch what the AI <span class="squiggle"><span class="rot" id="rot" aria-hidden="true">made up,</span><svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 30 2, 50 20, 80 10 S 130 2, 160 12 S 190 16, 198 8"/></svg></span> before your boss does.</h1>
     <p class="lede">Paste the AI's draft and the notes you gave it. Manti checks every number, name, quote, source and date against your notes, shows you what doesn't match, and fixes what it can in one click.</p>
-    <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><button class="alt" id="npx" title="Copy the command">or run <code>npx manti</code></button></div>
+    <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><button class="alt" id="npx" title="Copy the command">or run <code>npx @avinashgaurav/manti</code></button></div>
     <div class="phone-demo glass" aria-hidden="true">
       <div class="pd-top"><span class="kind">AI draft, checked</span><span class="pd-score"><s>46</s> 96</span></div>
       <p>up <s>30%</s> <ins>21.4%</ins></p>
@@ -539,7 +539,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <div class="sec-h"><p class="eyebrow">Use it anywhere</p><h2 id="any-h">Check a doc wherever it's written</h2><p>The same checks run on this page, in your terminal, on every pull request, and inside Claude Code.</p></div>
     <div class="tiles">
       <div class="tile2 glass"><span class="ic" aria-hidden="true">◳</span><h3>This page</h3><p>Paste text or drop a Word, PDF or markdown file. Nothing is uploaded.</p><a class="cmd" href="#try">Check a document ↑</a></div>
-      <div class="tile2 glass"><span class="ic" aria-hidden="true">›_</span><h3>Terminal</h3><p>Check a draft and get a fixed copy back.</p><button class="cmd" data-copy="npx manti draft.md -s notes.md --fix"><code>npx manti draft.md -s notes.md --fix</code><span>Copy</span></button></div>
+      <div class="tile2 glass"><span class="ic" aria-hidden="true">›_</span><h3>Terminal</h3><p>Check a draft and get a fixed copy back.</p><button class="cmd" data-copy="npx @avinashgaurav/manti draft.md -s notes.md --fix"><code>npx @avinashgaurav/manti draft.md -s notes.md --fix</code><span>Copy</span></button></div>
       <div class="tile2 glass"><span class="ic" aria-hidden="true">⑂</span><h3>Pull requests</h3><p>Flags each problem on its line and fails the check below your score.</p><button class="cmd" data-copy="uses: avinashgaurav/manti@v1"><code>uses: avinashgaurav/manti@v1</code><span>Copy</span></button></div>
       <div class="tile2 glass"><span class="ic" aria-hidden="true">✦</span><h3>Claude Code</h3><p>Claude checks its own drafts and fixes what it made up.</p><button class="cmd" data-copy="/plugin install manti@manti"><code>/plugin install manti@manti</code><span>Copy</span></button></div>
     </div>
@@ -887,7 +887,7 @@ $("fDraft").addEventListener("change", (e) => readFile(e.target.files[0], "draft
 $("fSource").addEventListener("change", (e) => readFile(e.target.files[0], "source"));
 document.querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => $(b.dataset.input).click()));
 document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copy(b.dataset.copy, `Copied: ${b.dataset.copy}`, true)));
-$("npx").addEventListener("click", () => copy("npx manti draft.md -s notes.md --fix", "Copied: npx manti draft.md -s notes.md --fix", true));
+$("npx").addEventListener("click", () => copy("npx @avinashgaurav/manti draft.md -s notes.md --fix", "Copied: npx @avinashgaurav/manti draft.md -s notes.md --fix", true));
 
 // optional AI double-check, with the user's own key; the key stays in this browser
 const KEY = "manti.aiKey";

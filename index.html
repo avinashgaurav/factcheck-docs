@@ -535,7 +535,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     </ul>
     <label class="fld">Anthropic API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required pattern="sk-ant-\S{10,}" title="An Anthropic API key starts with sk-ant-"></label>
     <p style="font-size:13px">No key? Create one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Uses Claude Opus 5.5.</p>
-    <label class="chk"><input type="checkbox" id="aiRemember"> Remember the key in this browser (stored unencrypted on this device)</label>
+    <label class="chk"><input type="checkbox" id="aiRemember"> Keep the key in this tab until I close it</label>
     <div class="dlg-b"><button type="button" class="btn btn-ghost" id="aiCancel">Cancel</button><button type="submit" class="btn btn-main">Run AI check</button></div>
   </form>
 </dialog>
@@ -685,7 +685,7 @@ function highlight(line, items) {
   for (const x of marks.sort((a, b) => b.text.length - a.text.length)) {
     if (!x.text || done.has(x.text)) continue; done.add(x.text);
     // match the flagged text on its own, so "5%" never lights up inside "25%"
-    const t = esc(x.text), m = new RegExp("(?<![\\w.])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])").exec(html), i = m ? m.index : html.indexOf(t);
+    const t = esc(x.text), m = new RegExp("(?<![\\w.&#])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])").exec(html), i = m ? m.index : html.indexOf(t);
     if (i >= 0 && !html.slice(0, i).match(/<mark[^>]*>[^<]*$/)) html = html.slice(0, i) + `<mark class="${x.severity}">${t}</mark>` + html.slice(i + t.length);
   }
   return html;
@@ -835,7 +835,8 @@ $("npx").addEventListener("click", () => copy("npx manti draft.md -s notes.md --
 // optional AI double-check, with the user's own key; the key stays in this browser
 const KEY = "manti.aiKey";
 const AI_LABEL = $("aiOpen").innerHTML;
-const savedKey = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
+// the key lives in this tab only (sessionStorage): other pages on the same github.io domain could read localStorage
+const savedKey = () => { try { return sessionStorage.getItem(KEY) || ""; } catch { return ""; } };
 $("aiOpen").addEventListener("click", () => {
   if (!state.r) { run(); return; }
   if (!$("source").value.trim()) { toast("Add your notes in box 2 first: the AI checks the draft against them."); mode("paste"); $("source").focus(); return; }
@@ -848,7 +849,7 @@ $("aiForm").addEventListener("submit", async (e) => {
   const key = $("aiKey").value.trim();
   if (!key) return;
   state.aiKey = key;
-  try { if ($("aiRemember").checked) localStorage.setItem(KEY, key); else localStorage.removeItem(KEY); } catch {}
+  try { if ($("aiRemember").checked) sessionStorage.setItem(KEY, key); else sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch {}
   $("aiDlg").close();
   const draft = $("draft").value, source = $("source").value, btn = $("aiOpen");
   btn.disabled = true; btn.textContent = "Claude is reading your draft\u2026";
@@ -885,29 +886,38 @@ $("summary").addEventListener("click", () => {
   copy(text, "Summary copied. Paste it into Slack or the doc.");
 });
 // share link: the draft and notes are compressed into the part of the URL after #, which browsers never send to a server
-const b64 = { enc: (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), dec: (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) };
+const b64 = { enc: (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }, dec: (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) };
 async function pack(obj) {
   const raw = new TextEncoder().encode(JSON.stringify(obj));
   if (!("CompressionStream" in window)) return "u." + b64.enc(raw);
   const buf = await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
   return "z." + b64.enc(new Uint8Array(buf));
 }
+const MAX_SHARE = 2_000_000; // bytes of draft and notes a link may carry; a tiny link must not unpack into gigabytes
 async function unpack(str) {
+  if (str.length > 400_000) throw new Error("too long");
   const [kind, data] = [str.slice(0, 1), str.slice(2)];
   let bytes = b64.dec(data);
-  if (kind === "z") bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  if (kind === "z") {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    const parts = []; let total = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; total += value.length; if (total > MAX_SHARE) { reader.cancel(); throw new Error("too big"); } parts.push(value); }
+    bytes = new Uint8Array(total); let o = 0; for (const p of parts) { bytes.set(p, o); o += p.length; }
+  }
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 async function loadShared() {
   const m = /^#r=(.+)$/.exec(location.hash);
   if (!m) return false;
   try { const { d, s } = await unpack(m[1]); $("draft").value = d ?? ""; $("source").value = s ?? ""; run(); toast("Opened a shared report. It was never uploaded anywhere."); return true; }
-  catch { toast("That share link is broken. Showing an example instead."); return false; }
+  catch { toast("That share link is broken or too big to open."); return false; }
 }
 $("share").addEventListener("click", async () => {
   if (!state.r) return;
+  try {
   const url = `${location.origin}${location.pathname}#r=${await pack({ d: state.draft, s: state.source })}`;
   copy(url, url.length > 8000 ? "Link copied. It's long because it holds the whole draft." : "Link copied. The draft and notes live in the link itself, not on a server.");
+  } catch { toast("This draft is too big to fit in a link. Copy the summary instead."); }
 });
 $("copyFixed").addEventListener("click", () => state.fixed && copy(state.fixed.text, "Fixed draft copied."));
 $("undo").addEventListener("click", () => { if (!state.fixed) return; $("draft").value = state.fixed.before; run(); toast("Undone. Back to your original draft."); });

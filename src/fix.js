@@ -45,7 +45,7 @@ export function fixDraft(draft, findings, opts = {}) {
     let m;
     const exact = x.suggest && new RegExp("(?<![\\w.])" + reEsc(x.suggest.from) + "(?!\\w)");
     if (exact && exact.test(after)) {
-      after = after.replace(exact, x.suggest.to);
+      after = after.replace(exact, () => x.suggest.to);
       mark(i, x.text); mark(i, x.suggest.to.trim());
     }
     else switch (x.check) {
@@ -82,7 +82,7 @@ export function fixDraft(draft, findings, opts = {}) {
       case "fake-source": {
         if (x.severity === "error" && GENERIC_SOURCE.test(x.text)) { // named sources ("according to Gartner") are left for you
           // drop the made-up attribution: "Studies show 68% of teams..." -> "68% of teams..."
-          const at = after.search(new RegExp(reEsc(x.text), "i"));
+          const at = Math.max(0, after.search(new RegExp(reEsc(x.text), "i")));
           after = after.replace(new RegExp(reEsc(x.text) + "(?:\\s+that)?[,:]?\\s*", "i"), "");
           // the claim behind the dropped source still has no source: say so, never let it pass silently
           const n = findNumbers(after.slice(at)).find((k) => k.kind !== "duration");

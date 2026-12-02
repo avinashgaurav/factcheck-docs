@@ -125,7 +125,7 @@ jobs:
           # allow: Acme,Northwind
 ```
 
-No AI and no secrets: it runs the same checks as the CLI, on the runner.
+No AI and no secrets: it runs the same checks as the CLI, on the runner, using the runner's Node (GitHub-hosted runners have it; on a self-hosted runner, add `actions/setup-node` first).
 
 ## AI double-check (optional)
 

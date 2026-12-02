@@ -1,5 +1,5 @@
 // Runs inside the GitHub Action: find the docs, check each one, annotate the PR, write a summary, set the exit code.
-import { readFileSync, existsSync, appendFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, existsSync, appendFileSync, readdirSync, lstatSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, dirname, basename, extname, relative } from "node:path";
 import { factcheck } from "../src/index.js";
@@ -16,7 +16,7 @@ function changedDocs() {
   if (base) {
     try {
       execFileSync("git", ["fetch", "--no-tags", "--depth=1", "origin", base], { stdio: "ignore" });
-      const out = execFileSync("git", ["diff", "--name-only", "--diff-filter=AM", `origin/${base}`, "HEAD", "--", "*.md", "*.markdown"], { encoding: "utf8" });
+      const out = execFileSync("git", ["diff", "--name-only", "--diff-filter=AMR", `origin/${base}`, "HEAD", "--", "*.md", "*.markdown"], { encoding: "utf8" });
       return list(out).filter(isDraft);
     } catch {
       console.log("::warning title=Manti::Could not diff against the base branch; checking every .md file. Use actions/checkout with fetch-depth: 0.");
@@ -24,13 +24,15 @@ function changedDocs() {
   }
   return walk(".").filter(isDraft);
 }
-const isDraft = (f) => existsSync(f) && !/\.(notes|source)\.(md|markdown)$/i.test(f) && !/(^|\/)(node_modules|\.git|CHANGELOG\.md$)/.test(f);
+const isDraft = (f) => existsSync(f) && !lstatSync(f).isSymbolicLink() && !/\.(notes|source)\.(md|markdown)$/i.test(f) && !/(^|\/)(node_modules|\.git|CHANGELOG\.md$)/.test(f);
 function walk(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
     if (name === "node_modules" || name.startsWith(".")) continue;
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) out.push(...walk(p));
+    const st = lstatSync(p);
+    if (st.isSymbolicLink()) continue; // never follow links out of the repo
+    if (st.isDirectory()) out.push(...walk(p));
     else if (/\.(md|markdown)$/i.test(name)) out.push(relative(".", p));
   }
   return out;
@@ -65,7 +67,7 @@ for (const file of files) {
     console.log(`::${level} file=${escProp(file)},line=${x.line},title=${escProp(`Manti: ${x.check}`)}::${esc(x.message)}`);
   }
   rows.push({ file, r, withSource: !!source });
-  console.log(`${file}: ${r.score}/100 (${r.grade}), ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.note} notes${source ? "" : " (no notes found, source checks skipped)"}`);
+  console.log(`${esc(file)}: ${r.score}/100 (${r.grade}), ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.note} notes${source ? "" : " (no notes found, source checks skipped)"}`);
 }
 
 if (!files.length) console.log("Manti: no docs to check.");

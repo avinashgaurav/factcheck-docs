@@ -196,3 +196,13 @@ test("second outside round: notes conflicts, counts, table claims, fractions, qu
   assert.equal(factcheck("It is guaranteeing zero PCI compliance risk.", { only: ["overclaim"] }).findings.length, 2);
   assert.equal(factcheck("| Alerting | TBD | Sept 15 |", { only: ["leftover"] }).findings.length, 1);
 });
+
+test("review fixes: long unbroken text stays fast; fix replacements are literal", async () => {
+  let t = Date.now();
+  factcheck("Jan 1 ".repeat(5000), { source: "x" });
+  factcheck("1,".repeat(10000), { source: "1 2 3" });
+  assert.ok(Date.now() - t < 5000, "hostile single-line input must not take seconds");
+  const { fixDraft } = await import("../src/fix.js");
+  const out = fixDraft("cost 5M here", [{ check: "scale-mismatch", severity: "error", line: 1, text: "5M", message: "", suggest: { from: "5M", to: "$&$& cost" } }]);
+  assert.equal(out.text, "cost $&$& cost here");
+});

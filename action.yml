@@ -1,5 +1,5 @@
 name: "Manti: fact-check AI-written docs"
-description: "Flags made-up numbers, wrong maths, fake sources and bad dates in the docs changed in a pull request."
+description: "Catch what the AI made up. Checks docs in a PR against your notes for invented numbers, wrong maths and fake sources."
 author: "Avinash Gaurav"
 branding:
   icon: "check-circle"

@@ -57,7 +57,7 @@ export function scaleMismatch(units, ctx) {
 const sameKind = (a, b) => ["ms", "s", "min", "h"].includes(a) === ["ms", "s", "min", "h"].includes(b);
 
 /** 16. Rounding that changes the story: 38.6% in the notes becomes "nearly 50%". */
-const APPROX = /\b(just under|just over|nearly|almost|close to|about|around|roughly|approximately|more than|over|above|at least|less than|under|below|~)\s*([$€£₹]?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|billion)\b)?\s?%?)/gi;
+const APPROX = /(?:\b(just under|just over|nearly|almost|close to|about|around|roughly|approximately|more than|over|above|at least|less than|under|below)\b|(~))\s*([$€£₹]?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|billion)\b)?\s?%?)/gi;
 const RULE = {
   "just under": (s, x) => s < x && s >= x * 0.9, nearly: (s, x) => s <= x && s >= x * 0.9, almost: (s, x) => s <= x && s >= x * 0.9, "close to": (s, x) => Math.abs(s - x) <= x * 0.1,
   about: (s, x) => Math.abs(s - x) <= x * 0.1, around: (s, x) => Math.abs(s - x) <= x * 0.1, roughly: (s, x) => Math.abs(s - x) <= x * 0.1, approximately: (s, x) => Math.abs(s - x) <= x * 0.1, "~": (s, x) => Math.abs(s - x) <= x * 0.1,
@@ -72,9 +72,9 @@ export function roundingDrift(units, ctx) {
     if (u.heading || isLabelled(u.text)) continue;
     const words = topicWords(u.text);
     for (const m of u.text.matchAll(APPROX)) {
-      const n = findNumbers(m[2])[0];
+      const n = findNumbers(m[3])[0];
       if (!n || n.value === 0) continue;
-      const word = m[1].toLowerCase();
+      const word = (m[1] ?? m[2]).toLowerCase();
       const cands = src.filter((s) => s.kind === n.kind && overlap(words, s.words) > 0 && s.value > 0 && Math.max(s.value / n.value, n.value / s.value) < 3);
       if (!cands.length || cands.some((s) => s.value === n.value)) continue;
       const s = cands.sort((a, b) => Math.abs(Math.log(a.value / n.value)) - Math.abs(Math.log(b.value / n.value)))[0];
@@ -166,8 +166,9 @@ export function relativeDates(units) {
 }
 
 /** 20. Links that go nowhere: empty, placeholder, example domains, typos, missing reference links. */
-const BAD_MD = /\[([^\]]+)\]\(\s*(#?|url|link|todo|tbd|https?:\/\/(?:www\.)?(?:example\.(?:com|org|net)|your-?(?:domain|site|company|link)\.\w+|domain\.com|link\.com|placeholder\.\w+)[^)]*)\s*\)/gi;
-const BAD_BARE = /\bhttps?:\/\/(?:www\.)?(?:example\.(?:com|org|net)|your-?(?:domain|site|company)\.\w+|domain\.com|placeholder\.\w+)\S*/gi;
+const LOCAL = "https?:\\/\\/(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0)\\b";
+const BAD_MD = new RegExp(`\\[([^\\]]+)\\]\\(\\s*(#?|url|link|todo|tbd|(?:insert|add) (?:the |a )?link(?: here)?|link here|(?:https?:\\/\\/(?:www\\.)?(?:example\\.(?:com|org|net)|your-?(?:domain|site|company|link)\\.\\w+|domain\\.com|link\\.com|placeholder\\.\\w+)|${LOCAL})[^)]*)\\s*\\)`, "gi");
+const BAD_BARE = new RegExp(`\\bhttps?:\\/\\/(?:www\\.)?(?:example\\.(?:com|org|net)|your-?(?:domain|site|company)\\.\\w+|domain\\.com|placeholder\\.\\w+)\\S*|\\b${LOCAL}\\S*`, "gi");
 const TYPO = /\b(?:htps?:\/\/|https?\/\/|https?:\/(?!\/)|http:\/\/\/)\S*/gi;
 export function brokenLinks(units) {
   const out = [];
@@ -274,7 +275,8 @@ export function readability(units) {
 export function missingFacts(units, ctx) {
   if (!ctx.hasSource || !units.length) return [];
   const draftVals = units.flatMap((u) => findNumbers(u.text).map((n) => n.value));
-  const covered = (v) => draftVals.some((d) => close(d, v, 0.01) || close(d, v * 100, 0.01) || close(d * 100, v, 0.01));
+  const covered = (v) => draftVals.some((d) => close(d, v, 0.01) || close(d, v * 100, 0.01) || close(d * 100, v, 0.01) ||
+    [1e3, 1e6, 1e9].some((k) => close(d * k, v, 0.01))); // a column headed "($M)" or "(000s)" holds the figure without its scale
   const seen = new Set();
   const missing = [];
   for (const s of facts(ctx)) {

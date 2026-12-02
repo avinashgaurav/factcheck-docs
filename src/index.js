@@ -9,7 +9,7 @@ const WEIGHT = { error: 10, warning: 3, note: 1 };
 
 /** How findings roll up into a scorecard. Each dimension starts at 100. */
 export const DIMENSIONS = [
-  { key: "accuracy", label: "Accuracy", checks: ["unsourced-number", "invented-name", "invented-quote", "period-mismatch", "contradiction", "scale-mismatch", "rounding-drift", "direction-flip", "role-change"] },
+  { key: "accuracy", label: "Accuracy", checks: ["unsourced-number", "invented-name", "invented-quote", "period-mismatch", "contradiction", "scale-mismatch", "rounding-drift", "direction-flip", "role-change", "ai-claim"] },
   { key: "maths", label: "Maths", checks: ["math-error", "table-total", "percent-points"] },
   { key: "sources", label: "Sources", checks: ["fake-source", "overclaim", "broken-link"] },
   { key: "dates", label: "Dates", checks: ["date-error", "relative-date"] },
@@ -25,6 +25,7 @@ export const DIMENSIONS = [
  * @param {Date|string} [opts.today]  Date used for past-date checks. Defaults to now.
  * @param {string[]} [opts.only]   Run only these checks.
  * @param {string[]} [opts.allowNames]  Names that are fine even if not in the source (your company, your product).
+ * @param {object[]} [opts.extra]  Findings from elsewhere (the optional AI double-check) to score alongside.
  * @returns {{ score: number, grade: string, findings: object[], counts: object, dimensions: object[], checksRun: string[] }}
  */
 export function factcheck(doc, opts = {}) {
@@ -55,6 +56,8 @@ export function factcheck(doc, opts = {}) {
     if (!check) throw new Error(`Unknown check: ${name}. Known: ${Object.keys(CHECKS).join(", ")}`);
     findings.push(...check(units, ctx));
   }
+  const extra = opts.extra ?? [];
+  findings.push(...extra);
   findings.sort((a, b) => a.line - b.line || WEIGHT[b.severity] - WEIGHT[a.severity]);
 
   const counts = { error: 0, warning: 0, note: 0 };
@@ -63,7 +66,7 @@ export function factcheck(doc, opts = {}) {
   const score = Math.max(0, 100 - penalty);
   const dimensions = DIMENSIONS.map((d) => {
     const hits = findings.filter((x) => d.checks.includes(x.check));
-    const ran = d.checks.some((c) => names.includes(c));
+    const ran = d.checks.some((c) => names.includes(c) || extra.some((x) => x.check === c));
     return { key: d.key, label: d.label, score: Math.max(0, 100 - hits.reduce((s, x) => s + WEIGHT[x.severity], 0)), count: hits.length, ran };
   });
   return { score, grade: grade(score), findings, counts, dimensions, checksRun: names, sourceChecks: hasSource };
@@ -80,3 +83,4 @@ function toUtcDay(d) {
 
 export { CHECKS };
 export { fixDraft, fixAll } from "./fix.js";
+export { aiCheck, AI_MODEL } from "./ai.js";

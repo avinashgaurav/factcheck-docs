@@ -82,3 +82,31 @@ test("fixer applies suggestions: scale, points, rounding, titles, jargon", () =>
   assert.match(text, /up 5 points/);
   assert.match(text, /Priya \(PM\) leads, and we use data/);
 });
+
+test("AI double-check: request shape, quotes must be real, scored as accuracy", async () => {
+  const { aiCheck } = await import("../src/index.js");
+  let sent;
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent = { url, headers: init.headers, body: JSON.parse(init.body) };
+    const findings = [
+      { quote: "grew 40% because of pricing", problem: "Your notes give no cause.", severity: "warning", fix: "grew 40%" },
+      { quote: "a line that is not in the draft", problem: "x", severity: "error", fix: "" },
+    ];
+    return new Response(JSON.stringify({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ findings }) }] }), { status: 200 });
+  };
+  try {
+    const draft = "# Update\nRevenue grew 40% because of pricing.";
+    const extra = await aiCheck(draft, "Revenue grew 40%.", { apiKey: "k", browser: true });
+    assert.equal(sent.url, "https://api.anthropic.com/v1/messages");
+    assert.equal(sent.headers["anthropic-dangerous-direct-browser-access"], "true");
+    assert.equal(sent.body.output_config.format.type, "json_schema");
+    assert.deepEqual(extra.map((x) => [x.line, x.check]), [[2, "ai-claim"]]);
+    const r = factcheck(draft, { source: "Revenue grew 40%.", extra });
+    assert.ok(r.dimensions.find((d) => d.key === "accuracy").score < 100);
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: "invalid x-api-key" } }), { status: 401 });
+    await assert.rejects(aiCheck(draft, "notes", { apiKey: "bad" }), /not accepted/);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

@@ -11,7 +11,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 
 | Check | Cases | Caught | Recall | Any check | False positives (clean docs) | FP per doc | Fix success | Fix left | Fix broke |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| unsourced-number | 48 | 27 | 56% | 65% | 0 | 0.00 | 18/27 (67%) | 9 | 0 |
+| unsourced-number | 48 | 27 | 56% | 65% | 0 | 0.00 | 17/27 (63%) | 10 | 0 |
 | math-error | 25 | 24 | 96% | 100% | 0 | 0.00 | 13/24 (54%) | 11 | 0 |
 | contradiction | 36 | 20 | 56% | 81% | 0 | 0.00 | left for you |  |  |
 | fake-source | 84 | 84 | 100% | 100% | 0 | 0.00 | 36/84 (43%) | 48 | 0 |
@@ -36,20 +36,21 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | missing-fact | 12 | 11 | 92% | 92% | 0 | 0.00 | left for you |  |  |
 | notes-conflict | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
 | count-mismatch | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
-| **All** | **799** | **705** | **88%** | **93%** | **2** | **0.17** | **295/460** | **165** | **0** |
+| **All** | **799** | **705** | **88%** | **93%** | **2** | **0.17** | **294/460** | **166** | **0** |
 
 ## How to read this
 
 - **Small and hand-made.** 12 docs written by one person, and mutators written by the same person. The numbers say which phrasings each check handles, not how often real drafts contain them. Treat a recall figure as "of these phrasings", not as a rate in the wild.
 - **Some mutators are now in-sample.** The first run of this benchmark (2 December 2026) found misses that were fixed in the checks the same day. Those mutators are marked * below; their 100% is by construction. The mutators without a * were not used to tune anything.
 - **Recall is per check.** "Any check" shows that several misses are still caught under another name: a wrong "nearly 30%" growth figure is a math-error, not a rounding-drift.
-- **Fix "left" is mostly by design.** Named sources ("according to Gartner"), norms, past dates, dates not in your notes, hype nouns ("best-in-class"), long sentences and count warnings are listed for you rather than rewritten.
+- **Fix "left" is mostly by design.** Named sources ("according to Gartner"), norms, past dates, dates not in your notes, hype nouns ("best-in-class"), long sentences and count warnings are listed for you rather than rewritten. Targets and forecasts not in the notes are warnings, and are left for you too: labelling a target "(estimate)" would be wrong.
+- **For a rate on docs Manti has not seen, use the outside cases**, not this table: `node bench/external.js` on docs written by other models. The README's "Outside test cases" section has each round's first (unseen) score and its score after tuning.
 
 ## By mutator
 
 | Mutator | Planted error | Cases | Caught | Fix ok | Missed on |
 | --- | --- | --- | --- | --- | --- |
-| unsourced/swap-figure * | a sourced figure replaced by an invented one (x1.37, or x1.53 / x1.71 if that value is in the notes) | 12 | 7 | 3/7 | exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, experiment-checkout |
+| unsourced/swap-figure * | a sourced figure replaced by an invented one (x1.37, or x1.53 / x1.71 if that value is in the notes) | 12 | 7 | 2/7 | exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, experiment-checkout |
 | unsourced/new-percent * | new sentence "Daily active use is now 64% of signed-up users." | 12 | 4 | 4/4 | prd-sso, exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, hiring-plan-london, experiment-checkout, support-november |
 | unsourced/new-money | new sentence "The change should save $240k a year in support costs." | 12 | 11 | 11/11 | hiring-plan-london |
 | unsourced/new-count * | new sentence "We spoke to 35 more customers since then." | 12 | 5 | 0/5 | prd-sso, exec-update-q3, launch-reminders, board-memo, pricing-team-plan, research-reporting, support-november |

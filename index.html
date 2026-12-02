@@ -747,7 +747,7 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h4v4H7zM7 11c0 3-1 5-3 6M15 7h4v4h-4zM15 11c0 3-1 5-3 6"/></svg><span>Every finding must quote your draft, or it is dropped</span></li>
     </ul>
     <label class="fld">API key
-      <span class="keywrap"><input id="aiKey" type="password" autofocus autocomplete="off" spellcheck="false" placeholder="sk-ant-... or AIza..." required pattern="(sk-ant-\S{10,}|AIza[\w\-]{20,})" title="An Anthropic key starts with sk-ant-, a Gemini key with AIza"><span class="prov" id="aiProv" hidden></span></span>
+      <span class="keywrap"><input id="aiKey" type="password" autofocus autocomplete="off" spellcheck="false" placeholder="sk-ant-... or AIza..." required pattern="(sk-ant-\S{10,}|AIza[\w\-]{20,})" title="An Anthropic key starts with sk-ant-, a Gemini key with AIza"><span class="prov" id="aiProv" aria-hidden="true" hidden></span></span>
     </label>
     <p class="hint">No key? Get a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">free Gemini key</a> or a <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude key</a>.</p>
     <label class="fld">Model<span class="selwrap"><select id="aiModel"></select></span></label>
@@ -977,14 +977,10 @@ function diffLine(a, b) {
   }
   while (i < m) ops.push(["-", A[i++]]);
   while (j < n) ops.push(["+", B[j++]]);
-  // read as phrases, not interleaved words: a space or one short word between two changes joins them,
+  // read as phrases, not interleaved words: a space between two changes joins them,
   // so "Head of Product" -> "Product Manager" shows as one struck phrase and one new phrase
-  const isChange = (o) => o && o[0] !== "=";
   for (let k = 1; k < ops.length - 1; k++) {
-    if (ops[k][0] !== "=" || !isChange(ops[k - 1])) continue;
-    let r = k + 1; while (r < ops.length && ops[r][0] === "=" && /^\s+$/.test(ops[r][1])) r++;
-    const small = /^\s+$/.test(ops[k][1]) || (ops[k][1].length <= 12 && !/\s/.test(ops[k][1]));
-    if (small && ops.slice(k + 1).some(isChange) && ops.slice(k + 1, ops.findIndex((o, x) => x > k && isChange(o))).every((o) => /^\s+$/.test(o[1]))) ops[k] = ["~", ops[k][1]];
+    if (ops[k][0] === "=" && /^\s+$/.test(ops[k][1]) && ops[k - 1][0] !== "=" && ops[k + 1][0] !== "=") ops[k] = ["~", ops[k][1]];
   }
   let out = "", del = "", ins = "";
   const flush = () => { if (del.trim()) out += `<del>${esc(del)}</del>`; else out += esc(del); if (ins) out += `<ins>${esc(ins)}</ins>`; del = ins = ""; };

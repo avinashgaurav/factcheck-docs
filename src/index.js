@@ -1,7 +1,7 @@
 // Manti (factcheck-docs): check an AI-written document against the input it was written from.
 
 import { toUnits } from "./text.js";
-import { sourceValues, sourceFigures, derivedValues } from "./numbers.js";
+import { sourceValues, sourceFigures, derivedValues, findNumbers } from "./numbers.js";
 import { findDates, dateKey } from "./dates.js";
 import { CHECKS } from "./checks.js";
 
@@ -64,7 +64,9 @@ export function factcheck(doc, opts = {}) {
   for (let k = findings.length - 1; k >= 0; k--) {
     const x = findings[k];
     if (x.check !== "unsourced-number") continue;
-    if (findings.some((y) => SPECIFIC.has(y.check) && y.line === x.line && (y.text.includes(x.text) || y.message.includes(x.text)))) findings.splice(k, 1);
+    const v = findNumbers(x.text)[0]?.value;
+    if (v == null) continue;
+    if (findings.some((y) => SPECIFIC.has(y.check) && y.line === x.line && findNumbers(y.text).some((n) => n.value === v))) findings.splice(k, 1);
   }
   const extra = opts.extra ?? [];
   findings.push(...extra);

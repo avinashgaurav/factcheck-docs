@@ -11,9 +11,9 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 
 | Check | Cases | Caught | Recall | Any check | False positives (clean docs) | FP per doc | Fix success | Fix left | Fix broke |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| unsourced-number | 48 | 25 | 52% | 65% | 0 | 0.00 | 18/25 (72%) | 7 | 0 |
+| unsourced-number | 48 | 27 | 56% | 65% | 0 | 0.00 | 18/27 (67%) | 9 | 0 |
 | math-error | 25 | 24 | 96% | 100% | 0 | 0.00 | 13/24 (54%) | 11 | 0 |
-| contradiction | 36 | 24 | 67% | 81% | 0 | 0.00 | left for you |  |  |
+| contradiction | 36 | 20 | 56% | 81% | 0 | 0.00 | left for you |  |  |
 | fake-source | 84 | 84 | 100% | 100% | 0 | 0.00 | 36/84 (43%) | 48 | 0 |
 | invented-name | 51 | 50 | 98% | 98% | 0 | 0.00 | left for you |  |  |
 | date-error | 35 | 32 | 91% | 94% | 0 | 0.00 | 10/32 (31%) | 22 | 0 |
@@ -36,7 +36,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | missing-fact | 12 | 11 | 92% | 92% | 0 | 0.00 | left for you |  |  |
 | notes-conflict | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
 | count-mismatch | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
-| **All** | **799** | **707** | **88%** | **93%** | **2** | **0.17** | **295/458** | **163** | **0** |
+| **All** | **799** | **705** | **88%** | **93%** | **2** | **0.17** | **295/460** | **165** | **0** |
 
 ## How to read this
 
@@ -49,7 +49,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 
 | Mutator | Planted error | Cases | Caught | Fix ok | Missed on |
 | --- | --- | --- | --- | --- | --- |
-| unsourced/swap-figure * | a sourced figure replaced by an invented one (x1.37, or x1.53 / x1.71 if that value is in the notes) | 12 | 5 | 3/5 | prd-sso, exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, hiring-plan-london, experiment-checkout |
+| unsourced/swap-figure * | a sourced figure replaced by an invented one (x1.37, or x1.53 / x1.71 if that value is in the notes) | 12 | 7 | 3/7 | exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, experiment-checkout |
 | unsourced/new-percent * | new sentence "Daily active use is now 64% of signed-up users." | 12 | 4 | 4/4 | prd-sso, exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, hiring-plan-london, experiment-checkout, support-november |
 | unsourced/new-money | new sentence "The change should save $240k a year in support costs." | 12 | 11 | 11/11 | hiring-plan-london |
 | unsourced/new-count * | new sentence "We spoke to 35 more customers since then." | 12 | 5 | 0/5 | prd-sso, exec-update-q3, launch-reminders, board-memo, pricing-team-plan, research-reporting, support-november |
@@ -58,9 +58,9 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | math/pct-before-pair | claim before the pair: "grew 20%, from A to B" | 6 | 6 | 0/6 |  |
 | math/pct-next-sentence | claim in the next sentence: "... to B. That is a 20% increase." | 6 | 5 | 0/5 | incident-checkout |
 | math/x-of-y-pct | wrong share: "1,320 of 9,800 (18%)" | 4 | 4 | 4/4 |  |
-| contradiction/plain-restate | a later "X is Y." with a different value | 12 | 8 |  | prd-sso, incident-checkout, research-reporting, hiring-plan-london |
-| contradiction/came-in-at | a later "X came in at Y for the period." | 12 | 8 |  | prd-sso, incident-checkout, research-reporting, hiring-plan-london |
-| contradiction/recap-colon | a later "Recap: X at Y." | 12 | 8 |  | prd-sso, incident-checkout, research-reporting, hiring-plan-london |
+| contradiction/plain-restate | a later "X is Y." with a different value | 12 | 7 |  | prd-sso, incident-checkout, research-reporting, hiring-plan-london, support-november |
+| contradiction/came-in-at | a later "X came in at Y for the period." | 12 | 6 |  | prd-sso, board-memo, incident-checkout, research-reporting, hiring-plan-london, support-november |
+| contradiction/recap-colon | a later "Recap: X at Y." | 12 | 7 |  | prd-sso, incident-checkout, research-reporting, hiring-plan-london, support-november |
 | source/studies-show | new sentence "Studies show that clear ownership speeds up delivery." | 12 | 12 | 12/12 |  |
 | source/according-to-gartner | new sentence "According to Gartner, most enterprise buyers now expect this." | 12 | 12 | 0/12 |  |
 | source/industry-benchmark | new sentence "This is in line with the industry average." | 12 | 12 | 0/12 |  |

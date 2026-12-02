@@ -22,7 +22,7 @@ export function findDates(sentence) {
   const seen = new Set();
   PATTERNS.forEach((re, p) => {
     for (const m of sentence.matchAll(re)) {
-      let weekday = null, day, month, year;
+      let weekday = null, day, month, year, alt = null;
       if (p === 0) {
         [, weekday, day, month, year] = m;
       } else if (p === 1) {
@@ -33,6 +33,7 @@ export function findDates(sentence) {
       } else {
         const [a, b] = [+m[1], +m[2]];
         [month, day] = a > 12 ? [b, a] : [a, b];
+        if (a <= 12 && b <= 12 && a !== b) alt = { day: a, month: b }; // 3/4/2026: 4 March (US) or 3 April
         year = m[3];
         month = MONTHS[month - 1] ?? "x";
       }
@@ -48,6 +49,7 @@ export function findDates(sentence) {
         year: year ? +year : null,
         weekday: weekday ? weekday.slice(0, 3).toLowerCase() : null,
         index: m.index,
+        ...(alt ? { alt } : {}),
       });
     }
   });

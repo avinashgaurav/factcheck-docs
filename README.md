@@ -6,7 +6,7 @@ You give an AI your notes and it gives back a PRD, an exec update or a launch pl
 
 It is a plain script, not another AI: fast, free, offline, and the same answer every time. (Manti is a mantis shrimp. They have the best eyes in the sea.)
 
-**Use it in your browser: [avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/)** (runs locally in the page; nothing you paste is sent anywhere).
+**Use it in your browser: [avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/)**. Paste text or drop a Word, PDF or markdown file; it all runs in the page and nothing is sent anywhere.
 
 ```
 $ npx manti draft.md --source notes.md
@@ -109,7 +109,8 @@ What that means:
 
 ## Limits
 
-- English, markdown or plain text.
+- English. The command line reads markdown or plain text; the website also reads Word (.docx) and PDF files, in your browser.
+- From PDFs, tables and bullet lists come through as plain lines, so the table-total and owner checks only work on Word, markdown or text.
 - It matches numbers, not meaning: a sourced number used for the wrong thing passes.
 - Name detection is a heuristic on capitalised words; use `--allow` for your own company and product names.
 - Claims without numbers ("customers love it") need an AI judge. That is the next layer.

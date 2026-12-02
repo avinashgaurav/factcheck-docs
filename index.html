@@ -262,7 +262,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <h1>Catch what the AI <span class="squiggle">made up,<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 30 2, 50 20, 80 10 S 130 2, 160 12 S 190 16, 198 8"/></svg></span> before your boss does.</h1>
     <p class="lede">Paste the AI's draft and the notes you gave it. Manti runs 14 checks, scores the doc on six things a reviewer cares about, and fixes what it can in one click: wrong maths, wrong weekdays, fake sources, invented quotes.</p>
     <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><a class="btn btn-ghost" href="#anywhere"><code style="font:600 14px var(--f-mono)">npx manti</code></a></div>
-    <ul class="chips"><li><b>14</b> checks</li><li>Free and open source</li><li>Private: nothing leaves your browser</li><li>Same answer every time</li></ul>
+    <ul class="chips"><li><b>14</b> checks</li><li>Free and open source</li><li>Reads Word and PDF</li><li>Private: nothing leaves your browser</li><li>Same answer every time</li></ul>
   </div>
 
   <div class="demo" id="demo" aria-hidden="true">
@@ -309,11 +309,11 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         <div id="paste" hidden>
           <div class="pane-h"><span class="step"><b>1</b>What the AI wrote</span><small>PRD, update, plan, email</small></div>
           <div class="edwrap"><textarea id="draft" spellcheck="false" aria-label="What the AI wrote" placeholder="Paste the AI-written draft here: a PRD, an exec update, a launch plan, an email."></textarea></div>
-          <div class="drop" data-for="draft">Drop a .md or .txt file here, or <label for="fDraft">choose a file</label><input type="file" id="fDraft" accept=".md,.txt,.markdown,text/plain" hidden></div>
+          <div class="drop" data-for="draft">Drop a Word, PDF, .md or .txt file here, or <label for="fDraft">choose a file</label><input type="file" id="fDraft" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
           <div style="border-top:1px solid var(--line)">
             <div class="pane-h"><span class="step"><b>2</b>What you gave the AI</span><small>notes, data, the thread</small></div>
             <div class="edwrap"><textarea id="source" spellcheck="false" aria-label="What you gave the AI" placeholder="Paste what you gave the AI: notes, numbers, the Slack thread. Skip it and Manti still checks the maths, dates, sources and structure."></textarea></div>
-            <div class="drop" data-for="source">Drop a .md, .txt or .csv file here, or <label for="fSource">choose a file</label><input type="file" id="fSource" accept=".md,.txt,.csv,.markdown,text/plain" hidden></div>
+            <div class="drop" data-for="source">Drop a Word, PDF, .md, .txt or .csv file here, or <label for="fSource">choose a file</label><input type="file" id="fSource" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
           </div>
         </div>
         <div id="reportView">
@@ -344,7 +344,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   <section class="more" id="how" aria-labelledby="how-h">
     <div class="sec-h"><p class="eyebrow">How it works</p><h2 id="how-h">Three steps, about ten seconds</h2></div>
     <div class="steps">
-      <div class="stepc glass"><h3>Paste the draft and your notes</h3><p>The doc the AI wrote, and what you gave it: notes, data, the thread. Or drop the files in.</p></div>
+      <div class="stepc glass"><h3>Paste or drop the draft and your notes</h3><p>The doc the AI wrote, and what you gave it: notes, data, the thread. Word, PDF, Markdown or plain text.</p></div>
       <div class="stepc glass"><h3>Get a scored report</h3><p>Every problem marked on its line, sorted by how likely it is wrong, with a score for accuracy, maths, sources, dates, completeness and clarity.</p></div>
       <div class="stepc glass"><h3>Fix it in one click</h3><p>Manti corrects what it can prove, labels what it can't, and shows you every change before you copy the clean draft.</p></div>
     </div>
@@ -358,7 +358,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   <section class="more" id="anywhere" aria-labelledby="any-h">
     <div class="sec-h"><p class="eyebrow">Use it anywhere</p><h2 id="any-h">Here, in your terminal, or inside Claude</h2></div>
     <div class="grid">
-      <div class="tile glass"><span class="tag live">Live</span><h4>This page</h4><p>Paste or drop a file. Nothing leaves your browser.</p><code>avinashgaurav.github.io/manti</code></div>
+      <div class="tile glass"><span class="tag live">Live</span><h4>This page</h4><p>Paste text or drop a Word, PDF or Markdown file. Nothing leaves your browser.</p><code>avinashgaurav.github.io/manti</code></div>
       <div class="tile glass"><span class="tag live">Live</span><h4>Terminal and CI</h4><p>A report, a scorecard, or a fixed copy with --fix. Fail a build below a score.</p><code>npx manti draft.md -s notes.md</code></div>
       <div class="tile glass"><span class="tag live">Live</span><h4>Claude Code</h4><p>Claude checks its own drafts with Manti and fixes every error before you see them.</p><code>/plugin install manti@manti</code></div>
       <div class="tile glass"><span class="tag">Coming soon</span><h4>Pull requests</h4><p>A GitHub Action that comments on docs with made-up numbers.</p><code>GitHub Action</code></div>
@@ -384,6 +384,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 
 <script type="module">
 import { factcheck, fixAll, DIMENSIONS } from "./src/index.js";
+import { fileToText } from "./web/files.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -555,10 +556,21 @@ function copyComments() {
   copy(state.r.findings.slice().sort((a, b) => a.line - b.line).map((x) => `Line ${x.line} (${KIND[x.check] ?? x.check}): "${x.text}". ${plain(x.message)}`).join("\n"), "Copied. Paste into your doc or Slack.");
 }
 
-function readFile(file, target) {
+async function readFile(file, target) {
   if (!file) return;
-  if (!/\.(md|markdown|txt|csv)$/i.test(file.name) && !file.type.startsWith("text/")) { toast("Word and PDF files are coming next. Paste the text for now."); return; }
-  const fr = new FileReader(); fr.onload = () => { $(target).value = String(fr.result); toast(`Loaded ${file.name}`); }; fr.readAsText(file);
+  const drop = document.querySelector(`.drop[data-for="${target}"]`);
+  drop.classList.add("over");
+  toast(`Reading ${file.name}…`);
+  try {
+    const { text, kind } = await fileToText(file);
+    $(target).value = text;
+    toast(`Loaded ${file.name}${kind === "text" ? "" : ` (${kind}, read in your browser)`}`);
+    if (target === "draft" || $("draft").value.trim()) run();
+  } catch (e) {
+    toast(e.message || "Couldn't read that file.");
+  } finally {
+    drop.classList.remove("over");
+  }
 }
 document.querySelectorAll(".drop").forEach((d) => {
   d.addEventListener("dragover", (e) => { e.preventDefault(); d.classList.add("over"); });

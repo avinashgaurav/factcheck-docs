@@ -148,7 +148,7 @@ export function fakeSources(units, ctx) {
   for (const u of units) {
     const m = u.text.match(SOURCE_PHRASES);
     if (m && !ctx.sourceLower.includes(m[0].toLowerCase())) {
-      out.push(f("fake-source", "error", u, m[0], `Cites "${m[0]}" but your input gives no such source. Name it and link it, or cut it.`));
+      out.push(f("fake-source", "error", u, m[0], ctx.hasSource ? `Cites "${m[0]}" but your input gives no such source. Name it and link it, or cut it.` : `Cites "${m[0]}" without naming the source. Name it and link it, or cut it.`));
     }
     const norm = u.text.match(NORM);
     if (norm && !isLabelled(u.text) && !ctx.sourceLower.includes(norm[0].toLowerCase())) {

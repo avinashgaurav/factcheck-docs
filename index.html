@@ -23,6 +23,7 @@
   --bg: #fff4f1; --bg2: #eafaf7; --ink: #1b2333; --soft: #566175; --faint: #667085;
   --coral: #f43f5e; --teal: #14b8a6; --coral-soft: #fda4af; --teal-soft: #5eead4; --leaf: #0f766e; --sun: #fde047;
   --accent: linear-gradient(135deg, #f43f5e 0%, #fb7185 35%, #14b8a6 100%);
+  --accent-text: linear-gradient(135deg, #be123c 0%, #9f1239 45%, #0f766e 100%);
   --glass: rgba(255,255,255,.62); --glass-hi: rgba(255,255,255,.84); --glass-bd: rgba(255,255,255,.95); --line: rgba(27,35,51,.10);
   --err: #b91c1c; --err-bg: rgba(220,38,38,.10); --warn: #a15c07; --warn-bg: rgba(217,119,6,.13); --note: #1d4ed8; --note-bg: rgba(37,99,235,.10); --ok: #047857; --ok-bg: rgba(16,185,129,.12);
   --shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 20px 50px -20px rgba(20,70,90,.25), 0 6px 18px -8px rgba(244,63,94,.18);
@@ -32,12 +33,12 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #939eab; --leaf: #5eead4;
+  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #939eab; --leaf: #5eead4; --accent-text: linear-gradient(135deg, #fb7185 0%, #fda4af 40%, #5eead4 100%);
   --glass: rgba(255,255,255,.055); --glass-hi: rgba(255,255,255,.09); --glass-bd: rgba(255,255,255,.12); --line: rgba(255,255,255,.10);
   --err: #fca5a5; --err-bg: rgba(248,113,113,.15); --warn: #fcd34d; --warn-bg: rgba(252,211,77,.13); --note: #93c5fd; --note-bg: rgba(147,197,253,.13); --ok: #6ee7b7; --ok-bg: rgba(110,231,183,.14);
   --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 24px 60px -24px rgba(0,0,0,.6); color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #939eab; --leaf: #5eead4;
+  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #939eab; --leaf: #5eead4; --accent-text: linear-gradient(135deg, #fb7185 0%, #fda4af 40%, #5eead4 100%);
   --glass: rgba(255,255,255,.055); --glass-hi: rgba(255,255,255,.09); --glass-bd: rgba(255,255,255,.12); --line: rgba(255,255,255,.10);
   --err: #fca5a5; --err-bg: rgba(248,113,113,.15); --warn: #fcd34d; --warn-bg: rgba(252,211,77,.13); --note: #93c5fd; --note-bg: rgba(147,197,253,.13); --ok: #6ee7b7; --ok-bg: rgba(110,231,183,.14);
   --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 24px 60px -24px rgba(0,0,0,.6); color-scheme: dark; }
@@ -60,7 +61,7 @@ h1, h2, h3 { font-family: var(--f-display); letter-spacing: -.025em; text-wrap: 
 p { margin: 0; }
 a { color: inherit; }
 .eyebrow { font: 600 12.5px/1 var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--leaf); }
-.grad-text { background: var(--accent); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad-text { background: var(--accent-text, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 button { font: inherit; cursor: pointer; color: inherit; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 8px; }
 textarea:focus-visible { outline: none; }
@@ -89,7 +90,7 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 660px); align-items: center; gap: var(--s7); }
 .hero h1 { font-size: clamp(40px, 5.4vw, 78px); line-height: 1.02; font-weight: 800; margin-top: var(--s3); }
 .squiggle { position: relative; display: inline-block; }
-.rot { display: inline-block; transition: transform .28s cubic-bezier(.3,1.4,.5,1), opacity .2s ease; background: var(--accent); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
+.rot { display: inline-block; transition: transform .28s cubic-bezier(.3,1.4,.5,1), opacity .2s ease; background: var(--accent-text, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
 .rot.out { transform: translateY(-.35em); opacity: 0; } .rot.pre { transform: translateY(.35em); opacity: 0; transition: none; }
 .squiggle svg { position: absolute; left: -2%; bottom: -.16em; width: 104%; height: .32em; overflow: visible; }
 .squiggle path { stroke: var(--coral); stroke-width: 5; fill: none; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 1.1s .3s ease forwards; }
@@ -147,8 +148,6 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .result .n { font: 800 42px/1 var(--f-display); font-variant-numeric: tabular-nums; }
 .result .bef { color: var(--err); animation: was 10s steps(1) infinite; } .result .aft { color: var(--ok); animation: now 10s steps(1) infinite; }
 .result .n { max-width: none !important; }
-.result .sub { font-size: 12.5px; color: var(--soft); }
-.result .sub .aft2 { display: none; }
 .result .fixbtn { font: 700 14px var(--f-body); text-align: center; padding: 9px; border-radius: 999px; background: linear-gradient(135deg, #e11d48 0%, #be185d 55%, #0f766e 100%); color: #fff; animation: press 10s ease infinite; }
 @keyframes press { 0%, 66% { transform: scale(1); box-shadow: none; } 68% { transform: scale(.93); box-shadow: 0 0 0 6px color-mix(in srgb, var(--coral) 30%, transparent); } 71%, 100% { transform: scale(1); box-shadow: none; } }
 .demo .manti { position: absolute; left: 20px; top: -76px; width: 120px; height: 100px; transform: translateZ(30px); filter: drop-shadow(0 10px 14px rgba(244,63,94,.25)); }
@@ -215,7 +214,7 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .dial .track { stroke: var(--line); }
 .dial .val { stroke: url(#dg); stroke-linecap: round; transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1); }
 .dial .num { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font: 800 30px/1 var(--f-display); font-variant-numeric: tabular-nums; }
-.dial .num small { display: block; font: 600 11px var(--f-body); color: var(--faint); margin-top: 2px; }
+.dial .num small { display: block; font: 600 9.5px var(--f-body); color: var(--faint); margin-top: 2px; }
 .verdict h3 { font-size: 20px; line-height: 1.2; }
 .verdict p { font-size: 14px; color: var(--soft); margin-top: 4px; }
 .dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
@@ -233,7 +232,7 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .filters button { border: 1px solid var(--line); background: var(--glass); padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 .filters button b { font-variant-numeric: tabular-nums; }
 .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; } .dot.error { --c: var(--err); } .dot.warning { --c: var(--warn); } .dot.note { --c: var(--note); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; } .dot.error { --c: var(--err); } .dot.warning { --c: var(--warn); } .dot.note { --c: var(--note); } .dot.ok { --c: var(--ok); }
 .list { display: flex; flex-direction: column; gap: var(--s2); flex: 1 1 0; min-height: 0; overflow: auto; padding-right: 2px; }
 .item { text-align: left; border: 1px solid var(--line); background: var(--glass); border-radius: var(--r-sm); padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 10px; transition: transform .15s, background .15s; }
 .item:hover { transform: translateX(2px); background: var(--glass-hi); }
@@ -295,16 +294,15 @@ section.more { padding-block: var(--s7) 0; scroll-margin-top: 70px; }
 .soon-line { margin-top: auto; font-size: 14px; color: var(--soft); display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .fine { color: var(--soft); font-size: 15px; margin-top: auto; }
 .fine a { color: var(--leaf); font-weight: 600; }
+.big { font: 800 clamp(64px, 10vw, 120px)/.95 var(--f-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .duo .big { font-size: clamp(56px, 7vw, 88px); margin-top: var(--s2); }
 footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display: flex; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
 
 @media (max-width: 1320px) {
   .hero-in { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: var(--s6); }
   .demo { height: 500px; }
-  .sheet .ln { font-size: 12.5px; } .sheet .ttl { font-size: 19px; } .hnote { font-size: 12.5px; }
+  .sheet { inset: 0 56px 56px 0; padding: 24px 22px 20px; } .sheet .ln { font-size: 12px; } .sheet .ttl { font-size: 18px; } .hnote { font-size: 12px; }
   .notes { width: 240px; } .notes p { font-size: 11.5px; } .result { width: 200px; }
-}
-@media (max-width: 1100px) {
 }
 @media (max-width: 1040px) {
   .hero-in { grid-template-columns: 1fr; }
@@ -315,7 +313,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   .duo { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .top nav, .wide { display: none; } .logo { font-size: 18px; } .logo small { display: none; }
+  .top nav { display: none; } .logo { font-size: 18px; } .logo small { display: none; }
   .hero { padding-top: var(--s4); }
   .demo { display: none; }
   .app-bar { gap: var(--s2); }
@@ -325,6 +323,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   .btn-text { padding: 8px 2px; font-size: 13px; white-space: nowrap; }
   .dims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actions { grid-template-columns: 1fr; }
+  .legend { gap: 8px; font-size: 11px; } #reportView .pane-h { flex-wrap: wrap; } .item .k span { white-space: nowrap; }
   .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .area:nth-child(odd) { border-left: 0; } .area:nth-child(4) { border-left: 1px solid var(--line); }
   .area:nth-child(n+3) { border-top: 1px solid var(--line); }
@@ -379,7 +378,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <div class="scene"><div class="float">
       <div class="sheet glass">
         <p class="kind">AI draft</p>
-        <p class="ttl">Q3 update: CFO email report</p>
+        <p class="ttl">Launch note: CFO email report</p>
         <p class="ln">Revenue went from $42k to $51k, a <span class="sw f1"><span class="was">30%</span><span class="now">21.4%</span></span> rise.</p>
         <p class="ln"><span class="sw f2"><span class="was">Studies show 68%</span><span class="now">68% (estimate)</span></span> of CFOs prefer email.</p>
         <p class="ln">Priya (<span class="sw f3"><span class="was">VP</span><span class="now">PM</span></span>) owns the launch.</p>
@@ -432,7 +431,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         </div>
         <div id="reportView">
           <div class="pane-h"><span>Your draft, marked up <small id="srcNote">against your notes</small></span><span class="legend" aria-label="Colour key"><span><i class="dot error"></i>Likely wrong</span><span><i class="dot warning"></i>Check this</span><span><i class="dot note"></i>Tidy up</span></span></div>
-          <div class="review" id="review" aria-live="polite"></div>
+          <div class="review" id="review"></div>
         </div>
         <div id="diffView" hidden>
           <div class="pane-h"><span>What Manti changed</span><small id="diffNote"></small></div>
@@ -443,7 +442,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       <aside class="pane report" id="report" aria-label="Report">
         <div class="score">
           <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="50" fill="none" stroke-width="12"/><circle class="val" id="dialVal" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="num"><div><span id="scoreNum">0</span><small>out of 100</small></div></div></div>
-          <div class="verdict"><h3 id="verdict">Checking…</h3><p id="verdictSub"></p></div>
+          <div class="verdict" aria-live="polite"><h3 id="verdict">Checking…</h3><p id="verdictSub"></p></div>
         </div>
         <p class="dims-cap" id="dimsCap">Where the points went</p>
         <div class="dims" id="dims" aria-label="Points lost by area"></div>
@@ -458,7 +457,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 
 
   <section class="more" id="checks" aria-labelledby="checks-h">
-    <div class="sec-h"><p class="eyebrow">23 checks, 6 scores</p><h2 id="checks-h">A grammar tool reads your sentences. Manti checks your facts.</h2><p>Each check rolls up into one of six scores, so you see at a glance where a draft is weak.</p></div>
+    <div class="sec-h"><p class="eyebrow">23 checks in 6 areas</p><h2 id="checks-h">A grammar tool reads your sentences. Manti checks your facts.</h2><p>Each check belongs to one of six areas, so you see at a glance where a draft is weak. Want a second opinion on reworded claims? Add the optional AI double-check with your own key.</p></div>
     <div class="areas glass" id="areas"></div>
   </section>
 
@@ -479,7 +478,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       <p class="eyebrow">How it was tested</p>
       <p class="big grad-text">19 of 25</p>
       <p class="h3" style="margin-top:var(--s2)">drafts with invented figures, caught by plain rules</p>
-      <p class="fine">An AI judge graded 96 PM docs written by Claude and failed 25 for inventing figures. Manti caught 19 of those 25, in under a second, with no AI. It is strict on purpose: it also queried 32 docs the judge passed, mostly about durations and counts, so read each flag as a question worth checking. <a href="https://github.com/avinashgaurav/manti#how-well-does-it-agree-with-an-ai-judge" target="_blank" rel="noopener">Method and data</a></p>
+      <p class="fine">An AI judge graded 96 PM docs written by Claude and failed 25 for inventing figures. Manti, using its first 8 checks, caught 19 of those 25 in under a second, with no AI. It is strict on purpose: it also queried 32 docs the judge passed, mostly about durations and counts, so read each flag as a question worth checking. <a href="https://github.com/avinashgaurav/manti#how-well-does-it-agree-with-an-ai-judge" target="_blank" rel="noopener">Method and data</a></p>
     </div>
   </section>
 
@@ -496,8 +495,9 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       <li>Sends the draft and your notes to api.anthropic.com, and nowhere else.</li>
       <li>Every AI finding must quote your draft word for word, or Manti drops it.</li>
     </ul>
-    <label class="fld">Anthropic API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required></label>
-    <label class="chk"><input type="checkbox" id="aiRemember"> Remember the key on this device</label>
+    <label class="fld">Anthropic API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required pattern="sk-ant-\S{10,}" title="An Anthropic API key starts with sk-ant-"></label>
+    <p style="font-size:13px">No key? Create one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Uses Claude Opus 5.5.</p>
+    <label class="chk"><input type="checkbox" id="aiRemember"> Remember the key in this browser (stored unencrypted on this device)</label>
     <div class="dlg-b"><button type="button" class="btn btn-ghost" id="aiCancel">Cancel</button><button type="submit" class="btn btn-main">Run AI check</button></div>
   </form>
 </dialog>
@@ -509,6 +509,16 @@ import { fileToText } from "./web/files.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const RANK = { error: 3, warning: 2, note: 1 };
+// one line per fix, so a fix never looks like it hid something
+const FIX_WHY = {
+  "math-error": "Corrected the maths", "table-total": "Corrected the total to match the rows",
+  "scale-mismatch": "Put back the figure from your notes", "rounding-drift": "Put back the exact figure from your notes",
+  "percent-points": "A change in a rate is in points, not %", "role-change": "Put back the job title from your notes",
+  "period-mismatch": "Put back the period from your notes", "date-error": "Corrected the date",
+  "fake-source": "Removed a source nobody gave; the figure is now marked as an estimate",
+  "overclaim": "Softened a promise nobody can make", "vague-claim": "Cut a hype word",
+  "unsourced-number": "Marked as an estimate: it isn't in your notes", "readability": "Plain words instead of jargon",
+};
 const SEV = { error: "Likely wrong", warning: "Check this", note: "Tidy up" };
 // findings about the whole doc are explained under line 1, not underlined in the text
 const DOC_LEVEL = new Set(["missing-section", "missing-fact"]);
@@ -568,7 +578,7 @@ const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const aiFor = (t, source) => (state.extra && state.extra.draft === t && state.extra.source === source ? state.extra.items : []);
 const check = (t, source = $("source").value) => factcheck(t, { source, extra: aiFor(t, source) });
 
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600); }
+function toast(msg, ms = 2600) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), ms); }
 function mode(m) {
   $("paste").hidden = m !== "paste"; $("reportView").hidden = m !== "report"; $("diffView").hidden = m !== "diff";
   $("mPaste").setAttribute("aria-pressed", m === "paste"); $("mReport").setAttribute("aria-pressed", m === "report"); $("mDiff").setAttribute("aria-pressed", m === "diff");
@@ -596,8 +606,8 @@ function run({ keepDiff = false } = {}) {
   $("report").classList.remove("idle"); $("copybox").hidden = true; $("list").hidden = false;
   const n = r.findings.length, e = r.counts.error;
   const tooShort = draft.trim().split(/\s+/).length < 12;
-  $("dialVal").style.strokeDashoffset = String(314.16 * (1 - r.score / 100));
-  countTo(r.score);
+  if (tooShort && !n) { countTo.token = null; $("scoreNum").textContent = "\u2013"; $("dialVal").style.strokeDashoffset = "314.16"; }
+  else { $("dialVal").style.strokeDashoffset = String(314.16 * (1 - r.score / 100)); countTo(r.score); }
   $("verdict").textContent = !n && tooShort ? "Too short to judge" : !n ? (r.sourceChecks ? "Looks clean" : "No problems in what Manti could check") : e ? `${e} ${e === 1 ? "claim is" : "claims are"} likely wrong` : `${n} thing${n === 1 ? "" : "s"} to double-check`;
   $("verdictSub").textContent = !n && tooShort ? "Paste the whole draft: Manti needs sentences to check." : !r.sourceChecks ? "Add your notes to also check numbers, names, quotes and periods." : n ? (e && n > e ? `Plus ${n - e} to double-check. Click any item to jump to its line.` : "Click any item to jump to its line.") : "Every number, name and date is in your notes.";
   $("buddy").textContent = !n && tooShort ? "Give Manti more to read." : !n ? "Manti found nothing made up. Ship it." : e ? `Manti punched ${e} thing${e === 1 ? "" : "s"}. Mantis shrimp hit hard.` : "Nothing clearly wrong. Manti has a few questions.";
@@ -629,7 +639,8 @@ function renderDims() {
 }
 function renderFilters() {
   const by = {}; for (const x of state.r.findings) by[x.check] = (by[x.check] || 0) + 1;
-  const keys = Object.keys(KIND).filter((k) => by[k]);
+  const worstOf = (k) => state.r.findings.filter((x) => x.check === k).reduce((w, x) => Math.max(w, RANK[x.severity]), 0);
+  const keys = Object.keys(KIND).filter((k) => by[k]).sort((a, b) => worstOf(b) - worstOf(a) || by[b] - by[a]);
   $("filters").innerHTML = keys.length ? `<button aria-pressed="${!state.filter}" data-k="">All <b>${state.r.findings.length}</b></button>` + keys.map((k) => {
     const sev = state.r.findings.filter((x) => x.check === k).reduce((w, x) => (RANK[x.severity] > RANK[w] ? x.severity : w), "note");
     return `<button aria-pressed="${state.filter === k}" data-k="${k}"><span class="dot ${sev}"></span>${esc(KIND[k])} <b>${by[k]}</b></button>`;
@@ -677,9 +688,11 @@ function fixIt() {
   // keep the very first original so Undo after several fixes goes all the way back
   state.fixed = { before: prevFixed && prevFixed.text === before ? prevFixed.before : before, text };
   const A = before.replace(/\r\n?/g, "\n").split("\n"), B = text.split("\n");
+  const why = new Map(); for (const c of changes) (why.get(c.line) ?? why.set(c.line, new Set()).get(c.line)).add(FIX_WHY[c.check] ?? "Fixed");
   $("diff").innerHTML = B.map((line, i) => {
     const changed = A[i] !== line;
-    return `<div class="row ${changed ? "changed" : ""}"><span class="ln">${i + 1}</span><span class="tx">${changed ? diffLine(A[i] ?? "", line) : esc(line) || "&nbsp;"}</span></div>`;
+    const w = changed && why.get(i + 1) ? `<div class="whys"><span></span><div class="w">${[...why.get(i + 1)].map((t) => `<span><i class="dot ok"></i>${esc(t)}</span>`).join("")}</div></div>` : "";
+    return `<div class="row ${changed ? "changed" : ""}"><span class="ln">${i + 1}</span><span class="tx">${changed ? diffLine(A[i] ?? "", line) : esc(line) || "&nbsp;"}</span></div>${w}`;
   }).join("");
   const lines = new Set(changes.map((c) => c.line)).size;
   $("diffNote").textContent = `${changes.length} fix${changes.length === 1 ? "" : "es"} on ${lines} line${lines === 1 ? "" : "s"}`;
@@ -688,9 +701,9 @@ function fixIt() {
   toast(`Manti fixed ${changes.length} thing${changes.length === 1 ? "" : "s"}. Score is now ${state.r.score}.`);
 }
 
-async function copy(text, okMsg) {
+async function copy(text, okMsg, inline = false) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
-  catch { $("copybox").hidden = false; $("list").hidden = true; $("copyText").value = text; $("copyText").focus(); $("copyText").select(); }
+  catch (e) { if (inline) { toast(text, 6000); return; } $("copybox").hidden = false; $("list").hidden = true; $("copyText").value = text; $("copyText").focus(); $("copyText").select(); }
 }
 function copyComments() {
   if (!state.r || !state.r.findings.length) { toast("Nothing to copy"); return; }
@@ -718,10 +731,11 @@ document.querySelectorAll(".drop").forEach((d) => {
   d.addEventListener("dragleave", () => d.classList.remove("over"));
   d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("over"); readFile(e.dataTransfer.files[0], d.dataset.for); });
 });
+$("draft").addEventListener("input", () => { if (state.fixed) { state.fixed = null; $("mDiff").disabled = true; } });
 $("fDraft").addEventListener("change", (e) => readFile(e.target.files[0], "draft"));
 $("fSource").addEventListener("change", (e) => readFile(e.target.files[0], "source"));
 document.querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => $(b.dataset.input).click()));
-$("npx").addEventListener("click", () => copy("npx manti draft.md --source notes.md", "Copied: npx manti draft.md --source notes.md"));
+$("npx").addEventListener("click", () => copy("npx manti draft.md -s notes.md --fix", "Copied: npx manti draft.md -s notes.md --fix", true));
 
 // optional AI double-check, with the user's own key; the key stays in this browser
 const KEY = "manti.aiKey";
@@ -807,7 +821,7 @@ const HUES = [["#f43f5e", "#fb7185"], ["#14b8a6", "#5eead4"], ["#fb7185", "#14b8
 $("areas").innerHTML = DIMENSIONS.map((d, i) => {
   const [a, b] = HUES[i];
   const cube = `<svg class="cube" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 3 41 13 23 23 5 13Z" fill="${a}"/><path d="M5 13 23 23 23 43 5 33Z" fill="${a}" opacity=".7"/><path d="M41 13 23 23 23 43 41 33Z" fill="${b}" opacity=".85"/><path d="M23 3 41 13 23 23 5 13Z" fill="#fff" opacity=".25"/></svg>`;
-  return `<div class="area"><div class="area-h">${cube}<h3>${esc(d.label)}</h3><small>${esc(AREA_NOTE[d.key] ?? "")}</small></div><div class="pills">${d.checks.map((k) => `<span title="e.g. ${esc(CHECK_INFO[k][1].replace(/<[^>]+>/g, ""))}">${CHECK_INFO[k][0]}</span>`).join("")}</div></div>`;
+  return `<div class="area"><div class="area-h">${cube}<h3>${esc(d.label)}</h3><small>${esc(AREA_NOTE[d.key] ?? "")}</small></div><div class="pills">${d.checks.filter((k) => k !== "ai-claim").map((k) => `<span title="e.g. ${esc(CHECK_INFO[k][1].replace(/<[^>]+>/g, ""))}">${CHECK_INFO[k][0]}</span>`).join("")}</div></div>`;
 }).join("");
 
 // the headline's verb keeps changing: all the ways an AI draft goes wrong

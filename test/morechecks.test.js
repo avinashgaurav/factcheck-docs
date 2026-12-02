@@ -130,3 +130,12 @@ test("role change replaces the whole title ('VP Product' -> 'PM')", () => {
   const { text } = fixAll("# Plan\nPriya (VP Product) owns the launch.", (t) => factcheck(t, { source: src }).findings, 3, { source: src });
   assert.match(text, /Priya \(PM\) owns the launch\./);
 });
+
+test("Fix never hides a claim: dropping a fake source marks its figure; invented quotes are left", () => {
+  const src = "Revenue was 42 and 51. Conversion went from 20% to 25%. Lee said the build is 8 days.";
+  const doc = 'Studies show 68% of CFOs prefer email.\nLee told us "this saves a full day every week".';
+  const { text, left } = fixAll(doc, (t) => factcheck(t, { source: src }).findings, 3, { source: src });
+  assert.match(text, /^68% \(estimate\) of CFOs prefer email\./m);
+  assert.match(text, /"this saves a full day every week"/);
+  assert.ok(left.some((x) => x.check === "invented-quote"));
+});

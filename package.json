@@ -1,6 +1,6 @@
 {
   "name": "@avinashgaurav/manti",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Manti, the fact-checker for AI-written docs. 25 checks for made-up numbers, fake sources and quotes, wrong maths and scale, broken dates and missing pieces, against the notes you gave the AI. Fixes what it can. GitHub Action and optional AI double-check included.",
   "type": "module",
   "bin": {

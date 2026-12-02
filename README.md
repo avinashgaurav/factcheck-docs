@@ -7,6 +7,12 @@
 <p align="center"><b>The fact-checker for AI-written docs. Catch what the AI made up, before your boss does.</b></p>
 
 <p align="center">
+  <a href="https://github.com/marketplace/actions/manti-fact-check-ai-written-docs"><img alt="GitHub Marketplace" src="https://img.shields.io/badge/Marketplace-Manti-2ea44f?logo=github"></a>
+  <a href="https://www.npmjs.com/package/@avinashgaurav/manti"><img alt="npm" src="https://img.shields.io/npm/v/@avinashgaurav/manti?color=e11d48"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-14b8a6"></a>
+</p>
+
+<p align="center">
   <a href="https://avinashgaurav.github.io/manti/">Try it in your browser</a> ·
   <a href="#usage">CLI</a> ·
   <a href="#in-a-pull-request-github-action">GitHub Action</a> ·
@@ -111,7 +117,7 @@ Node 18 or later. No dependencies.
 
 ## In a pull request (GitHub Action)
 
-Put docs in your repo and Manti checks each one a PR adds or changes: every finding shows on its line in the PR, a score table goes in the job summary, and the job fails below `fail-under`. Notes are picked up from a sibling `<name>.notes.md` or `<name>.source.md`, or set with `source`.
+Listed on the [GitHub Marketplace](https://github.com/marketplace/actions/manti-fact-check-ai-written-docs). Put docs in your repo and Manti checks each one a PR adds or changes: every finding shows on its line in the PR, a score table goes in the job summary, and the job fails below `fail-under`. Notes are picked up from a sibling `<name>.notes.md` or `<name>.source.md`, or set with `source`.
 
 ```yaml
 # .github/workflows/manti.yml
@@ -221,7 +227,7 @@ What that means:
 - From PDFs, tables and bullet lists come through as plain lines, so the table-total and owner checks only work on Word, markdown or text.
 - It matches numbers, not meaning: a sourced number used for the wrong thing passes.
 - Name detection is a heuristic on capitalised words; use `--allow` for your own company and product names.
-- Claims without numbers ("customers love it", "the budget is approved") need a reader: use the optional AI double-check.
+- Claims without numbers are caught only when your notes say the opposite ("approved" when the notes say pending). Others ("customers love it") need a reader: use the optional AI double-check.
 - Numbers written as words and fractions like "nearly half" are read only where they can be compared with your notes.
 - A made-up figure that happens to be computable from other numbers in your notes can pass.
 - The judge comparison above covers `unsourced-number` and `fake-source` only (`ALL=1` runs every check, but the judge's rule is about figures and sources). The other checks are measured by the planted-error benchmark in `bench/`.
@@ -232,6 +238,7 @@ What that means:
 2. ~~Paste-and-check web page~~ (`index.html`; runs in the browser, nothing is sent anywhere)
 2b. ~~Six more checks, a six-part scorecard and safe auto-fix~~ (0.2.0)
 2c. ~~Eleven more checks (25 in all), a GitHub Action, and an optional AI double-check~~ (0.3.0)
+2d. ~~Claims that clash with your notes, Claude or Gemini double-check with a model picker, GitHub Marketplace listing~~ (0.4.0)
 3. ~~Claude Code skill: check drafts as they are written~~
 4. Chrome extension: check a doc where you write it
 5. Eval mode: test your own AI-writing prompts against cases, with and without a change

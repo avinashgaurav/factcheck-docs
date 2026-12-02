@@ -145,3 +145,31 @@ test("examples-driven fixes: duration scale, title words, 'Maya sends' has an ow
   assert.equal(factcheck("Raj (Head of Engineering) agrees.", { source: "Raj said yes", only: ["invented-name"] }).findings.length, 0);
   assert.equal(factcheck("## Owners\n- Maya sends the launch email by 27 Feb.", { only: ["missing-owner"] }).findings.length, 0);
 });
+
+test("external cases (Gemini/ChatGPT): fixes from a second author's test set", () => {
+  // bold labels are sentence starts, not invented names
+  assert.equal(factcheck("* **Throttling:** Limit manual exports to 5 per hour.", { source: "max 5 manual exports per org per hour", only: ["invented-name"] }).findings.length, 0);
+  // per-user monthly price written as yearly; period word before the figure
+  assert.equal(factcheck("| Pro | $49/user/yr |", { source: "Current Pro tier: $49/user/mo.", only: ["period-mismatch"] }).findings.length, 1);
+  assert.equal(factcheck("Annual cloud spend for the search cluster sits at $48,000.", { source: "Monthly cloud spend for search cluster: $48,000.", only: ["period-mismatch"] }).findings.length, 1);
+  // hyphenated units
+  assert.equal(factcheck("The service had a 45-hour degradation.", { source: "Duration: 45 mins.", only: ["scale-mismatch"] }).findings.length, 1);
+  // a table change column that is wrong, and one that is right
+  const t = "| Tier | Current | Proposed | Change |\n|---|---|---|---|\n| Ent | $99/user/mo | $115/user/mo | +18.2% |\n| Pro | $49 | $59 | +20.4% |";
+  const tm = factcheck(t, { only: ["math-error"] }).findings;
+  assert.equal(tm.length, 1);
+  assert.match(tm[0].message, /16\.2%, not 18\.2%/);
+  // a count with a different percentage than the notes
+  assert.equal(factcheck("31 accounts (82.5%) accepted.", { source: "31 accounts (77.5%) accepted new pricing.", only: ["math-error"] }).findings.length, 1);
+  // certainty words
+  assert.equal(factcheck("Rollback is fast, ensuring zero customer downtime.", { only: ["overclaim"] }).findings.length, 1);
+  // lakh, and a "15%" that only matches the 15 in "$15 million"
+  assert.equal(factcheck("Revenue will cross ₹15 lakh per month.", { source: "October MRR: ₹10 lakh.", only: ["unsourced-number"] }).findings.length, 1);
+  // versions and "VP of X" are not problems
+  assert.equal(factcheck("Version 2.1 adds exports.", { source: "exports v2.1", only: ["unsourced-number"] }).findings.length, 0);
+  assert.equal(factcheck("Victor Krum (VP of Infrastructure) owns it.", { source: "Owner: Victor Krum (VP Infrastructure)", only: ["role-change"] }).findings.length, 0);
+});
+
+test("bold labels ending in a colon are not names", () => {
+  assert.equal(factcheck("**Product Designer:** Mateo Silva\n* **Security Standards:** Enforce TLS.", { source: "Design: Mateo Silva. TLS.", only: ["invented-name"] }).findings.length, 0);
+});

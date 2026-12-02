@@ -28,7 +28,7 @@ function facts(ctx) {
 
 /** 15. Right digits, wrong size: 1.2M in the notes, 12M here; 200 ms in the notes, 200 s here. */
 const FACTORS = [10, 100, 1000, 1e6, 1e9];
-const UNIT_RE = /(\d[\d,]*(?:\.\d+)?)\s?(ms|milliseconds?|secs?|seconds?|s|mins?|minutes?|hrs?|hours?|kb|mb|gb|tb)\b/gi;
+const UNIT_RE = /(\d[\d,]*(?:\.\d+)?)[\s-]?(ms|milliseconds?|secs?|seconds?|s|mins?|minutes?|hrs?|hours?|kb|mb|gb|tb)\b/gi;
 const UNIT_GROUP = { ms: "ms", millisecond: "ms", milliseconds: "ms", s: "s", sec: "s", secs: "s", second: "s", seconds: "s", min: "min", mins: "min", minute: "min", minutes: "min", hr: "h", hrs: "h", hour: "h", hours: "h", kb: "KB", mb: "MB", gb: "GB", tb: "TB" };
 const unitsIn = (t) => [...t.matchAll(UNIT_RE)].map((m) => ({ raw: m[0], value: parseFloat(m[1].replace(/,/g, "")), unit: UNIT_GROUP[m[2].toLowerCase()] }));
 export function scaleMismatch(units, ctx) {
@@ -49,7 +49,9 @@ export function scaleMismatch(units, ctx) {
       out.push(f("scale-mismatch", "error", u, n.raw, `${n.raw} is ${hit.raw} in your notes: ${k}x ${n.value > hit.value ? "too big" : "too small"}.`, { from: n.raw, to: hit.raw }));
     }
     for (const m of unitsIn(u.text)) {
-      const hit = srcUnits.find((s) => s.value === m.value && s.unit !== m.unit && sameKind(s.unit, m.unit) && overlap(words, s.words) > 0);
+      // same number, different unit: topic words must match, unless that number appears with a unit only once in the notes
+      const same = srcUnits.filter((s) => s.value === m.value && s.unit !== m.unit && sameKind(s.unit, m.unit));
+      const hit = same.find((s) => overlap(words, s.words) > 0) ?? (same.length === 1 && srcUnits.filter((s) => s.value === m.value).length === 1 ? same[0] : null);
       if (hit) out.push(f("scale-mismatch", "error", u, m.raw, `${m.raw} is ${hit.raw} in your notes: the unit changed.`, { from: m.raw, to: hit.raw }));
     }
   }
@@ -211,7 +213,7 @@ function rolesIn(text) {
   });
   return out;
 }
-const normTitle = (t) => t.toLowerCase().replace(/product manager/, "pm").replace(/engineering manager/, "em").replace(/co-?founder/, "cofounder");
+const normTitle = (t) => t.toLowerCase().replace(/,? of /g, " ").replace(/,/g, "").replace(/product manager/, "pm").replace(/engineering manager/, "em").replace(/co-?founder/, "cofounder");
 export function roleChanges(units, ctx) {
   if (!ctx.hasSource) return [];
   const known = new Map();

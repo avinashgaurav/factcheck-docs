@@ -26,11 +26,11 @@ export function inventedQuotes(units, ctx) {
 
 /** 10. A figure given per month in your notes but per year here (or the other way round). */
 const PERIOD = [
-  ["day", /^\s*(?:[\w-]+\s+){0,2}?(?:per day|a day|\/day|daily|each day)\b/i],
-  ["week", /^\s*(?:[\w-]+\s+){0,2}?(?:per week|a week|\/wk|\/week|weekly|each week)\b/i],
-  ["month", /^\s*(?:[\w-]+\s+){0,2}?(?:per month|a month|\/mo|\/month|monthly|each month|MRR)\b/i],
-  ["quarter", /^\s*(?:[\w-]+\s+){0,2}?(?:per quarter|a quarter|quarterly|each quarter)\b/i],
-  ["year", /^\s*(?:[\w-]+\s+){0,2}?(?:per year|a year|\/yr|\/year|annually|annual|yearly|each year|ARR)\b/i],
+  ["day", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per day|a day|\/day|daily|each day)\b/i],
+  ["week", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per week|a week|\/wk|\/week|weekly|each week)\b/i],
+  ["month", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per month|a month|\/mo|\/month|monthly|each month|MRR)\b/i],
+  ["quarter", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per quarter|a quarter|quarterly|each quarter)\b/i],
+  ["year", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per year|a year|\/yr|\/year|annually|annual|yearly|each year|ARR)\b/i],
 ];
 const STOP = new Set("the a an and or of for on in to is are was were be we our it its this that with per each about around roughly usd eur gbp inr dollars".split(" "));
 const topic = (s) => new Set(s.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !STOP.has(w)) ?? []);
@@ -40,7 +40,14 @@ function periodsIn(text) {
     if (n.kind === "duration") continue;
     const after = text.slice(n.end, n.end + 40);
     const hit = PERIOD.find(([, re]) => re.test(after));
-    if (hit) out.push({ ...n, period: hit[0], words: topic(text) });
+    if (hit) { out.push({ ...n, period: hit[0], words: topic(text) }); continue; }
+    // or a period word earlier in the same clause, with no other figure in between
+    const before = text.slice(Math.max(0, n.start - 80), n.start);
+    const adj = [...before.matchAll(/\b(daily|weekly|monthly|quarterly|annual|annually|yearly)\b/gi)].pop();
+    if (adj && !/\d/.test(before.slice(adj.index)) && !/[.;]/.test(before.slice(adj.index))) {
+      const p = { daily: "day", weekly: "week", monthly: "month", quarterly: "quarter", annual: "year", annually: "year", yearly: "year" }[adj[1].toLowerCase()];
+      out.push({ ...n, period: p, words: topic(text) });
+    }
   }
   return out;
 }
@@ -106,7 +113,7 @@ export function tableTotals(units) {
 }
 
 /** 12. Things stated as certain that no plan can promise. */
-const CERTAIN = /\b(guarantee[sd]?|definitely|undoubtedly|will certainly|certainly will|cannot fail|can't fail|can not fail|proven to|zero risk|risk[- ]free|no risk|will (?:double|triple|eliminate|fix all)|100% (?:sure|certain|guaranteed|accurate|of (?:customers|users|teams)))\b/gi;
+const CERTAIN = /\b(guarantee[sd]?|definitely|undoubtedly|will certainly|certainly will|cannot fail|can't fail|can not fail|proven to|zero risk|zero (?:\w+ )?(?:downtime|outages?|errors?|defects?|bugs?|churn)|ensur(?:e|es|ing) (?:zero|no) (?:downtime|outages?|errors?|risk)|eliminat(?:e|es|ing) (?:the |all )?risks?|risk[- ]free|no risk|will (?:double|triple|eliminate|fix all)|100% (?:sure|certain|guaranteed|accurate|of (?:customers|users|teams)))\b/gi;
 export function overclaims(units) {
   const out = [];
   for (const u of units) {

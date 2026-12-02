@@ -70,7 +70,7 @@ function rowCombos(vals) {
 }
 
 /** 2. Arithmetic the document states and gets wrong. */
-export function mathErrors(units) {
+export function mathErrors(units, ctx = {}) {
   const out = [];
   const num = (s) => parseFloat(s.replace(/,/g, ""));
   for (const u of units) {
@@ -105,6 +105,35 @@ export function mathErrors(units) {
       if (Math.abs(r - c) > Math.max(0.01, Math.abs(r) * 0.005)) {
         out.push(f("math-error", "error", u, m[0].trim(), `${m[1]} ${op} ${m[3]} is ${+r.toFixed(2)}, not ${m[4]}.`));
       }
+    }
+  }
+  // tables: a change column that doesn't match the two figures before it ("$99 | $115 | +18.2%")
+  const cellNum = (c) => { const m = c.replace(/\*\*/g, "").match(/^\s*[$€£₹]?\s*([\d,]+(?:\.\d+)?)\s*(k|m)?\b(?!\s*%)/i); return m ? parseFloat(m[1].replace(/,/g, "")) * ({ k: 1e3, m: 1e6 }[(m[2] || "").toLowerCase()] ?? 1) : null; };
+  let header = null, prevLine = -9;
+  for (const u of units) {
+    if (!u.table) { header = null; continue; }
+    const cells = u.text.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
+    if (!header || u.line > prevLine + 2) { header = cells; prevLine = u.line; continue; }
+    prevLine = u.line;
+    for (let c = 2; c < cells.length; c++) {
+      const pm = cells[c].replace(/\*\*/g, "").match(/^([+\-−]?)(\d+(?:\.\d+)?)\s*%$/);
+      if (!pm || !(pm[1] || /change|delta|diff|growth|increase|decrease|uplift|%/i.test(header[c] || ""))) continue;
+      const a = cellNum(cells[c - 2]), b = cellNum(cells[c - 1]);
+      if (!a || b == null) continue;
+      const actual = ((b - a) / a) * 100, claimed = (pm[1] === "-" || pm[1] === "−" ? -1 : 1) * parseFloat(pm[2]);
+      if (Math.abs(actual - claimed) > Math.max(0.6, Math.abs(actual) * 0.02)) {
+        out.push(f("math-error", "error", u, cells[c], `${cells[c - 2]} to ${cells[c - 1]} is ${Math.abs(actual).toFixed(1)}%, not ${pm[2]}%.`));
+      }
+    }
+  }
+  // "31 accounts (82.5%)" when the notes say "31 accounts (77.5%)"
+  if (ctx.hasSource) {
+    const PAIR = /([\d,]+)\s+([a-z]+?)s?\s*\((\d+(?:\.\d+)?)%\)/gi;
+    const known = new Map();
+    for (const m of (ctx.source ?? "").matchAll(PAIR)) known.set(`${m[1]}|${m[2].toLowerCase()}`, m[3]);
+    for (const u of units) for (const m of u.text.matchAll(PAIR)) {
+      const want = known.get(`${m[1]}|${m[2].toLowerCase()}`);
+      if (want && Math.abs(parseFloat(want) - parseFloat(m[3])) > 0.05) out.push(f("math-error", "error", u, m[0], `In your notes, ${m[1]} ${m[2]}s is ${want}%, not ${m[3]}%.`));
     }
   }
   return out;
@@ -202,10 +231,11 @@ export function inventedNames(units, ctx) {
       const name = m[0];
       const first = m[1];
       const prefix = text.slice(0, m.index);
-      const sentenceStart = /^[\s*_>#\-|"(\[]*(?:\d+[.)]\s*)?(?:\*\*)?$/.test(prefix) || /[:.!?]\s*(?:\*\*)?$/.test(prefix) || /\|\s*(?:\*\*)?$/.test(prefix);
+      const sentenceStart = /^[\s*_>#\-|"(\[]*(?:\d+[.)]\s*)?(?:\*\*)?$/.test(prefix) || /[:.!?](?:\*\*|__)?\s*(?:\*\*)?$/.test(prefix) || /\|\s*(?:\*\*)?$/.test(prefix);
       if (sentenceStart && !m[2]) continue;
       const candidate = sentenceStart ? m[2] : name;
       if (!candidate) continue;
+      if (/^\s*(?:\*\*|__)?\s*:|^:/.test(text.slice(m.index + m[0].length))) continue; // a label: "**Product Designer:**"
       if (/^[A-Z0-9]+s?$/.test(candidate.replace(/\s+/g, ""))) continue; // acronyms: CSAT, API, ARR, and plurals: CFOs, APIs
       if (candidate.split(/\s+/).every((w) => COMMON.has(w))) continue;
       if (COMMON.has(sentenceStart ? candidate : first) && !m[2]) continue;

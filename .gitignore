@@ -4,3 +4,4 @@ node_modules/
 evals/results/
 .claude/worktrees/
 .gstack/
+bench/external/

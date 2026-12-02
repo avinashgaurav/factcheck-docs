@@ -1,10 +1,20 @@
 {
-  "name": "factcheck-docs",
-  "version": "0.1.0",
-  "description": "Checks AI-written docs against the notes they came from: made-up numbers, fake sources, wrong maths, broken dates, invented names. Fixes or flags each one.",
-  "author": { "name": "Avinash Gaurav", "url": "https://github.com/avinashgaurav" },
-  "homepage": "https://github.com/avinashgaurav/factcheck-docs",
-  "repository": "https://github.com/avinashgaurav/factcheck-docs",
+  "name": "manti",
+  "version": "0.2.0",
+  "description": "Manti checks AI-written docs against the notes they came from: made-up numbers, fake sources and quotes, wrong maths, broken dates, missing owners and sections. Fixes what it can, flags the rest.",
+  "author": {
+    "name": "Avinash Gaurav",
+    "url": "https://github.com/avinashgaurav"
+  },
+  "homepage": "https://avinashgaurav.github.io/manti/",
+  "repository": "https://github.com/avinashgaurav/manti",
   "license": "MIT",
-  "keywords": ["fact-check", "hallucination", "docs", "product-management", "prd", "evals"]
+  "keywords": [
+    "fact-check",
+    "hallucination",
+    "docs",
+    "product-management",
+    "prd",
+    "evals"
+  ]
 }

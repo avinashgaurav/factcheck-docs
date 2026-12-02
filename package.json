@@ -1,16 +1,48 @@
 {
-  "name": "factcheck-docs",
-  "version": "0.1.0",
-  "description": "Catch made-up numbers, fake sources, wrong maths and broken dates in AI-written docs. Checks the draft against what you gave the AI.",
+  "name": "manti",
+  "version": "0.2.0",
+  "description": "Manti, the fact-checker for AI-written docs. 14 checks for made-up numbers, fake sources and quotes, wrong maths, broken dates and missing pieces, against the notes you gave the AI. Fixes what it can.",
   "type": "module",
-  "bin": { "factcheck-docs": "bin/factcheck-docs.js" },
+  "bin": {
+    "manti": "bin/manti.js",
+    "factcheck-docs": "bin/manti.js"
+  },
   "main": "src/index.js",
-  "exports": { ".": "./src/index.js" },
-  "files": ["bin", "src", "README.md", "LICENSE"],
-  "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test test/*.test.js" },
-  "keywords": ["ai", "llm", "hallucination", "fact-check", "evals", "product-management", "prd", "claude", "chatgpt", "docs"],
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "ai",
+    "chatgpt",
+    "claude",
+    "docs",
+    "eval",
+    "evals",
+    "fact-check",
+    "hallucination",
+    "llm",
+    "manti",
+    "prd",
+    "product-management",
+    "scorecard"
+  ],
   "author": "Avinash Gaurav (https://github.com/avinashgaurav)",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/avinashgaurav/factcheck-docs.git" }
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avinashgaurav/manti.git"
+  },
+  "homepage": "https://avinashgaurav.github.io/manti/"
 }

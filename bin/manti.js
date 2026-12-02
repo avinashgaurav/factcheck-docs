@@ -2,11 +2,11 @@
 import { readFileSync } from "node:fs";
 import { factcheck, fixAll, CHECKS } from "../src/index.js";
 
-const HELP = `factcheck-docs: catch made-up numbers, fake sources and broken facts in AI-written docs.
+const HELP = `manti: the fact-checker for AI-written docs. 14 checks against the notes you gave the AI.
 
 Usage:
-  factcheck-docs <draft.md> [--source notes.md ...] [options]
-  cat draft.md | factcheck-docs - --source notes.md
+  manti <draft.md> [--source notes.md ...] [options]
+  cat draft.md | manti - --source notes.md
 
 Options:
   -s, --source <file>     What you gave the AI (notes, data, thread). Repeatable.
@@ -45,7 +45,7 @@ function parse(argv) {
 }
 
 function die(msg) {
-  process.stderr.write(`factcheck-docs: ${msg}\n\n${HELP}`);
+  process.stderr.write(`manti: ${msg}\n\n${HELP}`);
   process.exit(2);
 }
 

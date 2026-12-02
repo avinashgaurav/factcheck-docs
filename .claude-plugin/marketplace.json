@@ -1,12 +1,15 @@
 {
-  "name": "factcheck-docs",
-  "owner": { "name": "Avinash Gaurav", "url": "https://github.com/avinashgaurav" },
-  "description": "Fact-check AI-written docs against the notes they came from.",
+  "name": "manti",
+  "owner": {
+    "name": "Avinash Gaurav",
+    "url": "https://github.com/avinashgaurav"
+  },
+  "description": "Manti: fact-check AI-written docs against the notes they came from.",
   "plugins": [
     {
-      "name": "factcheck-docs",
+      "name": "manti",
       "source": "./",
-      "description": "Checks AI-written docs against the notes they came from: made-up numbers, fake sources, wrong maths, broken dates, invented names.",
+      "description": "Checks AI-written docs against the notes they came from: made-up numbers, fake sources and quotes, wrong maths, broken dates, missing owners and sections.",
       "category": "productivity"
     }
   ]

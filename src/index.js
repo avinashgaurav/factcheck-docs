@@ -1,4 +1,4 @@
-// factcheck-docs: check an AI-written document against the input it was written from.
+// Manti (factcheck-docs): check an AI-written document against the input it was written from.
 
 import { toUnits } from "./text.js";
 import { sourceValues, derivedValues } from "./numbers.js";

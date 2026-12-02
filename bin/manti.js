@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { factcheck, CHECKS } from "../src/index.js";
+import { factcheck, fixAll, CHECKS } from "../src/index.js";
 
-const HELP = `factcheck-docs: catch made-up numbers, fake sources and broken facts in AI-written docs.
+const HELP = `manti: the fact-checker for AI-written docs. 14 checks against the notes you gave the AI.
 
 Usage:
-  factcheck-docs <draft.md> [--source notes.md ...] [options]
-  cat draft.md | factcheck-docs - --source notes.md
+  manti <draft.md> [--source notes.md ...] [options]
+  cat draft.md | manti - --source notes.md
 
 Options:
   -s, --source <file>     What you gave the AI (notes, data, thread). Repeatable.
@@ -15,6 +15,9 @@ Options:
   --only <a,b>            Run only these checks: ${Object.keys(CHECKS).join(", ")}.
   --allow <a,b>           Names that are fine even if not in your input (your company, product).
   --fail-under <score>    Exit 1 if the score is below this (for CI).
+  --fix                   Print a fixed copy of the draft (maths, weekdays, periods, totals corrected;
+                          unsourced figures labelled; generic "studies show" sources dropped). What's left goes
+                          to stderr. With --json, prints { text, changes, left }.
   --json                  Print the full result as JSON.
   -h, --help              Show this help.
 `;
@@ -34,6 +37,7 @@ function parse(argv) {
     else if (a === "--allow") o.allow.push(...next().split(","));
     else if (a === "--fail-under") o.failUnder = Number(next());
     else if (a === "--json") o.json = true;
+    else if (a === "--fix") o.fix = true;
     else if (a.startsWith("-") && a !== "-") die(`Unknown option ${a}`);
     else if (!o.file) o.file = a;
     else die(`Unexpected argument ${a}`);
@@ -42,7 +46,7 @@ function parse(argv) {
 }
 
 function die(msg) {
-  process.stderr.write(`factcheck-docs: ${msg}\n\n${HELP}`);
+  process.stderr.write(`manti: ${msg}\n\n${HELP}`);
   process.exit(2);
 }
 
@@ -69,6 +73,20 @@ try {
   die(e.message);
 }
 
+if (opts.fix) {
+  const recheck = (t) => factcheck(t, { source, today: opts.today, only: opts.only, allowNames: opts.allow }).findings;
+  const { text, changes, left } = fixAll(doc, recheck, 3, { source });
+  if (opts.json) {
+    process.stdout.write(JSON.stringify({ text, changes, left }, null, 2) + "\n");
+    process.exit(0);
+  }
+  process.stdout.write(text.endsWith("\n") ? text : text + "\n");
+  process.stderr.write(`\nFixed ${changes.length} thing${changes.length === 1 ? "" : "s"}. ${left.length} left for you:\n`);
+  for (const x of left) process.stderr.write(`  L${String(x.line).padEnd(4)} ${x.severity.padEnd(7)}  ${x.message}\n`);
+  const after = factcheck(text, { source, today: opts.today, only: opts.only, allowNames: opts.allow });
+  process.exit(opts.failUnder != null && after.score < opts.failUnder ? 1 : 0);
+}
+
 if (opts.json) {
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
 } else {
@@ -78,7 +96,8 @@ if (opts.json) {
   const src = opts.sources.length ? `against ${opts.sources.join(", ")}` : c(2, "(no --source: number, name and date-source checks skipped)");
   const { error, warning, note } = result.counts;
   process.stdout.write(`\n${c(1, opts.file === "-" ? "stdin" : opts.file)} ${src}\n`);
-  process.stdout.write(`${c(1, `Score ${result.score}/100 (${result.grade})`)}  ${error} errors, ${warning} warnings, ${note} notes\n\n`);
+  process.stdout.write(`${c(1, `Score ${result.score}/100 (${result.grade})`)}  ${error} errors, ${warning} warnings, ${note} notes\n`);
+  process.stdout.write(c(2, result.dimensions.filter((d) => d.ran).map((d) => `${d.label} ${d.score}`).join("  ·  ")) + "\n\n");
   for (const x of result.findings) {
     process.stdout.write(`  L${String(x.line).padEnd(4)} ${sev[x.severity]}  ${c(2, x.check.padEnd(16))} ${x.message}\n`);
   }

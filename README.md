@@ -14,7 +14,7 @@
   <a href="#how-accurate-is-it">How accurate</a>
 </p>
 
-You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, a VP who is really a PM, or a launch date that falls on the wrong weekday. Manti reads the draft against what you actually gave the AI, runs 23 checks, shows where the points went across six areas, and fixes what it can.
+You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, a VP who is really a PM, or a launch date that falls on the wrong weekday, or "Azure is included" when your notes say it is out of scope. Manti reads the draft against what you actually gave the AI, runs 25 checks, shows where the points went across six areas, and fixes what it can.
 
 It is a plain script, not another AI: fast, free, private, and the same answer every time. An optional AI double-check is there for reworded claims, with your own key. (Manti is a mantis shrimp. They have the best eyes in the sea.)
 
@@ -52,6 +52,8 @@ Fixed 5 things. 10 left for you ...
 | | `rounding-drift` | Rounding that changes the story: 38.6% in your notes becomes "nearly 50%" | Yes |
 | | `direction-flip` | "Rose" when the numbers fell, or when your notes say it went down | Partly |
 | | `role-change` | Priya the PM in your notes becomes Priya the VP | Yes |
+| | `notes-conflict` | The opposite of a status in your notes: "Azure is included" when it is out of scope, "approved" when it is being evaluated, "completed" when it is pending, a revenue figure when none was quantified | Yes |
+| | `count-mismatch` | "10 existing customers" when your notes say 5, including numbers written as words ("five") | Yes |
 | Maths | `math-error` | Percent changes, "X of Y (Z%)" and `a + b = c` that don't add up | No |
 | | `table-total` | A Total row that doesn't match the rows above it | No |
 | | `percent-points` | "Up 5%" when 20% to 25% is 5 points (a 25% rise) | No |
@@ -154,25 +156,32 @@ Read with care: 2 cases, written by me. The first run of the drafting case score
 
 ## How accurate is it?
 
-Three tests, each with its limits. Short version: Manti is strong on sources, placeholders, maths, dates and anything with a number in it, and weak on claims that have no number ("the budget is approved"). That second kind is what the optional AI double-check is for.
+Three tests, each with its limits. Short version: Manti is strong on sources, placeholders, maths, dates and anything with a number in it. It also catches claims that flip a status in your notes ("approved" when they say "being evaluated"). Claims with no number and no matching status line ("this improves cash flow") are what the optional AI double-check is for.
 
 | Test | What it measures | Result |
 | --- | --- | --- |
-| Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **590 caught (74%)**, 2 notes on the 12 clean docs, Fix repaired 251 of 376 it is meant to fix and broke none |
-| Outside test cases (`bench/external.js`) | 16 docs written by ChatGPT and Gemini, with their own answer keys | **27 of 50 caught (54%)**: about 74% of Gemini's mostly-numeric mistakes, about 30% of ChatGPT's mostly no-number claims |
+| Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **594 caught (74%)**, 2 notes on the 12 clean docs, Fix broke nothing |
+| Outside test cases (`bench/external.js`) | 34 docs written by ChatGPT and Gemini, with their own answer keys | **81 of 111 caught (73%)**, 6 false alarms on 10 clean docs (half of them right) |
 | An AI judge (below) | 96 real Claude-written PM docs graded by Sonnet for invented figures | **19 of the 25** the judge failed |
 
 ### Planted errors, per check
 
-`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 590 of 799 planted errors caught by their own check (78% by any check), 2 notes on the 12 clean drafts, and Fix repaired 251 of the 376 caught errors it is meant to fix, breaking none. By area: Sources 100%, Completeness 97%, Dates 75%, Clarity 63%, Maths 58%, Accuracy 52%. Per-check results, every miss and the caveats are in [bench/RESULTS.md](bench/RESULTS.md).
+`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 594 of 799 planted errors caught by their own check, 2 notes on the 12 clean drafts, and Fix broke nothing. By area: Sources 100%, Completeness 97%, Dates 75%, Clarity 63%, Maths 58%, Accuracy 53%. Per-check results, every miss and the caveats are in [bench/RESULTS.md](bench/RESULTS.md).
 
 ### Outside test cases
 
 The planted-error docs were written by the same person who wrote the checks, so they flatter it. To get away from that, ChatGPT and Gemini were each asked to write 8 realistic notes-and-draft pairs with their own mistakes planted, 2 of them clean, plus an answer key. `node bench/external.js <files>` scores any set in that format (the prompt is in [bench/external-prompt.md](bench/external-prompt.md); the case files themselves are kept out of the repo).
 
-- 27 of 50 planted mistakes caught. Gemini's mistakes were mostly numbers, units, titles and dates, and Manti caught about three in four. ChatGPT's were mostly claims with no number ("approved budget", "SEV-2", "no unauthorised access occurred"), and rules caught about one in three.
-- 4 errors or warnings on the 4 clean docs; 3 of them were right, because one "clean" draft invented a launch date its answer key missed.
-- The run found real bugs (bold labels read as names, per-user prices, hyphenated units, table change columns), which are fixed and now covered by tests.
+Two rounds, 34 docs, 111 planted mistakes:
+
+| Round | Caught | False alarms on clean docs |
+| --- | --- | --- |
+| First run of the checks | 54 of 111 (49%) | 15 |
+| After fixing what it found | **81 of 111 (73%)** | 6, and 3 of those were right (the "clean" draft really did invent a date, or add something its notes put out of scope) |
+
+What moved the number: two new checks (`notes-conflict` for status flips, `count-mismatch` for counts that differ, including "five" vs "three"), a check of claimed % changes against the table row they name, "nearly half" style fractions, a quote given to the wrong person, and a dozen smaller fixes. Every fix has a test, and each round was re-run against the planted-error benchmark so nothing that worked before broke.
+
+What is still missed (30 of 111): claims with no number and no status line to contradict ("this improves cash flow", "SEV-2", "within 20 minutes"), totals that happen to be computable from other numbers in the notes, and one-off phrasings. The answer keys from both models were also wrong in places, so this number is approximate.
 
 ### Agreement with an AI judge
 
@@ -199,7 +208,7 @@ What that means:
 - It matches numbers, not meaning: a sourced number used for the wrong thing passes.
 - Name detection is a heuristic on capitalised words; use `--allow` for your own company and product names.
 - Claims without numbers ("customers love it", "the budget is approved") need a reader: use the optional AI double-check.
-- Numbers written as words ("five customers") and fractions in words ("nearly half") are not read yet.
+- Numbers written as words and fractions like "nearly half" are read only where they can be compared with your notes.
 - A made-up figure that happens to be computable from other numbers in your notes can pass.
 - The judge comparison above covers `unsourced-number` and `fake-source` only (`ALL=1` runs every check, but the judge's rule is about figures and sources). The other checks are measured by the planted-error benchmark in `bench/`.
 
@@ -208,7 +217,7 @@ What that means:
 1. ~~Script checks, scorecard, CLI~~
 2. ~~Paste-and-check web page~~ (`index.html`; runs in the browser, nothing is sent anywhere)
 2b. ~~Six more checks, a six-part scorecard and safe auto-fix~~ (0.2.0)
-2c. ~~Nine more checks (23 in all), a GitHub Action, and an optional AI double-check~~ (0.3.0)
+2c. ~~Eleven more checks (25 in all), a GitHub Action, and an optional AI double-check~~ (0.3.0)
 3. ~~Claude Code skill: check drafts as they are written~~
 4. Chrome extension: check a doc where you write it
 5. Eval mode: test your own AI-writing prompts against cases, with and without a change

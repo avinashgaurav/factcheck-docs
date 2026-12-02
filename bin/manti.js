@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { factcheck, fixAll, CHECKS, aiCheck, AI_MODEL } from "../src/index.js";
 
-const HELP = `manti: the fact-checker for AI-written docs. 23 checks against the notes you gave the AI.
+const HELP = `manti: the fact-checker for AI-written docs. 25 checks against the notes you gave the AI.
 
 Usage:
   manti <draft.md> [--source notes.md ...] [options]

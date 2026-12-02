@@ -16,7 +16,7 @@ So I built Manti. You paste the AI's draft and the notes you gave it, and it che
 → wrong dates and weekdays
 → action items with no owner
 
-23 checks, a score out of 100, and one click fixes what it can.
+25 checks, a score out of 100, and one click fixes what it can.
 
 No AI inside, so it gives the same answer every time and your doc never leaves your browser.
 

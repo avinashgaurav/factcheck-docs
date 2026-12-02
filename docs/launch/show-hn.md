@@ -12,7 +12,7 @@ Show HN: Manti – check an AI-written doc against the notes you gave the AI
 
 I'm a PM. I give an AI my notes and it gives back a PRD or an exec update that reads well, and every few drafts there's a "23% lift" I never said, a "studies show" with no study, or a launch date on the wrong weekday. Reading every number against my notes was the slow part, so I wrote a script to do it.
 
-Manti takes the draft and the notes and runs 23 plain checks: figures not in your notes or computable from them, wrong maths and table totals, 1.2M becoming 12M, "up 5%" when it's 5 points, "nearly 50%" when the notes say 38.6%, invented names and quotes, fake sources, impossible dates, action items with no owner. It scores the doc on six areas and fixes what it can without guessing.
+Manti takes the draft and the notes and runs 25 plain checks: figures not in your notes or computable from them, wrong maths and table totals, 1.2M becoming 12M, "up 5%" when it's 5 points, "nearly 50%" when the notes say 38.6%, invented names and quotes, fake sources, impossible dates, action items with no owner. It scores the doc on six areas and fixes what it can without guessing.
 
 Some choices:
 

@@ -76,3 +76,62 @@ test("code blocks and URLs are ignored", () => {
   const r = run("```\nretry 99 times\n```\nSee `limit=500`. Docs: https://example.com/v2/123.", { only: ["unsourced-number"] });
   assert.deepEqual(r.findings, []);
 });
+
+test("invented quote: quote marks around words nobody said", () => {
+  const r = factcheck('Sana said "our CFO hates the export more than anything".', { source: "Sana said: the export takes too long.", only: ["invented-quote"] });
+  assert.equal(r.findings.length, 1);
+  const ok = factcheck('Sana said "the export takes too long".', { source: "Sana said: the export takes too long.", only: ["invented-quote"] });
+  assert.equal(ok.findings.length, 0);
+});
+
+test("period mismatch: per month in notes, per year in the draft", () => {
+  const r = factcheck("We spend 12,000 USD per year on this.", { source: "Spend is 12,000 USD per month.", only: ["period-mismatch"] });
+  assert.equal(r.findings.length, 1);
+  assert.match(r.findings[0].message, /per month in your notes/);
+});
+
+test("table total that doesn't match its rows", () => {
+  const doc = "| Region | Cost |\n|---|---|\n| EU | 1,200 |\n| US | 2,300 |\n| Total | 3,600 |";
+  const r = factcheck(doc, { only: ["table-total"] });
+  assert.equal(r.findings.length, 1);
+  assert.match(r.findings[0].message, /3,500/);
+  const ok = factcheck(doc.replace("3,600", "3,500"), { only: ["table-total"] });
+  assert.equal(ok.findings.length, 0);
+});
+
+test("certainty words are flagged", () => {
+  const r = factcheck("This will definitely cut churn and is risk-free.", { only: ["overclaim"] });
+  assert.equal(r.findings.length, 2);
+});
+
+test("action items need an owner and a date", () => {
+  const doc = "## Next steps\n- Build the button\n- Raj to ship by Friday\n- @lee owns docs, due 3 March 2027";
+  const r = factcheck(doc, { only: ["missing-owner"] });
+  assert.deepEqual(r.findings.map((x) => x.line), [2]);
+});
+
+test("a PRD with no risks or goals section", () => {
+  const r = factcheck("# PRD: Export\n## Problem\nIt is slow.\n## Scope\nCSV only.", { only: ["missing-section"] });
+  assert.deepEqual(r.findings.map((x) => x.message.match(/section on (.*)\./)[1]), ["goals or success metrics", "risks"]);
+});
+
+test("scorecard rolls findings into six dimensions", () => {
+  const r = run(draft);
+  assert.deepEqual(r.dimensions.map((d) => d.key), ["accuracy", "maths", "sources", "dates", "completeness", "clarity"]);
+  assert.ok(r.dimensions.find((d) => d.key === "maths").score < 100);
+});
+
+test("fixDraft corrects maths, weekdays, periods and totals, and labels the rest", async () => {
+  const { fixAll } = await import("../src/index.js");
+  const src = "Bill went from 42,000 USD to 51,000 USD. Spend is 12,000 USD per month. Launch 15 May 2027.";
+  const doc = "Studies show 68% of teams agree.\nThe bill went from 42,000 USD to 51,000 USD, a 30% increase.\nWe spend 12,000 USD per year.\nLaunch on Friday, 15 May 2027.\nThis is guaranteed to work.\n\n| A | B |\n|---|---|\n| x | 1,200 |\n| y | 2,300 |\n| Total | 3,600 |";
+  const { text } = fixAll(doc, (t) => factcheck(t, { source: src, today: "2026-12-01" }).findings);
+  assert.match(text, /^68% \(estimate\) of teams agree\./m);
+  assert.match(text, /a 21\.4% increase/);
+  assert.match(text, /12,000 USD per month/);
+  assert.match(text, /Saturday, 15 May 2027/);
+  assert.match(text, /expected to work/);
+  assert.match(text, /\| Total \| 3,500 \|/);
+  const again = factcheck(text, { source: src, today: "2026-12-01" });
+  assert.equal(again.counts.error, 0);
+});

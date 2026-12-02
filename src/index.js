@@ -7,6 +7,16 @@ import { CHECKS } from "./checks.js";
 
 const WEIGHT = { error: 10, warning: 3, note: 1 };
 
+/** How findings roll up into a scorecard. Each dimension starts at 100. */
+export const DIMENSIONS = [
+  { key: "accuracy", label: "Accuracy", checks: ["unsourced-number", "invented-name", "invented-quote", "period-mismatch", "contradiction"] },
+  { key: "maths", label: "Maths", checks: ["math-error", "table-total"] },
+  { key: "sources", label: "Sources", checks: ["fake-source", "overclaim"] },
+  { key: "dates", label: "Dates", checks: ["date-error"] },
+  { key: "completeness", label: "Completeness", checks: ["missing-section", "missing-owner", "leftover"] },
+  { key: "clarity", label: "Clarity", checks: ["vague-claim"] },
+];
+
 /**
  * Check a markdown document.
  * @param {string} doc       The draft to check.
@@ -15,7 +25,7 @@ const WEIGHT = { error: 10, warning: 3, note: 1 };
  * @param {Date|string} [opts.today]  Date used for past-date checks. Defaults to now.
  * @param {string[]} [opts.only]   Run only these checks.
  * @param {string[]} [opts.allowNames]  Names that are fine even if not in the source (your company, your product).
- * @returns {{ score: number, grade: string, findings: object[], counts: object, checksRun: string[] }}
+ * @returns {{ score: number, grade: string, findings: object[], counts: object, dimensions: object[], checksRun: string[] }}
  */
 export function factcheck(doc, opts = {}) {
   const source = opts.source ?? "";
@@ -50,7 +60,12 @@ export function factcheck(doc, opts = {}) {
   for (const x of findings) counts[x.severity]++;
   const penalty = findings.reduce((s, x) => s + WEIGHT[x.severity], 0);
   const score = Math.max(0, 100 - penalty);
-  return { score, grade: grade(score), findings, counts, checksRun: names, sourceChecks: hasSource };
+  const dimensions = DIMENSIONS.map((d) => {
+    const hits = findings.filter((x) => d.checks.includes(x.check));
+    const ran = d.checks.some((c) => names.includes(c));
+    return { key: d.key, label: d.label, score: Math.max(0, 100 - hits.reduce((s, x) => s + WEIGHT[x.severity], 0)), count: hits.length, ran };
+  });
+  return { score, grade: grade(score), findings, counts, dimensions, checksRun: names, sourceChecks: hasSource };
 }
 
 export function grade(score) {
@@ -63,3 +78,4 @@ function toUtcDay(d) {
 }
 
 export { CHECKS };
+export { fixDraft, fixAll } from "./fix.js";

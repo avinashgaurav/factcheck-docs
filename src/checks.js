@@ -1,4 +1,4 @@
-// The eight script checks. Each takes the document units and a context, and
+// The script checks (eight here, six more in evalchecks.js). Each takes the document units and a context, and
 // returns findings: { check, severity, line, text, message }.
 //
 // severity: "error" (very likely wrong), "warning" (check it), "note" (tidy up).
@@ -6,6 +6,7 @@
 import { findNumbers, isLabelled, isSupported, derivedValues } from "./numbers.js";
 import { findDates, daysInMonth, weekdayOf, dateKey } from "./dates.js";
 import { URL_RE } from "./text.js";
+import { inventedQuotes, periodMismatch, tableTotals, overclaims, missingOwners, missingSections } from "./evalchecks.js";
 
 const f = (check, severity, unit, text, message) => ({ check, severity, line: unit.line, text, message });
 
@@ -260,6 +261,12 @@ export const CHECKS = {
   "date-error": dateErrors,
   leftover: leftovers,
   "vague-claim": vagueClaims,
+  "invented-quote": inventedQuotes,
+  "period-mismatch": periodMismatch,
+  "table-total": tableTotals,
+  overclaim: overclaims,
+  "missing-owner": missingOwners,
+  "missing-section": missingSections,
 };
 
 function fullDay(abbr) {

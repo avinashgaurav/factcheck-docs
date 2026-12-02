@@ -324,4 +324,7 @@ test("fake-source: 'industry reports show' and 'surveys show' are uncited source
   assert.equal(fs("Industry reports show 70% of people prefer apps."), 1);
   assert.equal(fs("Recent surveys show Slack is popular."), 1);
   assert.equal(fs("Our survey of 40 customers shows they want exports."), 0);
+  assert.equal(fs("Our surveys show 40% want exports."), 0);
+  assert.equal(fs("Internal surveys show the team prefers Slack."), 0);
+  assert.equal(fs("Our customer surveys show demand for exports."), 0);
 });

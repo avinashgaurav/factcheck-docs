@@ -28,8 +28,11 @@ test("numbers from the input, or computed from it, pass", () => {
 });
 
 test("labelled figures pass", () => {
-  const r = run("Assumption: 20% of customers adopt it. Target: 35% by June.", { only: ["unsourced-number"] });
+  const r = run("Assumption: 20% of customers adopt it. Estimate: 35% by June.", { only: ["unsourced-number"] });
   assert.deepEqual(r.findings, []);
+  // a target is a commitment: one the notes never set is a warning, not an error
+  const t = run("Target: 35% by June.", { only: ["unsourced-number"] }).findings;
+  assert.deepEqual(t.map((x) => [x.text, x.severity]), [["35%", "warning"]]);
 });
 
 test("multi-step maths in the doc is followed", () => {

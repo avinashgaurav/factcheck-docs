@@ -105,8 +105,12 @@ export function roundingDrift(units, ctx) {
 /** 17. Percent vs percentage points: 20% to 25% is 5 points, a 25% rise. */
 const FROM_TO = /(\d+(?:\.\d+)?)\s?%\s*(?:[a-z]+\s+){0,3}?(?:to|→|->)\s*(\d+(?:\.\d+)?)\s?%/gi;
 const CHANGE = /(?:\b(?:up|down|rose|fell|grew|dropped|increased|decreased|improved|declined|climbed|jumped|lifted|gained|lost|by|a|an)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s?%(?!\s*(?:points?|pts?|pp)\b))|(?:(\d+(?:\.\d+)?)\s?%\s+(?:increase|rise|growth|jump|drop|decrease|decline|fall|lift|gain|improvement|uplift)\b)|(?:\b(?:increase|rise|gain|lift|jump|drop|decrease|decline|fall|improvement) of\s+(\d+(?:\.\d+)?)\s?%(?!\s*(?:points?|pts?|pp)\b))/gi;
+// "rose by 4% to reach 118%, compared to 114%": the pair is 114% -> 118%, and "4% to ... 118%" is not a pair
+const VS_EARLIER = /(\d+(?:\.\d+)?)\s?%[^%]{0,60}?\b(?:compared (?:to|with)|versus|vs\.?|up from|down from)\s+(\d+(?:\.\d+)?)\s?%/gi;
 function pairsIn(text) {
-  return [...text.matchAll(FROM_TO)].map((m) => ({ a: +m[1], b: +m[2] })).filter((p) => p.a > 0);
+  const out = [...text.matchAll(FROM_TO)].filter((m) => !/\bby\s*$/i.test(text.slice(Math.max(0, m.index - 4), m.index))).map((m) => ({ a: +m[1], b: +m[2] }));
+  for (const m of text.matchAll(VS_EARLIER)) if (!/\bby\s*$/i.test(text.slice(Math.max(0, m.index - 4), m.index))) out.push({ a: +m[2], b: +m[1] });
+  return out.filter((p) => p.a > 0);
 }
 export function percentPoints(units, ctx) {
   const out = [];
@@ -206,7 +210,9 @@ export function brokenLinks(units) {
 }
 
 /** 21. People whose job title changed between your notes and the draft. */
-const TITLE = "(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|(?:SVP|EVP|VP)(?:,? (?:of )?[A-Z][a-z]+)?|Head of [A-Z][a-z]+|Director(?:,? (?:of )?[A-Z][a-z]+)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher)|(?:Eng|Engineering|Tech|Design|SRE|QA|Data|Product|Growth|Sales|Support|Security) Lead|Staff PM|Lead PM|Co-?founder|Founder|Intern)";
+// "VP Product" and "Director Marcus" look alike: without "of" or a comma, only a department word can follow the title
+const DEPT = "(?:Product|Engineering|Eng|Design|Sales|Marketing|Finance|Operations|Ops|Growth|Data|Security|Support|Talent|People|HR|Platform|Infrastructure|Research|Partnerships|AI|IT|Legal|Revenue|Strategy|Mobile|Billing|Enterprise|DevOps|Backend|Frontend|iOS|Android)";
+const TITLE = `(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|(?:SVP|EVP|VP)(?:,? of [A-Z][a-z]+|,? ${DEPT}\\b)?|Head of [A-Z][a-z]+|(?:${DEPT} )?Director(?:,? of [A-Z][a-z]+|,? ${DEPT}\\b)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher|SRE|Scientist|Developer)|(?:Eng|Engineering|Tech|Design|SRE|QA|Data|Product|Growth|Sales|Support|Security|Mobile|iOS|Android|Backend|Frontend|DevOps|Billing|Enterprise) Lead|Staff PM|Lead PM|Co-?founder|Founder|Intern)`;
 const NAME = "([A-Z][a-z]+(?: [A-Z][a-z]+)?)";
 const NOT_NAME = new Set("The Our Their Your Its This That Every Each Any Some New Former Acting Interim And Or With Ask Tell".split(" "));
 const ROLE_RES = [
@@ -214,19 +220,21 @@ const ROLE_RES = [
   new RegExp(`${NAME},\\s*(?:our |the |a )?(${TITLE})\\b`, "g"),
   new RegExp(`${NAME} (?:is|was|as) (?:our |the |a )?(${TITLE})\\b`, "g"),
   new RegExp(`\\b(${TITLE}) ${NAME}\\b`, "g"),
+  // a role label in notes: "PM: Samira Haddad | Design: Chloe Park"
+  new RegExp(`(?:^|[|,;]\\s*|\\s{2,})(PM|EM|Design|Eng|Engineering|Tech Lead|Eng Lead|Data|QA|PMM|SRE)\\s*:\\s*${NAME}\\b`, "gm"),
 ];
 function rolesIn(text) {
   const out = [];
   ROLE_RES.forEach((re, i) => {
     for (const m of text.matchAll(re)) {
-      const [name, title] = i === 3 ? [m[2], m[1]] : [m[1], m[2]];
+      const [name, title] = i >= 3 ? [m[2], m[1]] : [m[1], m[2]];
       if (NOT_NAME.has(name.split(" ")[0]) || new RegExp(`^${TITLE}$`).test(name)) continue;
       out.push({ name, title, span: m[0] });
     }
   });
   return out;
 }
-const normTitle = (t) => t.toLowerCase().replace(/\beng\b/, "engineering").replace(/,? of /g, " ").replace(/,/g, "").replace(/product manager/, "pm").replace(/engineering manager/, "em").replace(/co-?founder/, "cofounder");
+const normTitle = (t) => t.toLowerCase().replace(/^design$/, "designer").replace(/^(?:eng|engineering)$/, "engineer").replace(/^pmm$/, "product marketing manager").replace(/^(\w+) director$/, "director $1").replace(/\beng\b/, "engineering").replace(/,? of /g, " ").replace(/,/g, "").replace(/product manager/, "pm").replace(/engineering manager/, "em").replace(/co-?founder/, "cofounder");
 export function roleChanges(units, ctx) {
   if (!ctx.hasSource) return [];
   const known = new Map();
@@ -237,7 +245,9 @@ export function roleChanges(units, ctx) {
     for (const r of rolesIn(u.text)) {
       const k = known.get(r.name.split(" ")[0].toLowerCase());
       if (k && normTitle(k.title) !== normTitle(r.title)) {
-        out.push(f("role-change", "error", u, r.span, `${r.name} is ${/^[AEIOU]/.test(k.title) ? "an" : "a"} ${k.title} in your notes, not ${r.title}.`, { from: r.span, to: r.span.replace(r.title, k.title) }));
+        // a bare label ("Design: Chloe") reads as a job title once spelled out
+        const t = { Design: "Designer", Eng: "Engineer", Engineering: "Engineer", Data: "Data Analyst", PMM: "Product Marketing Manager" }[k.title] ?? k.title;
+        out.push(f("role-change", "error", u, r.span, `${r.name} is ${/^[AEIOU]/.test(t) ? "an" : "a"} ${t} in your notes, not ${r.title}.`, { from: r.span, to: r.span.replace(r.title, t) }));
       }
     }
   }

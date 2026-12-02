@@ -8,7 +8,7 @@ const STOP = new Set(("the a an and or of for on in to is are was were be been b
   "yet still any other new initial first release mvp only will would can could should explicitly currently").split(" "));
 const stem = (w) => w.toLowerCase().replace(/(?:ically|ally|ing|ed|ies|es|s|ly)$/, "");
 const words = (s) => (s.toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []).filter((w) => !STOP.has(w) && w.length >= 3);
-const has = (sentenceStems, key) => sentenceStems.some((w) => w === key || (key.length >= 4 && w.startsWith(key)) || (w.length >= 4 && key.startsWith(w)));
+const has = (sentenceStems, key) => sentenceStems.some((w) => w === key || (key.length >= 4 && w.startsWith(key)) || (w.length >= 4 && key.startsWith(w)) || (w.length >= 6 && key.length >= 6 && w.slice(0, 5) === key.slice(0, 5)));
 const GA = (s) => s.replace(/\bGA\b/g, "general availability");
 
 // What the notes say is excluded, not done, or still working.
@@ -16,21 +16,45 @@ const RULES = [
   // "Azure and GCP are explicitly out of scope", "Push notifications are excluded from the MVP"
   { kind: "excluded", re: /^(?:[-*]\s*)?(?:but\s+)?(.{3,60}?)\s+(?:is|are)\s+(?:explicitly\s+|currently\s+)?(?:out of scope|excluded|not (?:in scope|included|supported))/i },
   // "No support for GitHub Copilot", "No paid advertising campaign has been approved", "No revenue impact has been quantified"
-  { kind: "none", re: /\bno\s+(?:support for\s+)?(.{3,60}?)\s*(?:(?:has|have|was|were|is|are)\s+(?:been\s+)?(?:approved|agreed|calculated|quantified|conducted|forecast|confirmed|finali[sz]ed|planned|set|made|priced)|in this release|yet\b|\.|$)/i },
+  { kind: "none", re: /\bno\s+(?:support for\s+)?(.{3,60}?)\s*(?:(?:has|have|was|were|is|are)\s+(?:been\s+)?(?:approved|agreed|calculated|quantified|conducted|forecast|confirmed|finali[sz]ed|planned|set|made|priced|announced|committed|decided|selected|chosen|scheduled|provided|established|specified|recorded|given|deployed|signed)|in this release|yet\b|\.|$)/i },
   // "Expansion into European markets is being evaluated, not approved", "Snowflake integration is still pending", "not yet priced", "awaiting approval"
-  { kind: "open", re: /^(?:[-*]\s*)?(.{3,60}?)\s+(?:is|are|has|have)\s+(?:still\s+|not\s+yet\s+|yet to be\s+)?(?:being evaluated|pending|awaiting|not (?:yet )?(?:approved|priced|finali[sz]ed|confirmed|agreed|decided))/i },
+  { kind: "open", re: /^(?:[-*]\s*)?(.{3,60}?)\s+(?:is|are|has|have)\s+(?:still\s+|not\s+yet\s+|yet to be\s+)?(?:being evaluated|pending|awaiting|not (?:yet )?(?:approved|priced|finali[sz]ed|confirmed|agreed|decided|selected|committed|deployed|announced|signed off))/i },
+  // "The team discussed, but did not approve, a 14-day trial"
+  { kind: "open", re: /\b(?:did not|didn't|was not|were not|has not|have not)\s+(?:been\s+)?(?:approve[ds]?|agree(?:d)? to|adopt(?:ed)?|commit(?:ted)? to|sign(?:ed)? off on)\s*,?\s*(?:an?\s+|the\s+)?(.{3,40}?)\s*(?:[.,;]|$)/i },
+  // "review pilot results before approving expansion", "pilot is subject to compliance sign-off"
+  { kind: "precondition", re: /\b(?:before|prior to)\s+(?:approving|approval of|signing off(?: on)?|committing to|final)\s+(.{3,40}?)\s*(?:approval\s*)?(?:[.,;]|$)/i },
+  { kind: "precondition", re: /\bsubject to\s+(.{3,40}?)\s*(?:[.,;]|$)/i },
+  // "Kubernetes experience is preferred but not mandatory"
+  { kind: "optional", re: /^(?:[-*]\s*)?(.{3,60}?)\s+(?:is|are)\s+(?:preferred|optional|nice[- ]to[- ]have|a plus|desirable|not (?:mandatory|required|a requirement))\b/i },
   // "Cloud resource monitoring and automated remediation continued functioning normally"
   { kind: "working", re: /^(?:[-*]\s*)?(.{3,60}?)\s+(?:continued (?:functioning|working|operating)|remained (?:operational|available|up)|(?:was|were) not affected|unaffected)/i },
 ];
-const NEGATION = /\b(?:no|not|never|without|excluded?|out of scope|outside|later|pending|awaiting|evaluat\w*|until|future|tbd|tbc|n't|instead)\b/i;
-const DONE = /\b(?:approved|completed?|confirmed|agreed|live|launched|included|includ\w+|finali[sz]ed|signed|support(?:s|ed)?|will be charged|charged|priced|estimated|projected|expected|forecast)\b/i;
+const NEGATION = /\b(?:no|none|neither|nor|not|never|without|still being|being (?:confirmed|evaluated|reviewed|investigated|decided)|excluded?|out of scope|outside|later|pending|awaiting|evaluat\w*|until|future|tbd|tbc|n't|instead)\b/i;
+const DONE = /\b(?:approved|completed|(?:is|are|be) complete|confirmed|agreed|live|launched|included|includ\w+|finali[sz]ed|signed|support(?:s|ed)?|will be charged|charged|priced|estimated|projected|expected|forecast|selected|committed|planned for|scheduled for|announced|will (?:receive|get|be (?:offered|given|available))|immediately)\b/i;
+const STRONG = /\b(?:approved?|completed|(?:is|are|be) complete|confirmed|agreed|finali[sz]ed|included|selected|committed|immediately|planned for|scheduled for|announced|will (?:receive|get|be (?:offered|given|available)))\b/i;
+// a precondition holds until the draft says it is met: only real negation or a still-waiting word clears the line
+const WAITING = /\b(?:no|not|never|without|pending|awaiting|until|subject to|once|after|requires?|needs?|wants?|before approv\w*)\b/i;
+const MUST = /\b(?:must|mandatory|required|requires?|essential|need(?:s)? to have)\b/i;
+const OPTIONAL = /\b(?:preferred|optional|nice[- ]to[- ]have|a plus|desirable|bonus|not (?:mandatory|required))\b/i;
+const GENERIC_SKILL = new Set(["experience", "experienc", "skill", "knowledge", "familiarity", "background", "exposure"]);
 const DOWN = /\b(?:unavailable|down|failed|offline|outage|affected|disrupted|stopped)\b/i;
+
+// bare small whole numbers ("5 additional", "2 days"), which findNumbers treats as structure; dates and list markers excluded
+function smallNums(text) {
+  const out = [];
+  for (const m of text.matchAll(/(?<![\w.,:/-])(\d{1,2})(?![\w.,:%/]|\.\d)(?!\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b)/gi)) {
+    if (/(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*$/i.test(text.slice(Math.max(0, m.index - 10), m.index))) continue;
+    if (/^\s*$/.test(text.slice(0, m.index)) && /^[.)]/.test(text.slice(m.index + m[0].length))) continue;
+    out.push(+m[1]);
+  }
+  return out;
+}
 
 function statements(source) {
   const out = [];
   for (const raw of source.split("\n")) {
     const line = GA(raw.replace(/^\s*[-*]\s*/, ""));
-    for (const clause of line.split(/(?<=[.;])\s+|;\s*/)) {
+    for (const clause of line.split(/(?<=[.;])\s+|;\s*|,?\s+but\s+(?!not\b)|,\s*while\s+/)) {
       for (const r of RULES) {
         const m = clause.match(r.re);
         if (!m) continue;
@@ -39,7 +63,7 @@ function statements(source) {
         if (/\b(?:beyond|other than|except|more than|outside of|apart from)\b/i.test(thing)) break;
         // "No discounts or reseller margins" is two things
         for (const part of thing.split(/\s+(?:or|and|nor)\s+|,\s*/)) {
-          const keys = [...new Set(words(part).map(stem))].filter((k) => k.length >= 3);
+          const keys = [...new Set(words(part).map(stem))].filter((k) => k.length >= 3 && !(r.kind === "optional" && GENERIC_SKILL.has(k)) && !(r.kind === "precondition" && /^(?:approv|final|sign-off)/.test(k)));
           if (keys.length) out.push({ kind: r.kind, keys, note: raw.trim().replace(/^[-*]\s*/, ""), all: thing.includes(" and ") && r.kind === "excluded" });
         }
         break;
@@ -53,13 +77,17 @@ function statements(source) {
 /** 24. The draft says the opposite of what your notes say about a decision, a scope or a status. */
 export function notesConflict(units, ctx) {
   if (!ctx.hasSource) return [];
+  const extra = [...workMode(units, ctx.source ?? ""), ...moneyRole(units, ctx.source ?? "")];
   const facts = statements(ctx.source ?? "");
-  if (!facts.length) return [];
-  const srcNums = new Set(findNumbers(ctx.source ?? "").map((n) => n.value));
+  if (!facts.length) return extra;
+  const srcNums = new Set([...findNumbers(ctx.source ?? "").map((n) => n.value), ...smallNums(ctx.source ?? "")]);
   const out = [];
   const seen = new Set();
+  let lead = ""; // the line a list hangs from: "Mandatory skills:" above its bullets
   for (const u of units) {
-    if (u.heading) continue;
+    const bullet = /^\s*(?:[-*+]|\d+[.)])\s/.test(u.raw ?? "");
+    if (u.heading) { lead = u.text; continue; }
+    if (!bullet && !u.table) lead = u.text;
     const text = GA(u.text);
     const st = words(text).map(stem);
     for (const fa of facts) {
@@ -69,9 +97,12 @@ export function notesConflict(units, ctx) {
       let bad = false;
       if (fa.kind === "excluded") bad = !NEGATION.test(text);
       else if (fa.kind === "working") bad = DOWN.test(text) && !/\bnot\b/i.test(text);
+      else if (fa.kind === "precondition") bad = !WAITING.test(text) && STRONG.test(text);
+      else if (fa.kind === "optional") bad = !OPTIONAL.test(text) && (MUST.test(text) || (bullet && MUST.test(lead)));
       else {
         // "none" and "open": the draft must assert something: a done-word, or a figure the notes never give
-        const newFigure = findNumbers(text).some((n) => !srcNums.has(n.value));
+        // small counts too: "acquire 5 additional customers" asserts a target the notes never set
+        const newFigure = [...findNumbers(text).map((n) => n.value), ...smallNums(text)].some((v) => !srcNums.has(v));
         bad = !NEGATION.test(text) && (DONE.test(text) || newFigure) && (need === 2 || newFigure || DONE.test(text));
         if (need === 1 && !newFigure && !/\b(?:approved|completed?|confirmed|agreed|finali[sz]ed|included)\b/i.test(text)) bad = false;
       }
@@ -80,6 +111,50 @@ export function notesConflict(units, ctx) {
       if (seen.has(key)) continue;
       seen.add(key);
       out.push(f("notes-conflict", "warning", u, u.text.slice(0, 60), `Your notes say "${fa.note.length > 110 ? fa.note.slice(0, 107) + "..." : fa.note}" This line says otherwise.`));
+    }
+  }
+  return [...out, ...extra.filter((x) => !out.some((y) => y.line === x.line))];
+}
+
+// Where people work: the notes say hybrid, the draft says fully remote.
+const MODES = [
+  ["remote", /\b(?:fully remote|remote[- ]first|100% remote|remote (?:roles?|positions?|team|work|across)|work(?:ing)? remotely|all remote)\b/i],
+  ["hybrid", /\bhybrid\b/i],
+  ["on-site", /\b(?:on-?site|in[- ]office|in the office|office[- ]based|fully in[- ]person)\b/i],
+];
+const noteLine = (source, re) => source.split("\n").find((l) => re.test(l))?.trim().replace(/^[-*]\s*/, "") ?? "";
+function workMode(units, source) {
+  const inNotes = MODES.filter(([, re]) => re.test(source));
+  if (inNotes.length !== 1) return [];
+  const [mode, re] = inNotes[0];
+  const out = [];
+  for (const u of units) {
+    if (u.heading || re.test(u.text)) continue;
+    const other = MODES.find(([m, r]) => m !== mode && r.test(u.text));
+    if (other) out.push(f("notes-conflict", "warning", u, u.text.match(other[1])[0], `Your notes say ${mode} ("${noteLine(source, re).slice(0, 100)}"), not ${other[0]}.`));
+  }
+  return out;
+}
+
+// The same sum called a cost in the notes and a saving or revenue in the draft, or the other way round.
+const COST = /\b(?:costs?|spend(?:ing)?|spent|expenses?|burn|fees?|bill)\b/i;
+const GAIN = /\b(?:savings?|saved|saves|revenue|income|profit|gains?|earn\w*|upside)\b/i;
+function moneyRole(units, source) {
+  const notes = source.split("\n").flatMap((line) => findNumbers(line).filter((n) => n.kind === "money").map((n) => ({ n, line })));
+  if (!notes.length) return [];
+  const out = [];
+  for (const u of units) {
+    if (u.heading) continue;
+    for (const n of findNumbers(u.text)) {
+      if (n.kind !== "money") continue;
+      const win = u.text.slice(Math.max(0, n.start - 50), n.end + 50);
+      const dc = COST.test(win), dg = GAIN.test(win);
+      if (dc === dg) continue;
+      const same = notes.filter((m) => Math.abs(m.n.value - n.value) <= Math.abs(n.value) * 0.005);
+      if (!same.length) continue;
+      const nc = same.some((m) => COST.test(m.line)), ng = same.some((m) => GAIN.test(m.line));
+      if (nc === ng || nc === dc) continue;
+      out.push(f("notes-conflict", "warning", u, n.raw, `Your notes give ${n.raw} as ${nc ? "a cost" : "a saving or revenue"} ("${same[0].line.trim().replace(/^[-*]\s*/, "").slice(0, 100)}"), not ${nc ? "a saving or revenue" : "a cost"}.`));
     }
   }
   return out;
@@ -105,6 +180,7 @@ function counts(text) {
   }
   return out;
 }
+const LIMITED = /\b(?:only|initial|first|pilot|limited to|not (?:the )?(?:entire|whole|all|full))\b/i;
 export function countMismatch(units, ctx) {
   if (!ctx.hasSource) return [];
   const notes = [];
@@ -114,6 +190,13 @@ export function countMismatch(units, ctx) {
   for (const u of units) {
     if (u.heading || u.table) continue;
     const st = new Set(words(u.text).map(stem));
+    // "Initial rollout: all supplier categories" when the notes say the rollout covers 2 of them
+    for (const m of u.text.matchAll(/\b(?:all|every|the entire|the whole|the full)\s+(?:the\s+|of the\s+)?([a-z][a-z-]+)(?:\s+([a-z][a-z-]+))?/gi)) {
+      const nouns = [stem(m[1]), m[2] ? stem(m[2]) : ""].filter(Boolean);
+      const hit = notes.find((n) => nouns.includes(n.noun) && LIMITED.test(n.line) && [...n.words].filter((w) => !nouns.includes(w) && w !== n.noun && st.has(w)).length >= 1);
+      if (!hit || findNumbers(u.text).some((x) => x.value === hit.v) || new RegExp(`\\b${hit.v}\\b`).test(u.text)) continue;
+      out.push(f("count-mismatch", "warning", u, m[0], `Your notes limit this to ${hit.raw} ("${hit.line.length > 90 ? hit.line.slice(0, 87) + "..." : hit.line}"), not ${m[0]}.`));
+    }
     for (const c of counts(u.text)) {
       const same = notes.filter((n) => n.noun === c.noun && (!c.desc || !n.desc || c.desc === n.desc));
       if (!same.length || same.some((n) => n.v === c.v)) continue;

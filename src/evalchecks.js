@@ -128,7 +128,8 @@ export function overclaims(units) {
   for (const u of units) {
     if (u.heading) continue;
     for (const m of u.text.matchAll(CERTAIN)) {
-      if (/^100%/.test(m[0]) && /\bto\s*$/i.test(u.text.slice(0, m.index))) continue; // "ship to 100% of users" is a rollout, not a promise
+      // "ship to 100% of users", "Phase 3 | 100% of users" are rollouts, not promises
+      if (/^100%/.test(m[0]) && (/\bto\s*$/i.test(u.text.slice(0, m.index)) || u.table || /\b(?:phase|roll(?:ing)?[- ]?out|ramp|traffic|release|launch|availability|GA)\b/i.test(u.text))) continue;
       out.push(f("overclaim", "warning", u, m[0], `"${m[0]}" states a forecast as a certainty. Soften it, or show the evidence.`));
     }
   }
@@ -136,8 +137,8 @@ export function overclaims(units) {
 }
 
 /** 13. Action items with no owner and no date. */
-const ACTION_HEAD = /^\s*#{1,6}\s*(?:\d+[.)]\s*)?(next steps?|action items?|actions|(?:corrective|preventive|preventative|remediation|follow-up) actions?|to-?dos?|follow[- ]?ups?|owners?)\b/i;
-const HAS_OWNER = /@\w+|\bowner\s*:|\b(?:dri|assignee)\b|\((?:[A-Z][a-z]+)\)|(?:^|[-*]\s+|:\s*)[A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?:\s*\([^)]{1,40}\))?\s*(?:to|will|owns|:|-|–)\s|^[A-Z][a-z]+\s+(?:[a-z]+s|is|has)\s/;
+const ACTION_HEAD = /^\s*#{1,6}\s*(?:\d+[.)]\s*)?(?:[^#\n]*?(?:&|\band\b|\/|,)\s*)?(next steps?|action items?|actions|(?:corrective|preventive|preventative|remediation|follow-up) actions?|to-?dos?|follow[- ]?ups?|owners?)\b/i;
+const HAS_OWNER = /@\w+|\bowner\s*:|\b(?:dri|assignee)\b|\((?:[A-Z][a-z]+)\)|(?:^|[-*]\s+|:\s*)(?!(?:We|They|It|This|That|The|Our|Team|Everyone)\b)[A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?:\s*\([^)]{1,40}\))?\s*(?:to|will|owns|:|-|–)\s|^[A-Z][a-z]+\s+(?:[a-z]+s|is|has)\s/;
 const HAS_WHEN = /\bby\s+\w+|\b(?:eod|eow|eom|eoq|today|tomorrow|this week|next week|asap)\b|\bQ[1-4]\b|\b(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b/i;
 export function missingOwners(units) {
   const out = [];

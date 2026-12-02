@@ -2,15 +2,18 @@
 // fixDraft(draft, findings) -> { text, changes: [{ line, check, before, after }], left: findings it could not fix }
 //
 // Fixed: wrong maths, wrong weekdays (when the date is in your notes), per-month vs per-year mix-ups, table totals,
-// generic "studies show" style sources (dropped; named ones are left), invented quotes (quote marks removed),
+// generic "studies show" style sources (dropped, and the claim behind them marked as an estimate; named ones are left),
 // unsourced figures (labelled as estimates), certainty words (softened), hype adverbs (cut).
 // Impossible dates become [date] so they can't be missed.
-// Left for you: names, owners, missing sections, placeholders, links, contradictions.
+// Also from a check's own `suggest`: wrong scale or unit, percent vs points, rounding that drifted, changed job titles, jargon.
+// Left for you: invented quotes (only you know what was said), names, owners, missing sections, placeholders, links, contradictions, direction flips, relative dates.
 
-const ORDER = { "math-error": 0, "table-total": 1, "period-mismatch": 2, "date-error": 3, "fake-source": 4, "invented-quote": 5, "overclaim": 6, "vague-claim": 7, "unsourced-number": 8 };
+import { findNumbers } from "./numbers.js";
+
+const ORDER = { "math-error": 0, "table-total": 1, "scale-mismatch": 1.2, "percent-points": 1.4, "rounding-drift": 1.6, "role-change": 1.8, readability: 1.9, "period-mismatch": 2, "date-error": 3, "fake-source": 4, "overclaim": 6, "vague-claim": 7, "unsourced-number": 8 };
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WEEKDAY = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/;
-const SOFTEN = { definitely: "likely", undoubtedly: "likely", guaranteed: "expected", guarantees: "is expected to give", guarantee: "expect", "proven to": "expected to", "zero risk": "low risk", "risk-free": "low-risk", "risk free": "low-risk", "no risk": "low risk" };
+const SOFTEN = { "will certainly": "should", "certainly will": "should", "cannot fail": "is likely to work", "can't fail": "is likely to work", "can not fail": "is likely to work", definitely: "likely", undoubtedly: "likely", guaranteed: "expected", guarantees: "is expected to give", guarantee: "expect", "proven to": "expected to", "zero risk": "low risk", "risk-free": "low-risk", "risk free": "low-risk", "no risk": "low risk" };
 const PERIOD_WORD = /(per (?:day|week|month|quarter|year)|a (?:day|week|month|quarter|year)|\/(?:day|wk|week|mo|month|yr|year)|daily|weekly|monthly|quarterly|yearly|annually|annual)/i;
 const PERIOD_TO = { day: "per day", week: "per week", month: "per month", quarter: "per quarter", year: "per year" };
 
@@ -40,7 +43,12 @@ export function fixDraft(draft, findings, opts = {}) {
     if (before == null || !(x.check in ORDER)) { left.push(x); continue; }
     let after = before;
     let m;
-    switch (x.check) {
+    const exact = x.suggest && new RegExp("(?<![\\w.])" + reEsc(x.suggest.from) + "(?!\\w)");
+    if (exact && exact.test(after)) {
+      after = after.replace(exact, () => x.suggest.to);
+      mark(i, x.text); mark(i, x.suggest.to.trim());
+    }
+    else switch (x.check) {
       case "math-error": {
         if ((m = x.message.match(/ is (-?[\d.,]+%?), not (-?[\d.,]+%?)\.$/))) {
           const at = after.indexOf(x.text), k = x.text.lastIndexOf(m[2]);
@@ -49,7 +57,13 @@ export function fixDraft(draft, findings, opts = {}) {
         break;
       }
       case "table-total": {
-        if ((m = x.message.match(/add up to ([\d.,-]+), but/))) { after = after.replace(new RegExp("(\\|\\s*)" + reEsc(x.text) + "(\\s*\\|)"), `$1${m[1]}$2`); mark(i, x.text); mark(i, m[1]); }
+        // a total that is in your notes is right; the wrong figure is one of the rows, so leave it for you
+        const totalInNotes = srcLower && new RegExp("(?<![\\d.,])" + reEsc(x.text.replace(/[^\d.,-]/g, "")) + "(?![\\d,]|\\.\\d)").test(srcLower);
+        if (!totalInNotes && (m = x.message.match(/add up to ([\d.,-]+), but/))) {
+          const cell = x.text.replace(/-?\d[\d,]*(?:\.\d+)?/, m[1]); // keep "$", "**" and suffixes around the number
+          after = after.replace(new RegExp("(\\|\\s*)" + reEsc(x.text) + "(\\s*\\|)"), (all, a, b) => a + cell + b);
+          mark(i, x.text); mark(i, m[1]); mark(i, cell);
+        }
         break;
       }
       case "period-mismatch": {
@@ -68,13 +82,16 @@ export function fixDraft(draft, findings, opts = {}) {
       case "fake-source": {
         if (x.severity === "error" && GENERIC_SOURCE.test(x.text)) { // named sources ("according to Gartner") are left for you
           // drop the made-up attribution: "Studies show 68% of teams..." -> "68% of teams..."
+          const at = Math.max(0, after.search(new RegExp(reEsc(x.text), "i")));
           after = after.replace(new RegExp(reEsc(x.text) + "(?:\\s+that)?[,:]?\\s*", "i"), "");
+          // the claim behind the dropped source still has no source: say so, never let it pass silently
+          const n = findNumbers(after.slice(at)).find((k) => k.kind !== "duration");
+          if (n && !/^\s*\((?:estimate|unverified)\)/.test(after.slice(at + n.end))) {
+            after = after.slice(0, at + n.end) + " (estimate)" + after.slice(at + n.end);
+            mark(i, n.raw);
+          }
           after = capFirst(after).replace(/([.!?]\s+)([a-z])/g, (mm, p, c) => p + c.toUpperCase());
         }
-        break;
-      }
-      case "invented-quote": {
-        after = after.replace(x.text, x.text.replace(/^[“"]|[”"]$/g, ""));
         break;
       }
       case "overclaim": {

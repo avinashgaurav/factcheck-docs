@@ -1,0 +1,46 @@
+name: "Manti: fact-check AI-written docs"
+description: "Checks the docs changed in a pull request for made-up numbers, wrong maths, fake sources, bad dates and missing pieces. No AI, nothing leaves the runner."
+author: "Avinash Gaurav"
+branding:
+  icon: "check-circle"
+  color: "orange"
+
+inputs:
+  files:
+    description: "Docs to check (space- or newline-separated globs). Default: the .md files changed in this pull request."
+    required: false
+    default: ""
+  source:
+    description: "Notes to check every doc against. Without it, each doc uses a sibling <name>.notes.md or <name>.source.md if there is one."
+    required: false
+    default: ""
+  fail-under:
+    description: "Fail the job if any doc scores below this (0 to 100). Use 0 to never fail."
+    required: false
+    default: "70"
+  only:
+    description: "Run only these checks (comma-separated)."
+    required: false
+    default: ""
+  allow:
+    description: "Names that are fine even if not in your notes (comma-separated): your company, your product."
+    required: false
+    default: ""
+
+outputs:
+  lowest-score:
+    description: "The lowest score across the checked docs."
+    value: ${{ steps.manti.outputs.lowest-score }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: manti
+      shell: bash
+      env:
+        MANTI_FILES: ${{ inputs.files }}
+        MANTI_SOURCE: ${{ inputs.source }}
+        MANTI_FAIL_UNDER: ${{ inputs.fail-under }}
+        MANTI_ONLY: ${{ inputs.only }}
+        MANTI_ALLOW: ${{ inputs.allow }}
+      run: node "$GITHUB_ACTION_PATH/action/run.js"

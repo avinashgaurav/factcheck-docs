@@ -7,6 +7,7 @@
 // benchmarks, studies or invented links.
 //
 // Usage: node scripts/validate-against-judge.js <result.json> [...]
+//        STRICT=1 counts warnings as flags too; ALL=1 runs all 23 checks instead of the two above.
 
 import { readFileSync } from "node:fs";
 import { factcheck } from "../src/index.js";
@@ -29,7 +30,8 @@ for (const file of files) {
         const r = factcheck(g.evidence, {
           source: c.promptMarkdown,
           today: day,
-          only: ["unsourced-number", "fake-source"],
+          // the two checks that match the judge's figure rule; ALL=1 runs every check
+          only: process.env.ALL === "1" ? undefined : ["unsourced-number", "fake-source"],
         });
         const strict = process.env.STRICT === "1";
         const flagged = r.findings.some((x) => x.severity === "error" || (strict && x.severity === "warning"));

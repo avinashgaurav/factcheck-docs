@@ -21,13 +21,14 @@ export function toUnits(markdown) {
     const heading = /^\s*#{1,6}\s/.test(raw);
     const text = maskCode(raw);
     if (!text.trim()) return;
-    if (/^\s*\|/.test(text)) {
+    if (/^\s*\|/.test(text) && text.length <= 4000) {
       if (/^\s*\|?\s*:?-{3,}/.test(text)) return; // table divider
       units.push({ line, text, raw, heading: false, table: true });
       return;
     }
     for (const s of splitSentences(text)) {
-      units.push({ line, text: s, raw, heading, table: false });
+      // a single "sentence" longer than this is not prose; cut it so no check does quadratic work on it
+      for (let k = 0; k < s.length; k += 1000) units.push({ line, text: s.slice(k, k + 1000), raw: raw.length > 4000 ? raw.slice(0, 4000) : raw, heading, table: false });
     }
   });
   return units;

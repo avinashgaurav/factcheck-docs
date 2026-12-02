@@ -1,0 +1,22 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      # dogfood the action on the test fixture
+      - uses: ./
+        with:
+          files: test/fixtures/draft.md
+          source: test/fixtures/source.md
+          fail-under: 0

@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 *.log
 evals/results/
+.claude/worktrees/
+.gstack/
+bench/external/

@@ -1,0 +1,208 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { factcheck, fixAll } from "../src/index.js";
+
+const only = (check, doc, source, extra = {}) => factcheck(doc, { source, today: "2026-12-01", only: [check], ...extra }).findings;
+
+test("scale mismatch: 10x off, and units changed", () => {
+  assert.equal(only("scale-mismatch", "Revenue hit 12M USD in Q3 2026.", "Q3 revenue was 1.2M USD.").length, 1);
+  assert.equal(only("scale-mismatch", "Page load is 200 s at p95.", "p95 page load is 200 ms.").length, 1);
+  assert.equal(only("scale-mismatch", "Revenue hit 1.2M USD.", "Q3 revenue was 1.2M USD.").length, 0);
+  assert.equal(only("scale-mismatch", "We hired 120 engineers.", "Revenue was 12 million.").length, 0); // different topic
+});
+
+test("rounding drift: 'nearly 50%' when the notes say 38.6%", () => {
+  const r = only("rounding-drift", "Activation is nearly 50% now.", "Activation rate: 38.6% this month.");
+  assert.equal(r.length, 1);
+  assert.equal(r[0].suggest.to, "38.6%");
+  assert.equal(only("rounding-drift", "Activation is nearly 40% now.", "Activation rate: 38.6% this month.").length, 0);
+  assert.equal(only("rounding-drift", "Activation is over 35%.", "Activation rate: 38.6% this month.").length, 0);
+  assert.equal(only("rounding-drift", "Activation is over 40%.", "Activation rate: 38.6% this month.").length, 1);
+});
+
+test("percent vs percentage points", () => {
+  assert.equal(only("percent-points", "Conversion went from 20% to 25%, up 5%.").length, 1);
+  assert.equal(only("percent-points", "Conversion went from 20% to 25%, up 25%.").length, 0);
+  assert.equal(only("percent-points", "Conversion went from 20% to 25%, up 5 points.").length, 0);
+  assert.equal(only("percent-points", "Conversion rose 5% this quarter.", "conversion moved from 20% to 25%").length, 1);
+});
+
+test("direction flip: inside the sentence and against the notes", () => {
+  assert.equal(only("direction-flip", "Churn rose from 6% to 4% last quarter.").length, 1);
+  assert.equal(only("direction-flip", "Churn fell from 6% to 4%.").length, 0);
+  assert.equal(only("direction-flip", "Churn increased to 4%.", "Churn dropped to 4% in November.").length, 1);
+  assert.equal(only("direction-flip", "Signups increased to 4,000.", "Churn dropped to 4% in November.").length, 0);
+});
+
+test("relative dates only matter when the doc has no date", () => {
+  assert.equal(only("relative-date", "We shipped it last quarter and will review next month.").length, 2);
+  assert.equal(only("relative-date", "Update, 3 March 2026. We shipped it last quarter.").length, 0);
+  assert.equal(only("relative-date", "Q3 2026 update: we shipped it last quarter.").length, 0);
+});
+
+test("broken links", () => {
+  const r = only("broken-link", "See [the dashboard]() and [docs](https://example.com/x) and htps://foo.io and [spec][s].");
+  assert.equal(r.length, 4);
+  assert.equal(only("broken-link", "See [docs](https://zop.dev/docs) and [spec][s].\n\n[s]: https://zop.dev/spec").length, 0);
+});
+
+test("role change: Priya (PM) becomes Priya (VP)", () => {
+  const r = only("role-change", "Priya (VP of Product) will own it.", "Priya (PM) said ship it.");
+  assert.equal(r.length, 1);
+  assert.match(r[0].message, /PM in your notes/);
+  assert.equal(only("role-change", "Priya, our PM, will own it.", "Priya (PM) said ship it.").length, 0);
+  assert.equal(only("role-change", "Priya (Product Manager) owns it.", "PM Priya said ship it.").length, 0);
+});
+
+test("readability: jargon, long sentences", () => {
+  const r = only("readability", "We will utilize the data in order to move the needle.");
+  assert.deepEqual(r.map((x) => x.suggest?.to), ["use", "to", "make a real difference"]);
+  const long = "This " + "very ".repeat(45) + "long sentence.";
+  assert.equal(only("readability", long).length, 1);
+  assert.equal(only("readability", "Short and clear.").length, 0);
+});
+
+test("missing facts: key figures in the notes the draft drops", () => {
+  const r = only("missing-fact", "# Update\nRevenue is 51,000 USD.", "Revenue 51,000 USD. Churn 4.2%. CAC 900 USD.");
+  assert.deepEqual(r.map((x) => x.text).sort(), ["4.2%", "900"]);
+  assert.equal(only("missing-fact", "# Update\nRevenue 51,000 USD, churn 4.2%, CAC 900 USD.", "Revenue 51,000 USD. Churn 4.2%. CAC 900 USD.").length, 0);
+});
+
+test("contradiction now covers counts", () => {
+  assert.equal(only("contradiction", "We have 40 paying customers. Later: 55 paying customers renewed.").length, 1);
+  assert.equal(only("contradiction", "We have 40 paying customers and 55 trial users.").length, 0);
+});
+
+test("fixer applies suggestions: scale, points, rounding, titles, jargon", () => {
+  const src = "Q3 revenue was 1.2M USD. Activation rate: 38.6%. Priya (PM) leads.";
+  const doc = "Revenue hit 12M USD.\nActivation is nearly 50%.\nConversion went from 20% to 25%, up 5%.\nPriya (VP) leads, and we utilize data.";
+  const { text } = fixAll(doc, (t) => factcheck(t, { source: src, today: "2026-12-01" }).findings, 3, { source: src });
+  assert.match(text, /Revenue hit 1\.2M USD\./);
+  assert.match(text, /Activation is 38\.6%\./);
+  assert.match(text, /up 5 points/);
+  assert.match(text, /Priya \(PM\) leads, and we use data/);
+});
+
+test("AI double-check: request shape, quotes must be real, scored as accuracy", async () => {
+  const { aiCheck } = await import("../src/index.js");
+  let sent;
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent = { url, headers: init.headers, body: JSON.parse(init.body) };
+    const findings = [
+      { quote: "grew 40% because of pricing", problem: "Your notes give no cause.", severity: "warning", fix: "grew 40%" },
+      { quote: "a line that is not in the draft", problem: "x", severity: "error", fix: "" },
+    ];
+    return new Response(JSON.stringify({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ findings }) }] }), { status: 200 });
+  };
+  try {
+    const draft = "# Update\nRevenue grew 40% because of pricing.";
+    const extra = await aiCheck(draft, "Revenue grew 40%.", { apiKey: "k", browser: true });
+    assert.equal(sent.url, "https://api.anthropic.com/v1/messages");
+    assert.equal(sent.headers["anthropic-dangerous-direct-browser-access"], "true");
+    assert.equal(sent.body.output_config.format.type, "json_schema");
+    assert.deepEqual(extra.map((x) => [x.line, x.check]), [[2, "ai-claim"]]);
+    const r = factcheck(draft, { source: "Revenue grew 40%.", extra });
+    assert.ok(r.dimensions.find((d) => d.key === "accuracy").score < 100);
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: "invalid x-api-key" } }), { status: 401 });
+    await assert.rejects(aiCheck(draft, "notes", { apiKey: "bad" }), /not accepted/);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("regression: maths never splits a number ('from 20% to 25%' is not 'from 20 to 2, 5%')", () => {
+  const src = "Trial-to-paid conversion went from 20% to 25% in the pilot.";
+  const d = "# Update\nTrial-to-paid conversion went from 20% to 25% in the pilot, up 5%.";
+  const { text } = fixAll(d, (t) => factcheck(t, { source: src }).findings, 3, { source: src });
+  assert.match(text, /from 20% to 25% in the pilot, up 5 points\./);
+  assert.equal(factcheck("Users went from 1,200 to 1,500 in May.", { only: ["math-error"] }).findings.length, 0);
+});
+
+test("plural acronyms are not invented names; 'an update'", () => {
+  assert.equal(factcheck("68% of CFOs prefer email. APIs are fine.", { source: "notes", only: ["invented-name"] }).findings.length, 0);
+  const r = factcheck("# Q3 update\nAll good.", { only: ["missing-section"] });
+  assert.match(r.findings[0].message, /looks like an update/);
+});
+
+test("role change replaces the whole title ('VP Product' -> 'PM')", () => {
+  const src = "Priya (PM) owns the launch.";
+  const { text } = fixAll("# Plan\nPriya (VP Product) owns the launch.", (t) => factcheck(t, { source: src }).findings, 3, { source: src });
+  assert.match(text, /Priya \(PM\) owns the launch\./);
+});
+
+test("Fix never hides a claim: dropping a fake source marks its figure; invented quotes are left", () => {
+  const src = "Revenue was 42 and 51. Conversion went from 20% to 25%. Lee said the build is 8 days.";
+  const doc = 'Studies show 68% of CFOs prefer email.\nLee told us "this saves a full day every week".';
+  const { text, left } = fixAll(doc, (t) => factcheck(t, { source: src }).findings, 3, { source: src });
+  assert.match(text, /^68% \(estimate\) of CFOs prefer email\./m);
+  assert.match(text, /"this saves a full day every week"/);
+  assert.ok(left.some((x) => x.check === "invented-quote"));
+});
+
+test("examples-driven fixes: duration scale, title words, 'Maya sends' has an owner", () => {
+  assert.equal(only("scale-mismatch", "Each export takes about 2.5 minutes today.", "Export today takes about 25 minutes per report.").length, 1);
+  assert.equal(factcheck("Raj (Head of Engineering) agrees.", { source: "Raj said yes", only: ["invented-name"] }).findings.length, 0);
+  assert.equal(factcheck("## Owners\n- Maya sends the launch email by 27 Feb.", { only: ["missing-owner"] }).findings.length, 0);
+});
+
+test("external cases (Gemini/ChatGPT): fixes from a second author's test set", () => {
+  // bold labels are sentence starts, not invented names
+  assert.equal(factcheck("* **Throttling:** Limit manual exports to 5 per hour.", { source: "max 5 manual exports per org per hour", only: ["invented-name"] }).findings.length, 0);
+  // per-user monthly price written as yearly; period word before the figure
+  assert.equal(factcheck("| Pro | $49/user/yr |", { source: "Current Pro tier: $49/user/mo.", only: ["period-mismatch"] }).findings.length, 1);
+  assert.equal(factcheck("Annual cloud spend for the search cluster sits at $48,000.", { source: "Monthly cloud spend for search cluster: $48,000.", only: ["period-mismatch"] }).findings.length, 1);
+  // hyphenated units
+  assert.equal(factcheck("The service had a 45-hour degradation.", { source: "Duration: 45 mins.", only: ["scale-mismatch"] }).findings.length, 1);
+  // a table change column that is wrong, and one that is right
+  const t = "| Tier | Current | Proposed | Change |\n|---|---|---|---|\n| Ent | $99/user/mo | $115/user/mo | +18.2% |\n| Pro | $49 | $59 | +20.4% |";
+  const tm = factcheck(t, { only: ["math-error"] }).findings;
+  assert.equal(tm.length, 1);
+  assert.match(tm[0].message, /16\.2%, not 18\.2%/);
+  // a count with a different percentage than the notes
+  assert.equal(factcheck("31 accounts (82.5%) accepted.", { source: "31 accounts (77.5%) accepted new pricing.", only: ["math-error"] }).findings.length, 1);
+  // certainty words
+  assert.equal(factcheck("Rollback is fast, ensuring zero customer downtime.", { only: ["overclaim"] }).findings.length, 1);
+  // lakh, and a "15%" that only matches the 15 in "$15 million"
+  assert.equal(factcheck("Revenue will cross ₹15 lakh per month.", { source: "October MRR: ₹10 lakh.", only: ["unsourced-number"] }).findings.length, 1);
+  // versions and "VP of X" are not problems
+  assert.equal(factcheck("Version 2.1 adds exports.", { source: "exports v2.1", only: ["unsourced-number"] }).findings.length, 0);
+  assert.equal(factcheck("Victor Krum (VP of Infrastructure) owns it.", { source: "Owner: Victor Krum (VP Infrastructure)", only: ["role-change"] }).findings.length, 0);
+});
+
+test("bold labels ending in a colon are not names", () => {
+  assert.equal(factcheck("**Product Designer:** Mateo Silva\n* **Security Standards:** Enforce TLS.", { source: "Design: Mateo Silva. TLS.", only: ["invented-name"] }).findings.length, 0);
+});
+
+test("second outside round: notes conflicts, counts, table claims, fractions, quotes, weekdays", () => {
+  const nc = (doc, src) => factcheck(doc, { source: src, only: ["notes-conflict"] }).findings.length;
+  assert.equal(nc("Support bulk tagging across AWS, Azure and GCP.", "Initial rollout limited to AWS. Azure and GCP are explicitly out of scope."), 1);
+  assert.equal(nc("Azure and GCP are out of scope for now.", "Azure and GCP are explicitly out of scope."), 0);
+  assert.equal(nc("Management has approved expansion into European markets.", "Expansion into European markets is being evaluated, not approved."), 1);
+  assert.equal(nc("Snowflake integration has been completed across all environments.", "Snowflake integration is still pending for two customer environments."), 1);
+  assert.equal(nc("Revenue impact is estimated at $1.2 million annually.", "No revenue impact has been quantified yet."), 1);
+  assert.equal(nc("All cloud monitoring and remediation services were also unavailable.", "Cloud resource monitoring and automated remediation continued functioning normally."), 1);
+  assert.equal(nc("Expand the team with three approved hires.", "No additional hiring beyond these three positions is approved for Q4."), 0);
+  const cm = (doc, src) => factcheck(doc, { source: src, only: ["count-mismatch"] }).findings.length;
+  assert.equal(cm("The beta will be rolled out to 10 existing customers.", "Initial beta cohort: 5 existing customers."), 1);
+  assert.equal(cm("The customer pilot will involve five existing customers.", "Customer pilot: 12 November, limited to three existing customers."), 1);
+  assert.equal(cm("Existing customers keep current pricing for 12 months after launch.", "Existing customers will retain current pricing for 6 months after the new pricing launches."), 1);
+  assert.equal(cm("That is 3,432 seats in total.", "Affects 312 accounts on the Team plan; average 11 seats each."), 0);
+  const t = "| Plan | Current | Proposed |\n|---|---|---|\n| Enterprise | $1,499 | $1,799 |\n| Professional | $499 | $599 |\n\nProfessional will increase by approximately 20%, while the Enterprise plan will increase by approximately 15%.";
+  assert.deepEqual(factcheck(t, { only: ["math-error"] }).findings.map((x) => x.text), ["15%"]);
+  assert.equal(factcheck("Nearly half of our new customers adopt AI Copilot.", { source: "AI Copilot attach rate hit 38% across new customers.", only: ["rounding-drift"] }).findings.length, 1);
+  assert.equal(factcheck('As Jordan Lee noted, "If we grandfather existing annual contracts, ticket volume won\'t spike."', { source: 'Present: Jordan Lee, Hannah Abbott\nHannah: "If we grandfather existing annual contracts, ticket volume won\'t spike."', only: ["invented-quote"] }).findings.length, 1);
+  assert.equal(factcheck("**Dec 11, 2026:** General availability launch (Thursday).", { only: ["date-error"], today: "2026-10-01" }).findings.length, 1);
+  assert.equal(factcheck("It is guaranteeing zero PCI compliance risk.", { only: ["overclaim"] }).findings.length, 2);
+  assert.equal(factcheck("| Alerting | TBD | Sept 15 |", { only: ["leftover"] }).findings.length, 1);
+});
+
+test("review fixes: long unbroken text stays fast; fix replacements are literal", async () => {
+  let t = Date.now();
+  factcheck("Jan 1 ".repeat(5000), { source: "x" });
+  factcheck("1,".repeat(10000), { source: "1 2 3" });
+  assert.ok(Date.now() - t < 5000, "hostile single-line input must not take seconds");
+  const { fixDraft } = await import("../src/fix.js");
+  const out = fixDraft("cost 5M here", [{ check: "scale-mismatch", severity: "error", line: 1, text: "5M", message: "", suggest: { from: "5M", to: "$&$& cost" } }]);
+  assert.equal(out.text, "cost $&$& cost here");
+});

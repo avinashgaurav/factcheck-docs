@@ -459,6 +459,34 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
 .final-in p { color: var(--soft); font-size: 17px; }
 .final-in .cta { justify-content: center; margin-top: var(--s3); }
 
+/* AI double-check dialog */
+.dlg-ai { max-width: 560px; padding: 28px; border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--teal) 6%, var(--bg)), var(--bg) 40%); }
+.dlg-ai form { gap: 16px; }
+.dlg-head { display: flex; gap: 14px; align-items: flex-start; }
+.dlg-head > div { flex: 1; min-width: 0; }
+.dlg-head h3 { font-size: 22px; letter-spacing: -.03em; }
+.dlg-head p { font-size: 14.5px; color: var(--soft); margin-top: 2px; }
+.dlg-ic { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #e11d48, #0f766e); }
+.dlg-ic svg { width: 22px; height: 22px; }
+.dlg-x { border: 0; background: none; padding: 6px; border-radius: 8px; color: var(--faint); } .dlg-x:hover { color: var(--ink); background: var(--glass); } .dlg-x svg { width: 18px; height: 18px; display: block; }
+.dlg-pts { list-style: none; margin: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); }
+.dlg-pts li { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--soft); }
+.dlg-pts svg { width: 17px; height: 17px; flex: none; color: var(--leaf); }
+.dlg-ai .fld { font-size: 13.5px; }
+.dlg-ai .fld input { font-size: 15px; padding: 12px 14px; width: 100%; }
+.keywrap { position: relative; display: block; }
+.keywrap input { padding-right: 84px !important; }
+.prov { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 600 12px var(--f-body); padding: 3px 9px; border-radius: 999px; color: var(--ok); background: var(--ok-bg); }
+.hint { font-size: 13.5px; color: var(--soft); margin-top: -8px; } .hint a { color: var(--leaf); font-weight: 600; }
+.selwrap { position: relative; display: block; }
+.selwrap select { appearance: none; -webkit-appearance: none; width: 100%; font: 500 15px var(--f-body); padding: 12px 40px 12px 14px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--glass-hi); color: var(--ink); cursor: pointer; }
+.selwrap::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; border-right: 2px solid var(--soft); border-bottom: 2px solid var(--soft); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.selwrap select:focus-visible, .dlg-ai .fld input:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.more-model summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--leaf); width: fit-content; }
+.more-model input { margin-top: 8px; width: 100%; font: 14px var(--f-mono); padding: 11px 14px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--glass-hi); color: var(--ink); }
+.dlg-ai .chk { font-size: 13.5px; }
+.dlg-ai .dlg-b { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+
 @media (max-width: 1320px) {
   .hero-in { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: var(--s6); }
   .demo { height: 500px; }
@@ -706,21 +734,25 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
 </div></main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<dialog class="dlg" id="aiDlg" aria-labelledby="aiH">
+<dialog class="dlg dlg-ai" id="aiDlg" aria-labelledby="aiH">
   <form id="aiForm">
-    <h3 id="aiH">AI double-check</h3>
-    <p>Manti's checks are rules, so a reworded claim can slip past them. This asks an AI (Claude or Gemini, your choice) to read your draft against your notes as well.</p>
-    <ul>
-      <li>Uses <b>your own</b> key: Anthropic (Claude) or Google AI Studio (Gemini, which has a free tier).</li>
-      <li>Sends the draft and your notes to that provider only, and nowhere else.</li>
-      <li>Every AI finding must quote your draft word for word, or Manti drops it.</li>
+    <div class="dlg-head">
+      <span class="dlg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
+      <div><h3 id="aiH">AI double-check</h3><p>A second read for reworded claims the rules can’t match.</p></div>
+      <button type="button" class="dlg-x" id="aiX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <ul class="dlg-pts">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/></svg><span>Your own key: Claude, or Gemini (which has a free tier)</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Sent only to that provider, nowhere else</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h4v4H7zM7 11c0 3-1 5-3 6M15 7h4v4h-4zM15 11c0 3-1 5-3 6"/></svg><span>Every finding must quote your draft, or it is dropped</span></li>
     </ul>
-    <label class="fld">Anthropic or Gemini API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-... or AIza..." required pattern="(sk-ant-\S{10,}|AIza[\w\-]{20,})" title="An Anthropic key starts with sk-ant-, a Gemini key with AIza"></label>
-    <p style="font-size:13px">No key? Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>, or a Claude key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Pick the model below.</p>
-    <label class="fld">Model<select id="aiModel" aria-describedby="aiModelHint"></select></label>
-    <p id="aiModelHint" style="font-size:13px;margin-top:-4px">The list follows your key. You can also type any model ID your key can use in the box below.</p>
-    <label class="fld">Other model ID (optional)<input id="aiModelOther" type="text" autocomplete="off" spellcheck="false" placeholder="a model ID your key can use"></label>
-    <label class="chk"><input type="checkbox" id="aiRemember"> Keep the key in this tab until I close it</label>
+    <label class="fld">API key
+      <span class="keywrap"><input id="aiKey" type="password" autofocus autocomplete="off" spellcheck="false" placeholder="sk-ant-... or AIza..." required pattern="(sk-ant-\S{10,}|AIza[\w\-]{20,})" title="An Anthropic key starts with sk-ant-, a Gemini key with AIza"><span class="prov" id="aiProv" hidden></span></span>
+    </label>
+    <p class="hint">No key? Get a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">free Gemini key</a> or a <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude key</a>.</p>
+    <label class="fld">Model<span class="selwrap"><select id="aiModel"></select></span></label>
+    <details class="more-model"><summary>Use another model ID</summary><input id="aiModelOther" type="text" autocomplete="off" spellcheck="false" placeholder="a model ID your key can use" aria-label="Other model ID"></details>
+    <label class="chk"><input type="checkbox" id="aiRemember"> Remember the key in this tab until I close it</label>
     <div class="dlg-b"><button type="button" class="btn btn-ghost" id="aiCancel">Cancel</button><button type="submit" class="btn btn-main">Run AI check</button></div>
   </form>
 </dialog>
@@ -936,14 +968,33 @@ function diffLine(a, b) {
   const A = a.split(/(\s+)/), B = b.split(/(\s+)/);
   const m = A.length, n = B.length, L = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  let i = 0, j = 0, out = "";
+  let i = 0, j = 0;
+  const ops = [];
   while (i < m && j < n) {
-    if (A[i] === B[j]) { out += esc(A[i]); i++; j++; }
-    else if (L[i + 1][j] >= L[i][j + 1]) out += `<del>${esc(A[i++])}</del>`;
-    else out += `<ins>${esc(B[j++])}</ins>`;
+    if (A[i] === B[j]) { ops.push(["=", A[i]]); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) ops.push(["-", A[i++]]);
+    else ops.push(["+", B[j++]]);
   }
-  while (i < m) out += `<del>${esc(A[i++])}</del>`;
-  while (j < n) out += `<ins>${esc(B[j++])}</ins>`;
+  while (i < m) ops.push(["-", A[i++]]);
+  while (j < n) ops.push(["+", B[j++]]);
+  // read as phrases, not interleaved words: a space or one short word between two changes joins them,
+  // so "Head of Product" -> "Product Manager" shows as one struck phrase and one new phrase
+  const isChange = (o) => o && o[0] !== "=";
+  for (let k = 1; k < ops.length - 1; k++) {
+    if (ops[k][0] !== "=" || !isChange(ops[k - 1])) continue;
+    let r = k + 1; while (r < ops.length && ops[r][0] === "=" && /^\s+$/.test(ops[r][1])) r++;
+    const small = /^\s+$/.test(ops[k][1]) || (ops[k][1].length <= 12 && !/\s/.test(ops[k][1]));
+    if (small && ops.slice(k + 1).some(isChange) && ops.slice(k + 1, ops.findIndex((o, x) => x > k && isChange(o))).every((o) => /^\s+$/.test(o[1]))) ops[k] = ["~", ops[k][1]];
+  }
+  let out = "", del = "", ins = "";
+  const flush = () => { if (del.trim()) out += `<del>${esc(del)}</del>`; else out += esc(del); if (ins) out += `<ins>${esc(ins)}</ins>`; del = ins = ""; };
+  for (const [t, x] of ops) {
+    if (t === "=") { flush(); out += esc(x); }
+    else if (t === "-") del += x;
+    else if (t === "+") ins += x;
+    else { del += x; ins += x; }
+  }
+  flush();
   return out;
 }
 
@@ -1021,6 +1072,7 @@ $("aiOpen").addEventListener("click", () => {
   $("aiDlg").showModal();
 });
 $("aiCancel").addEventListener("click", () => $("aiDlg").close());
+$("aiX").addEventListener("click", () => $("aiDlg").close());
 // the model list follows the key: Claude models for sk-ant-..., Gemini models for AIza...
 const MODEL_KEY = "manti.aiModel";
 function fillModels() {
@@ -1028,6 +1080,8 @@ function fillModels() {
   const list = AI_MODELS[p];
   if (sel.dataset.p && sel.dataset.p !== p) $("aiModelOther").value = ""; // a Claude model ID means nothing to Gemini
   sel.dataset.p = p;
+  const known = aiProvider($("aiKey").value);
+  $("aiProv").hidden = !known; $("aiProv").textContent = known === "gemini" ? "Gemini" : "Claude";
   sel.replaceChildren(...list.map((m) => new Option(m.label, m.id)));
   if (list.some((m) => m.id === keep)) sel.value = keep;
 }

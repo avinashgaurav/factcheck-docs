@@ -247,3 +247,74 @@ test("review of PR 4: speed, dedupe by number, restatement periods, year spans, 
   assert.equal(factcheck("Ship on 3/4/2026.", { source: "Ship on 3 April 2026.", only: ["date-error"], today: "2026-01-01" }).findings.length, 0);
   assert.equal(factcheck("Ship on 3/4/2026.", { source: "Ship on 9 May 2026.", only: ["date-error"], today: "2026-01-01" }).findings.length, 1);
 });
+
+test("third outside round: titles, table headers, rollouts, action headings", () => {
+  // "Engineering Director Marcus" is a title before a name, not "Director Marcus"
+  assert.equal(only("role-change", "Engineering Director Marcus Thorne leads it.", "Attendees: Marcus Thorne (Eng Lead)").length, 1);
+  // a role label in the notes: "Design: Chloe Park"
+  assert.equal(only("role-change", "Design Lead Chloe Park owns the UI.", "PM: Sam Lee | Design: Chloe Park").length, 1);
+  assert.equal(only("role-change", "Designer Chloe Park owns the UI.", "PM: Sam Lee | Design: Chloe Park").length, 0);
+  assert.equal(only("role-change", "Chloe Kim (Principal Architect) is on it.", "Attendees: Chloe Kim (Staff SRE)").length, 1);
+  // table headers are labels, and job titles are not names
+  assert.equal(only("invented-name", "| Phase | Traffic Allocation | Target Date |\n| --- | --- | --- |\n| Phase 1 | 10% of users | May 20 |", "Phase 1 goes to 10% of users on May 20.").length, 0);
+  assert.equal(only("invented-name", "Backend Engineer Leo Kim found the cause.", "Backend Eng Leo Kim: found it.").length, 0);
+  // "100% of users" in a rollout is a rollout, not a promise
+  assert.equal(only("overclaim", "| Phase 3 | 100% of users | June 3 |", undefined).length, 0);
+  assert.equal(only("overclaim", "This works for 100% of users.", undefined).length, 1);
+  // "Risks & Next Steps" is an action section, and "We" is not an owner
+  assert.equal(only("missing-owner", "## Risks & Next Steps\n\n* **Experimentation:** We will launch an A/B test.", undefined).length, 1);
+});
+
+test("third outside round: statuses the notes give that the draft changes", () => {
+  const nc = (doc, src) => only("notes-conflict", doc, src).length;
+  assert.equal(nc("The engineering team has confirmed network instability as the root cause.", "Joel says it is related to network instability, but root cause is not confirmed."), 1);
+  assert.equal(nc("Root cause is still being confirmed.", "Joel says it is related to network instability, but root cause is not confirmed."), 0);
+  assert.equal(nc("All new customers will receive a 14-day free trial.", "The team discussed, but did not approve, a 14-day trial."), 1);
+  assert.equal(nc("Approve expansion to the new warehouses immediately.", "Kavya wants a review before approving expansion."), 1);
+  assert.equal(nc("Expansion needs Kavya's approval after the review.", "Kavya wants a review before approving expansion."), 0);
+  assert.equal(nc("Compliance sign-off will be completed during the pilot.", "Pilot is planned with three teams, subject to compliance sign-off."), 1);
+  assert.equal(nc("Mandatory skills:\n\n- Python and SQL.\n- Kubernetes administration.", "Python and SQL are required. Kubernetes experience is preferred but not mandatory."), 1);
+  assert.equal(nc("Kubernetes experience is a plus.", "Kubernetes experience is preferred but not mandatory."), 0);
+  assert.equal(nc("A customer-facing launch is planned for December 2026.", "No customer-facing launch date has been announced."), 1);
+  assert.equal(nc("The team will aim to acquire 5 additional enterprise customers.", "No revenue or customer acquisition target was agreed."), 1);
+  assert.equal(nc("None of the vendors provides a complete CRM integration.", "No vendor has been selected."), 0);
+  // where people work, and whether a sum is a cost or a saving
+  assert.equal(nc("All five roles are fully remote across North America.", "All roles require hybrid attendance in the San Francisco office."), 1);
+  assert.equal(nc("All five roles are hybrid.", "All roles require hybrid attendance in the San Francisco office."), 0);
+  assert.equal(nc("The pilot delivered ₹4.8 lakh in monthly infrastructure savings.", "Monthly infrastructure cost is ₹4.8 lakh."), 1);
+  assert.equal(nc("Monthly infrastructure cost is ₹4.8 lakh.", "Monthly infrastructure cost is ₹4.8 lakh."), 0);
+  // "all supplier categories" when the notes limit the rollout to two
+  assert.equal(only("count-mismatch", "- Initial rollout: all supplier categories.", "Initial rollout should cover 2 supplier categories, not the entire supplier base.").length, 1);
+  assert.equal(only("count-mismatch", "- Initial rollout: 2 supplier categories.", "Initial rollout should cover 2 supplier categories, not the entire supplier base.").length, 0);
+});
+
+test("third outside round: targets must be in the notes as written", () => {
+  const un = (doc, src) => only("unsourced-number", doc, src).map((x) => x.text);
+  const notes = "Onboarding takes 4.5 business days; target is below 3 days.\nInitial rollout covers 2 supplier categories.\nWe have 18 enterprise customers; 6 use the module.";
+  // a "Target" column: 2 days is not the notes' 3 days, even though a 2 is in the notes
+  assert.deepEqual(un("| Metric | Current | Target |\n| --- | --- | --- |\n| Onboarding | 4.5 days | Under 2 days |", notes), ["2"]);
+  assert.deepEqual(un("| Metric | Current | Target |\n| --- | --- | --- |\n| Onboarding | 4.5 days | Under 3 days |", notes), []);
+  assert.deepEqual(un("| Metric | Baseline | Q1 Target |\n| --- | --- | --- |\n| Using the module | 6 of 18 | 10 of 18 |", notes), ["10"]);
+  assert.deepEqual(un("Introduce a 99.99% reconciliation availability SLA.", "Uptime in October was 99.7%."), ["99.99%"]);
+  assert.deepEqual(un("The change is expected to reduce monthly churn from 3.5% to 2%.", "Monthly churn is 3.5%."), ["2%"]);
+  assert.deepEqual(un("* **KR 2.4:** Reach a documentation NPS of 47 or higher.", "KR ideas: faster onboarding."), ["47"]);
+  // figures the line works out from its own literal figures pass
+  assert.deepEqual(un("KR 2.2: Grow adoption to 65% of 2,000 workspaces (1,300).", "Adoption target 65% of 2,000 workspaces."), []);
+  // word numbers in the notes count
+  assert.deepEqual(un("| Item | Now | Target |\n| --- | --- | --- |\n| Pilot customers | 0 | 5 |", "Customer Success will identify five pilot customers."), []);
+  // a severity the notes never gave
+  assert.deepEqual(un("Severity: SEV-1\n\nThe service recovered at 11:10.", "The service recovered at 11:10 after limits were raised."), ["SEV-1"]);
+  assert.deepEqual(un("Severity: SEV-1", "Paged as SEV-1 at 09:40."), []);
+});
+
+test("third outside round: 'rose by 4% to 118%, compared to 114%' is points", () => {
+  assert.equal(only("percent-points", "Net Dollar Retention rose by 4% to reach 118%, compared to 114% in Q1.", undefined).length, 1);
+  assert.equal(only("percent-points", "Churn rose by 25% to 5%, up from 4%.", undefined).length, 0);
+});
+
+test("notes-conflict: review of PR 6, no alarms on faithful hybrid and 'subject to change' docs", () => {
+  const nc = (d, s) => factcheck(d, { source: s, only: ["notes-conflict"] }).findings.length;
+  assert.equal(nc("Engineers may work remotely on Fridays.", "The company is hybrid: 3 days a week in the office."), 0);
+  assert.equal(nc("All roles are fully remote.", "All roles require hybrid attendance."), 1);
+  assert.equal(nc("The change was approved by legal.", "Pricing is subject to change."), 0);
+});

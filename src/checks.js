@@ -53,8 +53,24 @@ export function unsourcedNumbers(units, ctx) {
   }
   const out = [];
   ctx._topicPass = "final";
+  const noteNums = noteNumbers(ctx.source ?? "");
+  // an incident severity the notes never gave: "Severity: SEV-1"
+  const sevInNotes = /\b(?:sev(?:erity)?|priority)\b|\bP[0-4]\b/i.test(ctx.source ?? "");
+  if (!sevInNotes) for (const u of units) {
+    const m = u.text.match(/\bSEV[- ]?[0-4]\b|\bSeverity\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*(?:P[0-4]|S[0-4]|critical|high|major)\b/i);
+    if (m && !u.heading) { out.push(f("unsourced-number", "warning", u, m[0], `Your notes give no severity for this incident, so "${m[0]}" was chosen by the AI. Confirm it.`)); break; }
+  }
+  let targetCols = null; // columns headed "Target", "Goal", "Forecast" in the current table
   for (const u of units) {
-    if (u.heading) continue;
+    if (u.heading) { targetCols = null; continue; }
+    if (u.header) { targetCols = cells(u.text).map((c, i) => (TARGET_HEAD.test(c) ? i : -1)).filter((i) => i >= 0); continue; }
+    if (!u.table) targetCols = null;
+    // a target, forecast or SLA is a commitment: it must be in the notes as written, not merely computable from them
+    const targetUnit = !SOFT_LABEL.test(u.text) && (TARGET_CTX.test(u.text) || (u.table && targetCols?.length));
+    if (targetUnit) {
+      out.push(...targetFindings(u, u.table && targetCols?.length && !TARGET_CTX.test(u.text) ? targetCols : null, noteNums));
+      continue;
+    }
     for (const n of findNumbers(u.text)) {
       if (supKeys.has(`${u.line}|${n.start}|${n.raw}`) && inSorted(n, derivedSorted)) continue;
       if (isLabelled(u.text)) continue;
@@ -68,6 +84,61 @@ export function unsourcedNumbers(units, ctx) {
       const what = n.kind === "duration" ? "This duration" : n.raw;
       out.push(f("unsourced-number", severity, u, n.raw, n.kind === "duration" ? `${n.raw} (a duration or deadline) is not in your input. If you chose it, say so; if not, confirm it.` : `${what} is not in your input, not computed from it, and not labelled as an assumption or target.`));
     }
+  }
+  return out;
+}
+
+// Targets and forecasts: "Target a 50% reduction", "| Onboarding | 4.5 days | Under 2 days |" under a "Target" column,
+// "expected to reduce churn from 3.5% to 2%", "a 99.99% SLA", "KR 2.4: an NPS of 50".
+const TARGET_CTX = /\b(?:target(?:s|ed|ing)?|goals?|aim(?:s|ing)? (?:for|to)|SLAs?|SLOs?|expected to (?:reduce|increase|cut|lift|grow|generate|save|reach|deliver|improve|drop|rise)|projected to|forecast(?:ed)? to|would (?:generate|add|save|increase|reduce|deliver|lift|cut|bring)|KR\s*\d+(?:\.\d+)?\s*:)/i;
+const SOFT_LABEL = /\b(?:assum\w*|estimat\w*|tbd|hypothes\w*|illustrative|example|e\.g\.|for instance|placeholder|to (?:be )?(?:confirm|validat|verif)\w*|unverified|guess|my|our own)\b/i;
+const TARGET_HEAD = /\b(?:target|goal|forecast|projected|projection|sla|plan(?:ned)?\s+(?:value|figure))\b/i;
+const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, fifty: 50, hundred: 100 };
+const DURATION_WORD = /^(?:day|week|month|hour|minute|min|year|sprint|quarter|second|sec|ms)/;
+const cells = (row) => row.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|");
+const nextWord = (text, end) => (text.slice(end).match(/^\s*(?:-\s*)?([a-z]+)/i)?.[1] ?? "").toLowerCase();
+function smallInts(text) {
+  // whole numbers findNumbers leaves out as structure ("2 days", "10 of 18"), minus dates and list markers
+  const out = [];
+  for (const m of text.matchAll(/(?<![\w.,:/$€£₹-])(\d{1,2})(?![\w.,:%/]|\.\d)/g)) {
+    const end = m.index + m[0].length;
+    if (/^\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(text.slice(end))) continue;
+    if (/(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*$/i.test(text.slice(Math.max(0, m.index - 10), m.index))) continue;
+    if (/^[\s>*|#-]*$/.test(text.slice(0, m.index)) && /^[.)]\s/.test(text.slice(end))) continue;
+    if (/\b(?:KR|Phase|Step|Objective|Section|v|Q|H|P|SEV)\s*-?$/i.test(text.slice(Math.max(0, m.index - 10), m.index))) continue;
+    out.push({ raw: m[1], value: +m[1], kind: "count", start: m.index, end, decimals: 0 });
+  }
+  return out;
+}
+function noteNumbers(source) {
+  const out = [];
+  for (const line of source.split("\n")) {
+    const nums = findNumbers(line);
+    for (const n of [...nums, ...smallInts(line).filter((x) => !nums.some((y) => x.start >= y.start && x.start < y.end))]) out.push({ value: n.value, kind: n.kind, word: nextWord(line, n.end) });
+    for (const m of line.matchAll(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|fifty|hundred)\b/gi)) out.push({ value: WORDS[m[1].toLowerCase()], kind: "count", word: nextWord(line, m.index + m[0].length) });
+  }
+  return out;
+}
+function targetFindings(u, cols, noteNums) {
+  let text = u.text;
+  if (cols) { const cs = cells(u.text); text = cols.map((i) => cs[i] ?? "").join(" | "); }
+  const nums = findNumbers(text);
+  const all = [...nums, ...smallInts(text).filter((x) => !nums.some((y) => x.start >= y.start && x.start < y.end))];
+  const close = (a, b, d = 0) => Math.abs(a - b) <= Math.max(Math.abs(b) * 0.001, 0.5 * 10 ** -d); // 99.7% is not 99.99%
+  const literal = (n) => {
+    const w = nextWord(text, n.end);
+    return noteNums.some((m) => close(m.value, n.value, n.decimals) && (n.kind !== "percent" || m.kind === "percent") && (n.kind !== "money" || m.kind === "money") &&
+      (!DURATION_WORD.test(w) || DURATION_WORD.test(m.word) && m.word.slice(0, 3) === w.slice(0, 3)));
+  };
+  const lit = all.filter(literal);
+  // figures this line works out from its own literal figures are fine: "from 68% to 78%, +10 points", "65% of 2,000 = 1,300"
+  const lv = findNumbers(u.text).filter(literal).map((n) => n.value);
+  const combos = rowCombos(lv);
+  for (const x of lv) for (const y of lv) if (x !== y) combos.push(x - y, (x * y) / 100, ...(y ? [(x / y) * 100, ((x - y) / y) * 100] : []));
+  const out = [];
+  for (const n of all) {
+    if (lit.includes(n) || combos.some((d) => close(d, n.value, n.decimals))) continue;
+    out.push(f("unsourced-number", "warning", u, n.raw, `${n.raw}${DURATION_WORD.test(nextWord(text, n.end)) ? " " + nextWord(text, n.end) : ""} is a target or forecast your notes don't give. If you set it, say so; if the AI chose it, check it.`));
   }
   return out;
 }
@@ -391,7 +462,8 @@ const COMMON = new Set(
     "Notes Note Option Options Recommendation Decision Decisions Metric Metrics Success Timeline Milestone Milestones Dependencies Dependency Appendix Overview Objective Objectives Key Results Result " +
     "Must Should Could Won't Will Can Need Needs Done Open Closed Blocked Ready Launch Product Engineering Design Marketing Sales Support Legal Finance Security Data Ops Customer Customers User Users Team Teams " +
     "Before After During Phase Week Month Quarter Year Day Days Weeks Months Given Then And Story Stories Acceptance Criteria Epic Feature Features Out In Non Functional Requirements Requirement Open Questions Question " +
-    "Here There Please Thanks Hi Hello Dear Best Regards Management Leadership Board Investors Partners Everyone Nobody Someone Most Many Several Both Neither Revenue Growth Churn Usage Adoption Pricing Billing Onboarding Procurement Recruiting Hiring Nothing Everything Feedback Each Every General Availability Beta Alpha Head Director Manager Lead Chief Officer President Principal Senior Staff").split(" "),
+    "Here There Please Thanks Hi Hello Dear Best Regards Management Leadership Board Investors Partners Everyone Nobody Someone Most Many Several Both Neither Revenue Growth Churn Usage Adoption Pricing Billing Onboarding Procurement Recruiting Hiring Nothing Everything Feedback Each Every General Availability Beta Alpha Head Director Manager Lead Chief Officer President Principal Senior Staff " +
+    "Engineer Engineers Designer Designers Analyst Analysts Architect Researcher Scientist Specialist Coordinator Representative Representatives Rep Reps Consultant Developer Developers Administrator Associate Intern Founder").split(" "),
 );
 
 /** 5. Proper names (people, customers, tools, competitors) that the input never mentions. */
@@ -400,7 +472,7 @@ export function inventedNames(units, ctx) {
   const out = [];
   const flagged = new Set();
   for (const u of units) {
-    if (u.heading) continue;
+    if (u.heading || u.header) continue;
     const text = u.text.replace(URL_RE, " ");
     for (const m of text.matchAll(/(?<![\w'])([A-Z][a-z]+[A-Za-z0-9]*|[A-Z][a-z]*[A-Z][A-Za-z0-9]+)(?:\s+([A-Z][a-z]+[A-Za-z0-9]*))?/g)) {
       const name = m[0];

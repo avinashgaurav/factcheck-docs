@@ -13,6 +13,7 @@ import { findDates } from "../src/dates.js";
 
 const norm = (s) => s.toLowerCase().replace(/[*_`"“”'‘’]/g, "").replace(/\s+/g, " ").trim();
 const cases = [];
+let skippedKeys = 0;
 for (const file of process.argv.slice(2)) {
   const text = readFileSync(file, "utf8").replace(/\r/g, "");
   for (const block of text.split(/^=== CASE \d+ ===$/m).slice(1)) {
@@ -25,6 +26,10 @@ for (const file of process.argv.slice(2)) {
       errors: /^none\b/i.test(errs) ? [] : errs.split("\n").filter((l) => l.includes("|")).map((l) => {
         const [line, kind, says, truth] = l.split("|").map((x) => x.trim());
         return { line: +line, kind, says, truth };
+      }).filter((e) => {
+        // some keys list a figure and then say it is right: those are not mistakes
+        if (/\b(?:is|so|which is)\s+(?:\S+\s+)?correct\b/i.test(e.truth ?? "")) { skippedKeys++; return false; }
+        return true;
       }),
     });
   }
@@ -62,4 +67,5 @@ for (const x of rows) {
   out.push(`${x.hits.length ? "CAUGHT" : "MISSED"} ${x.c.file} ${x.c.type} L${x.at} [${x.e.kind}] "${x.e.says.slice(0, 50)}"${x.hits.length ? " -> " + [...new Set(x.hits.map((h) => h.check))].join(", ") : ""}`);
 }
 console.log(out.join("\n"));
-console.log(`\n${caught}/${planted} planted mistakes caught (${Math.round((100 * caught) / planted)}%). ${cleanDocs} clean docs: ${falseAlarms} false alarms (errors or warnings), ${cleanNotes} notes.`);
+const all = planted + skippedKeys;
+console.log(`\n${caught}/${planted} planted mistakes caught (${Math.round((100 * caught) / planted)}%)${skippedKeys ? `; counting every key line, ${caught}/${all} (${Math.round((100 * caught) / all)}%)` : ""}. ${cleanDocs} clean docs: ${falseAlarms} false alarms (errors or warnings), ${cleanNotes} notes.${skippedKeys ? ` (${skippedKeys} key lines skipped: the key itself says the figure is correct.)` : ""}`);

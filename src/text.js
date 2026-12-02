@@ -23,7 +23,9 @@ export function toUnits(markdown) {
     if (!text.trim()) return;
     if (/^\s*\|/.test(text) && text.length <= 4000) {
       if (/^\s*\|?\s*:?-{3,}/.test(text)) return; // table divider
-      units.push({ line, text, raw, heading: false, table: true });
+      // the row above a divider is the header: column labels, not claims or names
+      const header = /^\s*\|?\s*:?-{3,}/.test(lines[i + 1] ?? "");
+      units.push({ line, text, raw, heading: false, table: true, ...(header ? { header } : {}) });
       return;
     }
     for (const s of splitSentences(text)) {

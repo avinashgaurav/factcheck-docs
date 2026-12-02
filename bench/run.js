@@ -110,7 +110,8 @@ md.push(`## How to read this`, "");
 md.push(`- **Small and hand-made.** 12 docs written by one person, and mutators written by the same person. The numbers say which phrasings each check handles, not how often real drafts contain them. Treat a recall figure as "of these phrasings", not as a rate in the wild.`);
 md.push(`- **Some mutators are now in-sample.** The first run of this benchmark (2 December 2026) found misses that were fixed in the checks the same day. Those mutators are marked * below; their 100% is by construction. The mutators without a * were not used to tune anything.`);
 md.push(`- **Recall is per check.** "Any check" shows that several misses are still caught under another name: a wrong "nearly 30%" growth figure is a math-error, not a rounding-drift.`);
-md.push(`- **Fix "left" is mostly by design.** Named sources ("according to Gartner"), norms, past dates, dates not in your notes, hype nouns ("best-in-class"), long sentences and count warnings are listed for you rather than rewritten.`, "");
+md.push(`- **Fix "left" is mostly by design.** Named sources ("according to Gartner"), norms, past dates, dates not in your notes, hype nouns ("best-in-class"), long sentences and count warnings are listed for you rather than rewritten. Targets and forecasts not in the notes are warnings, and are left for you too: labelling a target "(estimate)" would be wrong.`);
+md.push(`- **For a rate on docs Manti has not seen, use the outside cases**, not this table: \`node bench/external.js\` on docs written by other models. The README's "Outside test cases" section has each round's first (unseen) score and its score after tuning.`, "");
 
 md.push(`## By mutator`, "");
 md.push(`| Mutator | Planted error | Cases | Caught | Fix ok | Missed on |`);

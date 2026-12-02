@@ -1,7 +1,7 @@
 // Manti (factcheck-docs): check an AI-written document against the input it was written from.
 
 import { toUnits } from "./text.js";
-import { sourceValues, sourceFigures, derivedValues } from "./numbers.js";
+import { sourceValues, sourceFigures, derivedValues, findNumbers } from "./numbers.js";
 import { findDates, dateKey } from "./dates.js";
 import { CHECKS } from "./checks.js";
 
@@ -57,6 +57,16 @@ export function factcheck(doc, opts = {}) {
     const check = CHECKS[name];
     if (!check) throw new Error(`Unknown check: ${name}. Known: ${Object.keys(CHECKS).join(", ")}`);
     findings.push(...check(units, ctx));
+  }
+  // one wrong number, one finding: when a specific check explains a figure (wrong maths, a total, a 10x slip),
+  // drop the generic "not in your notes" flag for that same figure on that line
+  const SPECIFIC = new Set(["math-error", "table-total", "scale-mismatch", "percent-points", "period-mismatch", "rounding-drift", "count-mismatch"]);
+  for (let k = findings.length - 1; k >= 0; k--) {
+    const x = findings[k];
+    if (x.check !== "unsourced-number") continue;
+    const v = findNumbers(x.text)[0]?.value;
+    if (v == null) continue;
+    if (findings.some((y) => SPECIFIC.has(y.check) && y.line === x.line && findNumbers(y.text).some((n) => n.value === v))) findings.splice(k, 1);
   }
   const extra = opts.extra ?? [];
   findings.push(...extra);

@@ -12,6 +12,8 @@ const PATTERNS = [
   new RegExp(`(?:\\b${DAY_RE},?\\s+)?\\b${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?`, "gi"),
   // 2026-03-03
   /\b(\d{4})-(\d{2})-(\d{2})\b/g,
+  // 12/22/2026 (US) or 22/12/2026: read as day/month only when the first part can't be a month
+  /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g,
 ];
 
 /** Dates in a sentence: { raw, day, month (1-12), year|null, weekday|null, index }. */
@@ -20,14 +22,20 @@ export function findDates(sentence) {
   const seen = new Set();
   PATTERNS.forEach((re, p) => {
     for (const m of sentence.matchAll(re)) {
-      let weekday = null, day, month, year;
+      let weekday = null, day, month, year, alt = null;
       if (p === 0) {
         [, weekday, day, month, year] = m;
       } else if (p === 1) {
         [, weekday, month, day, year] = m;
-      } else {
+      } else if (p === 2) {
         [, year, month, day] = m;
         month = MONTHS[+month - 1] ?? "x";
+      } else {
+        const [a, b] = [+m[1], +m[2]];
+        [month, day] = a > 12 ? [b, a] : [a, b];
+        if (a <= 12 && b <= 12 && a !== b) alt = { day: a, month: b }; // 3/4/2026: 4 March (US) or 3 April
+        year = m[3];
+        month = MONTHS[month - 1] ?? "x";
       }
       const mi = MONTHS.indexOf(String(month).slice(0, 3).toLowerCase());
       if (mi < 0) continue;
@@ -41,6 +49,7 @@ export function findDates(sentence) {
         year: year ? +year : null,
         weekday: weekday ? weekday.slice(0, 3).toLowerCase() : null,
         index: m.index,
+        ...(alt ? { alt } : {}),
       });
     }
   });

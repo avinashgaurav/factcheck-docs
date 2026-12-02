@@ -3,11 +3,12 @@
 //
 // severity: "error" (very likely wrong), "warning" (check it), "note" (tidy up).
 
-import { findNumbers, isLabelled, isSupported, derivedValues } from "./numbers.js";
+import { findNumbers, isLabelled, isSupported, derivedValues, sourceValues } from "./numbers.js";
 import { findDates, daysInMonth, weekdayOf, dateKey } from "./dates.js";
 import { URL_RE } from "./text.js";
 import { inventedQuotes, periodMismatch, tableTotals, overclaims, missingOwners, missingSections } from "./evalchecks.js";
 import { notesConflict, countMismatch } from "./notecheck.js";
+import { topicWords } from "./morechecks.js";
 import { scaleMismatch, roundingDrift, percentPoints, directionFlip, relativeDates, brokenLinks, roleChanges, readability, missingFacts } from "./morechecks.js";
 
 const f = (check, severity, unit, text, message) => ({ check, severity, line: unit.line, text, message });
@@ -22,41 +23,122 @@ export function unsourcedNumbers(units, ctx) {
   let pool = ctx.values.slice();
   const figPool = (ctx.figures ?? ctx.values).slice();
   let derived = ctx.derived;
+  const sortAbs = (arr) => Float64Array.from(arr.filter(Number.isFinite).map(Math.abs)).sort();
+  let derivedSorted = sortAbs(derived);
   const supported = new Set();
+  const supKeys = new Set(); // line|start|raw of each supported figure, so later passes can look them up
   for (let pass = 0; pass < 2; pass++) {
+    ctx._topicPass = pass;
     let grew = false;
     for (const u of units) {
       const nums = findNumbers(u.text);
       const local = [];
       const labelled = isLabelled(u.text); // "a target of 45% (my assumption)": figures computed from it are fine too
       for (const n of nums) {
-        if (supported.has(n) || labelled || isSupported(n, derived)) {
-          if (!supported.has(n)) { supported.add(n); grew = true; pool.push(n.value); figPool.push(n.value); }
+        if (supported.has(n) || labelled || (inSorted(n, derivedSorted) && (isLiteral(n, ctx) || inSorted(n, topicDerived(u, units, supported, ctx))))) {
+          if (!supported.has(n)) { supported.add(n); supKeys.add(`${u.line}|${n.start}|${n.raw}`); grew = true; pool.push(n.value); figPool.push(n.value); }
           local.push(n.value);
         }
       }
       const combos = rowCombos(local);
       for (const n of nums) {
         if (!supported.has(n) && combos.some((d) => Math.abs(d - n.value) <= Math.max(Math.abs(n.value) * 0.005, 0.5 * 10 ** -n.decimals))) {
-          supported.add(n); grew = true; pool.push(n.value); figPool.push(n.value);
+          supported.add(n); supKeys.add(`${u.line}|${n.start}|${n.raw}`); grew = true; pool.push(n.value); figPool.push(n.value);
         }
       }
     }
     if (!grew) break;
     derived = derivedValues([...new Set(pool)], [...new Set(figPool)]);
+    derivedSorted = sortAbs(derived);
   }
   const out = [];
+  ctx._topicPass = "final";
   for (const u of units) {
     if (u.heading) continue;
     for (const n of findNumbers(u.text)) {
-      if ([...supported].some((s) => s.raw === n.raw && s.start === n.start && s.value === n.value && units.indexOf(u) >= 0 && isSupported(n, derived))) continue;
-      if (isLabelled(u.text) || isSupported(n, derived)) continue;
+      if (supKeys.has(`${u.line}|${n.start}|${n.raw}`) && inSorted(n, derivedSorted)) continue;
+      if (isLabelled(u.text)) continue;
+      if (inSorted(n, derivedSorted)) {
+        // a figure that is only "computable" must be computable from notes about the same thing:
+        // two unrelated numbers in the notes can combine to almost anything
+        if (ctx.values.some((v) => Math.abs(v - n.value) <= Math.max(Math.abs(n.value) * 0.005, 0.5 * 10 ** -n.decimals))) continue;
+        if (inSorted(n, topicDerived(u, units, supported, ctx))) continue;
+      }
       const severity = n.kind === "count" || n.kind === "duration" ? "warning" : "error";
       const what = n.kind === "duration" ? "This duration" : n.raw;
       out.push(f("unsourced-number", severity, u, n.raw, n.kind === "duration" ? `${n.raw} (a duration or deadline) is not in your input. If you chose it, say so; if not, confirm it.` : `${what} is not in your input, not computed from it, and not labelled as an assumption or target.`));
     }
   }
   return out;
+}
+
+const isLiteral = (n, ctx) => ctx.values.some((v) => Math.abs(v - n.value) <= Math.max(Math.abs(n.value) * 0.005, 0.5 * 10 ** -n.decimals));
+
+// Values a reader could combine for this sentence: figures from note lines that share a topic word with it,
+// plus figures this draft already established nearby or about the same thing. Built once per sentence and cached:
+// a naive version of this was quadratic to cubic on long docs.
+function topicDerived(u, units, supported, ctx) {
+  const memo = (ctx._topic ??= { unitWords: new Map(), unitNums: new Map(), table: new Map(), cache: new Map(), notes: null, idx: new Map(units.map((x, k) => [x, k])) });
+  const tw = (v) => memo.unitWords.get(v) ?? memo.unitWords.set(v, topicWords(v.text)).get(v);
+  const nums = (v) => memo.unitNums.get(v) ?? memo.unitNums.set(v, findNumbers(v.text)).get(v);
+  memo.notes ??= (ctx.source ?? "").split("\n").filter((l) => l.trim()).map((l) => ({ words: topicWords(l), vals: sourceValues(l) }));
+  if (!memo.table.size) {
+    let b = 0;
+    units.forEach((x, k) => { if (x.table && !(k && units[k - 1].table)) b++; memo.table.set(x, x.table ? b : 0); });
+  }
+  // one build per sentence per pass of the caller (the supported pool only grows between passes that matter)
+  const hit = memo.cache.get(u);
+  if (hit && hit.pass === ctx._topicPass) return hit.out;
+  if (memo.supPass !== ctx._topicPass || memo.supSize !== supported.size) { memo.supVals = new Set([...supported].map((x) => x.value)); memo.supPass = ctx._topicPass; memo.supSize = supported.size; }
+  const supVals = memo.supVals;
+  const idx = memo.idx.get(u);
+  const near = units.slice(Math.max(0, idx - 2), idx + 1);
+  // the topic is this sentence plus the two before it ("...target (45%)... It's an 11-point gain, or 32% relative")
+  const words = new Set(near.flatMap((v) => [...tw(v)]));
+  const vals = [];
+  const shares = (set) => { for (const w of set) if (words.has(w)) return true; return false; };
+  for (const n of memo.notes) if (shares(n.words)) vals.push(...n.vals); // includes "2 roles", "12 months"
+  for (const m of u.text.matchAll(/(?<![\w.$€£₹])\d{1,2}(?![\d.,%])/g)) vals.push(+m[0]); // "2 | $185,000 | $370,000"
+  const block = memo.table.get(u);
+  for (let k = Math.max(0, idx - 200); k <= idx; k++) {
+    const v = units[k];
+    if (!(k >= idx - 2 || (block && memo.table.get(v) === block) || shares(tw(v)))) continue;
+    for (const n of nums(v)) if (supVals.has(n.value)) vals.push(n.value);
+  }
+  const uniq = [...new Set(vals)].slice(0, 40);
+  const out = derivedValues(uniq);
+  // a figure from the sentences just before may combine with any figure in the notes (34% today, 45% target -> 32% relative)
+  const nearVals = near.flatMap((v) => nums(v)).filter((n) => supVals.has(n.value)).map((n) => n.value);
+  // within one topic, products are fair: 2 roles x $185k, 312 accounts x 11 seats x $10 (triples on the first 12 only)
+  for (let i = 0; i < uniq.length; i++) for (let j = i + 1; j < uniq.length; j++) {
+    out.push(uniq[i] * uniq[j]);
+    if (j < 12) for (let k = j + 1; k < 12 && k < uniq.length; k++) out.push(uniq[i] * uniq[j] * uniq[k]);
+  }
+  const sorted = Float64Array.from(out.filter(Number.isFinite).map(Math.abs)).sort();
+  sorted.nearVals = nearVals; // checked lazily against the notes in inSorted (pairing them up front was millions of values)
+  sorted.noteVals = ctx.values;
+  memo.cache.set(u, { pass: ctx._topicPass, out: sorted });
+  return sorted;
+}
+
+// is n within rounding of a value in a sorted list? (binary search; the list can hold tens of thousands of values)
+function inSorted(n, arr) {
+  const v = Math.abs(n.value), tol = Math.max(v * 0.005, 0.5 * 10 ** -n.decimals);
+  let lo = 0, hi = arr.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid] < v - tol) lo = mid + 1;
+    else if (arr[mid] > v + tol) hi = mid - 1;
+    else return true;
+  }
+  // a figure from the sentences just before may combine with any figure in the notes (34% today, 45% target -> 32% relative)
+  if (arr.nearVals) for (const a of arr.nearVals) for (const b of arr.noteVals) {
+    const c = [a + b, a - b, b - a];
+    if (b) c.push((a / b) * 100, ((a - b) / b) * 100, ((b - a) / b) * 100);
+    if (a) c.push((b / a) * 100, ((b - a) / a) * 100, ((a - b) / a) * 100);
+    if (c.some((x) => Math.abs(Math.abs(x) - v) <= tol)) return true;
+  }
+  return false;
 }
 
 function rowCombos(vals) {
@@ -71,6 +153,15 @@ function rowCombos(vals) {
 }
 
 /** 2. Arithmetic the document states and gets wrong. */
+// is "nearly 20%" a fair way to say 12.5%? (nearly: just below; over: below the actual; about: within 10%)
+function approxOk(q, actual, claimed) {
+  if (/nearly|almost|just under/.test(q)) return claimed >= actual - 0.5 && claimed <= actual * 1.12 + 1;
+  if (/just over/.test(q)) return claimed <= actual && claimed >= actual * 0.88 - 1;
+  if (/over|more than/.test(q)) return claimed <= actual + 0.5;
+  if (/under|less than/.test(q)) return claimed >= actual - 0.5;
+  return Math.abs(actual - claimed) <= Math.max(1, actual * 0.1);
+}
+
 export function mathErrors(units, ctx = {}) {
   const out = [];
   const num = (s) => parseFloat(s.replace(/,/g, ""));
@@ -79,23 +170,30 @@ export function mathErrors(units, ctx = {}) {
     // "from 42,000 to 51,000 (+21%)" or "from 10% to 6%, a 40% drop"
     for (const m of t.matchAll(/from\s+[$€£₹]?([\d,.]*\d)(?![\d,.]*\d)\s*%?\s*(?:[a-zA-Z]+\s+){0,3}to\s+[$€£₹]?([\d,.]*\d)(?![\d,.]*\d)\s*%?([^.%\d]{0,40}?)(?<![\d.])([+-]?\d+(?:\.\d+)?)\s*%\s*(increase|rise|growth|jump|up|drop|decrease|decline|fall|down|lift|more|less|higher|lower)?/gi)) {
       // the % must read as the change: "(+21%)", ", up 21%", ", a 21% rise"; not "..., and CSAT was 91%"
-      if (!m[5] && !/(?:^|[\s(])(?:up|down|by|an?|or)\s*$|[(,:;\u2013\u2014-]\s*$|^[\s\w]{0,3}$/i.test(m[3])) continue;
+      // an approximation word before the % ("up nearly 20%", "(about 7% more)") is allowed and judged by its meaning
+      const q = (/(?:nearly|almost|just under|just over|about|around|roughly|approximately|over|more than|under|less than|~)\s*$/i.exec(m[3]) || [""])[0].trim().toLowerCase();
+      const lead = q ? m[3].trimEnd().slice(0, m[3].trimEnd().length - q.length) : m[3];
+      if (!m[5] && !/(?:^|[\s(])(?:up|down|by|an?|or)\s*$|[(,:;\u2013\u2014-]\s*$|^[\s\w]{0,3}$/i.test(q ? lead.replace(/\s+$/, "") + " " : m[3])) continue;
       if (!m[5] && /\b(?:and|but|while|whereas|was|were|is|are)\b/i.test(m[3])) continue;
       const a = num(m[1]), b = num(m[2]), claimed = Math.abs(num(m[4]));
       if (!a || isNaN(b) || isNaN(claimed)) continue;
       const actual = Math.abs(((b - a) / a) * 100);
       const tol = Math.max(1, actual * 0.05);
-      if (Math.abs(actual - claimed) > tol && Math.abs(Math.abs(b - a) - claimed) > 0.5) {
+      const wrong = q ? !approxOk(q, actual, claimed) : Math.abs(actual - claimed) > tol;
+      if (wrong && Math.abs(Math.abs(b - a) - claimed) > 0.5) {
         out.push(f("math-error", "error", u, m[0].trim(), `Change from ${m[1]} to ${m[2]} is ${actual.toFixed(1)}%, not ${m[4]}%.`));
       }
     }
     // "300 of 1,200 (25%)" / "300 out of 1,200, or 25%"
-    for (const m of t.matchAll(/([\d,]+(?:\.\d+)?)\s+(?:out\s+)?of\s+(?:the\s+)?([\d,]+(?:\.\d+)?)\b[^.%\d]{0,25}?(\d+(?:\.\d+)?)\s*%/gi)) {
-      const a = num(m[1]), b = num(m[2]), claimed = num(m[3]);
+    for (const m of t.matchAll(/([\d,]+(?:\.\d+)?)\s+(?:out\s+)?of\s+(?:the\s+)?([\d,]+(?:\.\d+)?)\b([^.%\d]{0,40}?)(\d+(?:\.\d+)?)\s*%/gi)) {
+      const a = num(m[1]), b = num(m[2]), claimed = num(m[4]);
+      const qq = (/(?:nearly|almost|just under|just over|about|around|roughly|approximately|over|more than|under|less than|~)\s*$/i.exec(m[3]) || [""])[0].trim().toLowerCase();
+      if (qq && b && !approxOk(qq, (a / b) * 100, claimed)) { out.push(f("math-error", "error", u, m[0].trim(), `${m[1]} of ${m[2]} is ${((a / b) * 100).toFixed(1)}%, so "${qq} ${m[4]}%" is wrong.`)); continue; }
+      if (qq) continue;
       if (!b) continue;
       const actual = (a / b) * 100;
       if (Math.abs(actual - claimed) > Math.max(0.6, actual * 0.02)) {
-        out.push(f("math-error", "error", u, m[0].trim(), `${m[1]} of ${m[2]} is ${actual.toFixed(1)}%, not ${m[3]}%.`));
+        out.push(f("math-error", "error", u, m[0].trim(), `${m[1]} of ${m[2]} is ${actual.toFixed(1)}%, not ${m[4]}%.`));
       }
     }
     // "a + b = c" and "a x b = c"
@@ -108,6 +206,28 @@ export function mathErrors(units, ctx = {}) {
       }
     }
   }
+  // the claim before the pair ("grew 16%, from 35.1% to 38.6%") or in the next sentence ("... to 38.6%. That is a 16% increase.")
+  const pairOf = (t) => {
+    const m = t.match(/from\s+([$€£₹]?)([\d,.]*\d)\s*(%|[kmb]n?\b)?\s*(?:[a-zA-Z]+\s+){0,3}?to\s+([$€£₹]?)([\d,.]*\d)\s*(%|[kmb]n?\b)?/i);
+    if (!m) return null;
+    const a = num(m[2]), b = num(m[5]);
+    const isYear = (x, cur, suf) => !cur && !suf && Number.isInteger(x) && x >= 1900 && x <= 2100;
+    if (isYear(a, m[1], m[3]) || isYear(b, m[4], m[6])) return null; // "from 2025 to 2026" is a span of time
+    return { a, b, pct: m[3] === "%" && m[6] === "%" };
+  };
+  units.forEach((u, i) => {
+    const before = u.text.match(/\b(?:up|down|rose|fell|grew|increased|decreased|dropped|declined|climbed|jumped|went up|went down)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s?%,?\s+from\s/i);
+    const next = /^(?:that|this|which)(?:'s|\s+is|\s+was|\s+means)\s+(?:an?\s+|about\s+|roughly\s+)?(\d+(?:\.\d+)?)\s?%\s+(?:increase|rise|growth|drop|decrease|decline|improvement|jump|fall|gain|lift|reduction|cut)/i.exec(u.text);
+    const claimed = before ? before[1] : next ? next[1] : null;
+    if (!claimed) return;
+    if (next && /\b(?:over|than|versus|vs\.?|against|compared (?:to|with)|relative to)\s+(?:the\s+)?(?:plan|target|budget|forecast|goal|last|prior|previous)/i.test(u.text)) return;
+    const p = pairOf(before ? u.text.slice(before.index) : (units[i - 1]?.text ?? ""));
+    if (!p || !p.a || isNaN(p.b)) return;
+    const actual = Math.abs(((p.b - p.a) / p.a) * 100), c = parseFloat(claimed);
+    if (Math.abs(actual - c) > Math.max(1, actual * 0.05) && !(p.pct && Math.abs(Math.abs(p.b - p.a) - c) < 0.05)) {
+      out.push(f("math-error", "error", u, `${claimed}%`, `From ${p.a} to ${p.b} is a ${actual.toFixed(1)}% change, not ${claimed}%.`));
+    }
+  });
   // tables: a change column that doesn't match the two figures before it ("$99 | $115 | +18.2%")
   const cellNum = (c) => { const m = c.replace(/\*\*/g, "").match(/^\s*[$€£₹]?\s*([\d,]+(?:\.\d+)?)\s*(k|m)?\b(?!\s*%)/i); return m ? parseFloat(m[1].replace(/,/g, "")) * ({ k: 1e3, m: 1e6 }[(m[2] || "").toLowerCase()] ?? 1) : null; };
   let header = null, prevLine = -9;
@@ -190,6 +310,40 @@ export function contradictions(units) {
       } else if (!prev) seen.set(k, { value: n.value, raw: n.raw, line: u.line, unit: u });
     }
   }
+  // restatements: "Gross margin came in at 85% for the period.", "Recap: churn at 3%.", "Net revenue churn is 2.9%."
+  const RESTATE = /^(?:recap:\s*|in summary,?\s*|overall,?\s*)?(?:the\s+|our\s+)?([A-Za-z][\w -]{2,50}?)\s+(?:is|was|were|are|came in at|stood at|ended at|landed at|finished at|totall?ed|at)\s+(?:about\s+|around\s+)?([$€£₹]?\d[\d,]*(?:\.\d+)?\s?(?:%|k|m|bn)?)/i;
+  const stemW = (w) => w.toLowerCase().replace(/(?:ies|es|s)$/, "");
+  for (const u of units) {
+    if (u.heading || u.table || isLabelled(u.text)) continue;
+    const m = u.text.match(RESTATE);
+    if (!m) continue;
+    const n = findNumbers(m[2])[0];
+    if (!n) continue;
+    const subj = (m[1].toLowerCase().match(/[a-z][a-z-]+/g) || []).filter((w) => !STOP.has(w) && w.length > 2).map(stemW);
+    if (!subj.length) continue;
+    const QUAL = /\b(?:net|gross|adjusted|organic|total|annual|monthly|weekly|daily|average|median|new|existing)\b/gi;
+    const quals = (t) => new Set((t.toLowerCase().match(QUAL) || []));
+    const TIME = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|q[1-4]|h[12]|20\d\d|last (?:week|month|quarter|year)|this (?:week|month|quarter|year)|next (?:week|month|quarter|year)|today|yesterday)\b/gi;
+    const times = (t) => [...new Set((t.toLowerCase().match(TIME) || []))].sort().join(",");
+    const subjQ = quals(m[1]);
+    for (const v of units) {
+      if (v === u || v.line >= u.line || v.heading) continue;
+      const vw = (v.text.toLowerCase().match(/[a-z][a-z-]+/g) || []).map(stemW);
+      if (!subj.every((w) => vw.includes(w))) continue;
+      // "Churn was 3% in January" vs "Churn was 5% in February" are two periods, not a contradiction
+      const tu = times(u.text), tv = times(v.text);
+      if (tu && tv && tu !== tv) continue;
+      // "Revenue was 9%" vs "Net revenue was 5%" are two measures
+      const vq = quals(v.text.slice(0, Math.max(0, v.text.toLowerCase().indexOf(subj[0])) + 40));
+      if ([...vq].some((q) => !subjQ.has(q)) || [...subjQ].some((q) => !vq.has(q))) continue;
+      const nums = findNumbers(v.text).filter((x) => x.kind === n.kind);
+      if (!nums.length || nums.some((x) => Math.abs(x.value - n.value) <= Math.abs(n.value) * 0.005)) continue;
+      const at = v.text.toLowerCase().indexOf(subj[subj.length - 1]);
+      const old = nums.sort((a, b) => Math.abs(a.start - at) - Math.abs(b.start - at))[0];
+      if (!out.some((x) => x.line === u.line && x.text === n.raw)) out.push(f("contradiction", "warning", u, n.raw, `"${m[1].trim()}" is ${n.raw} here but ${old.raw} on line ${v.line}.`));
+      break;
+    }
+  }
   return out;
 }
 
@@ -237,7 +391,7 @@ const COMMON = new Set(
     "Notes Note Option Options Recommendation Decision Decisions Metric Metrics Success Timeline Milestone Milestones Dependencies Dependency Appendix Overview Objective Objectives Key Results Result " +
     "Must Should Could Won't Will Can Need Needs Done Open Closed Blocked Ready Launch Product Engineering Design Marketing Sales Support Legal Finance Security Data Ops Customer Customers User Users Team Teams " +
     "Before After During Phase Week Month Quarter Year Day Days Weeks Months Given Then And Story Stories Acceptance Criteria Epic Feature Features Out In Non Functional Requirements Requirement Open Questions Question " +
-    "Here There Please Thanks Hi Hello Dear Best Regards General Availability Beta Alpha Head Director Manager Lead Chief Officer President Principal Senior Staff").split(" "),
+    "Here There Please Thanks Hi Hello Dear Best Regards Management Leadership Board Investors Partners Everyone Nobody Someone Most Many Several Both Neither Revenue Growth Churn Usage Adoption Pricing Billing Onboarding Procurement Recruiting Hiring Nothing Everything Feedback Each Every General Availability Beta Alpha Head Director Manager Lead Chief Officer President Principal Senior Staff").split(" "),
 );
 
 /** 5. Proper names (people, customers, tools, competitors) that the input never mentions. */
@@ -253,8 +407,8 @@ export function inventedNames(units, ctx) {
       const first = m[1];
       const prefix = text.slice(0, m.index);
       const sentenceStart = /^[\s*_>#\-|"(\[]*(?:\d+[.)]\s*)?(?:\*\*)?$/.test(prefix) || /[:.!?](?:\*\*|__)?\s*(?:\*\*)?$/.test(prefix) || /\|\s*(?:\*\*)?$/.test(prefix);
-      if (sentenceStart && !m[2]) continue;
-      const candidate = sentenceStart ? m[2] : name;
+      if (sentenceStart && !m[2] && !(m[1].length >= 4 && !/(?:ing|ion|ment|ness|ity)$/.test(m[1]) && /^\s+(?:has|have|had|is|was|asked|wants|signed|said|says|told|requested|reported|uses|used|will|plans|churned|renewed|joined|bought|chose|picked)\b/.test(text.slice(m.index + m[0].length)))) continue;
+      const candidate = sentenceStart ? (m[2] || m[1]) : name;
       if (!candidate) continue;
       if (/^\s*(?:\*\*|__)?\s*:|^:/.test(text.slice(m.index + m[0].length))) continue; // a label: "**Product Designer:**"
       if (/^[A-Z0-9]+s?$/.test(candidate.replace(/\s+/g, ""))) continue; // acronyms: CSAT, API, ARR, and plurals: CFOs, APIs
@@ -297,7 +451,7 @@ export function dateErrors(units, ctx) {
           out.push(f("date-error", "warning", u, d.raw, `${d.raw} is in the past but reads as a future plan.`));
         }
       }
-      if (ctx.hasSource && !isLabelled(u.text) && !ctx.sourceDates.has(dateKey(d))) {
+      if (ctx.hasSource && !isLabelled(u.text) && !ctx.sourceDates.has(dateKey(d)) && !(d.alt && ctx.sourceDates.has(`${d.alt.month}-${d.alt.day}`))) {
         out.push(f("date-error", "warning", u, d.raw, `${d.raw} is not in your input. Confirm it or mark it as a target.`));
       }
     }
@@ -322,7 +476,7 @@ export function leftovers(units) {
   return out;
 }
 
-const VAGUE = /\b(significant(?:ly)?|substantial(?:ly)?|dramatic(?:ally)?|drastic(?:ally)?|exponential(?:ly)?|massive(?:ly)?|huge|tremendous(?:ly)?|industry[- ]leading|best[- ]in[- ]class|world[- ]class|cutting[- ]edge|state[- ]of[- ]the[- ]art|game[- ]chang(?:ing|er)|revolutionary|unprecedented|seamless(?:ly)?|robust|next[- ]gen(?:eration)?|many (?:customers|users|teams)|most (?:customers|users|teams)|a lot of|tons of|countless)\b/gi;
+const VAGUE = /\b(overwhelming(?:ly)?|(?:big|huge|massive|major) (?:jump|boost|win|leap|spike|increase|improvement|uptick)|skyrocket\w*|soar\w*|explosive|incredibl[ey]|amazing|phenomenal|(?:very|extremely|hugely|incredibly) (?:positive|successful|popular|strong)|loved by|rave reviews|significant(?:ly)?|substantial(?:ly)?|dramatic(?:ally)?|drastic(?:ally)?|exponential(?:ly)?|massive(?:ly)?|huge|tremendous(?:ly)?|industry[- ]leading|best[- ]in[- ]class|world[- ]class|cutting[- ]edge|state[- ]of[- ]the[- ]art|game[- ]chang(?:ing|er)|revolutionary|unprecedented|seamless(?:ly)?|robust|next[- ]gen(?:eration)?|many (?:customers|users|teams)|most (?:customers|users|teams)|a lot of|tons of|countless)\b/gi;
 
 /** 8. Vague or hype words with nothing measurable behind them. */
 export function vagueClaims(units) {

@@ -206,3 +206,44 @@ test("review fixes: long unbroken text stays fast; fix replacements are literal"
   const out = fixDraft("cost 5M here", [{ check: "scale-mismatch", severity: "error", line: 1, text: "5M", message: "", suggest: { from: "5M", to: "$&$& cost" } }]);
   assert.equal(out.text, "cost $&$& cost here");
 });
+
+test("accuracy round 3: restatements, approximations, claims before or after a pair, and more phrasings", () => {
+  const has = (doc, check, src) => factcheck(doc, { source: src, only: [check], today: "2026-12-02" }).findings.length;
+  assert.equal(has("Net revenue churn fell to 2.6% this quarter.\n\nRecap: net revenue churn at 3.1%.", "contradiction"), 1);
+  assert.equal(has("Gross margin came in at 74%.\n\nGross margin came in at 74% for the period.", "contradiction"), 0);
+  assert.equal(has("Revenue grew from $1.84M to $2.07M, up nearly 20% on Q2.", "math-error"), 1);
+  assert.equal(has("Revenue grew from $1.84M to $2.07M, up about 12% on Q2.", "math-error"), 0);
+  assert.equal(has("1,320 of 9,800 active merchants (nearly 20%) saw failures.", "math-error"), 1);
+  assert.equal(has("Activation went up 16%, from 35.1% to 38.6%.", "math-error"), 1);
+  assert.equal(has("Activation rose from 35.1% to 38.6%.\nThat is a 16% increase.", "math-error"), 1);
+  assert.equal(has("Activation rose from 35.1% to 38.6%.\nThat is a 10% increase.", "math-error"), 0);
+  assert.equal(has("Launch moved to 12/22/2026.", "date-error", "Launch planned for 15 December 2026."), 1);
+  assert.equal(has("Sam told us 'the export is the only reason we renewed this year'.", "invented-quote", "Sam: export matters."), 1);
+  assert.equal(has("Globex has asked for the same thing.", "invented-name", "Acme asked for export."), 1);
+  assert.equal(has("Reporting has improved.", "invented-name", "Reports got faster."), 0);
+  assert.equal(has("Feedback has been overwhelmingly positive.", "vague-claim"), 1);
+  assert.equal(has("We need to double-click on this and align on a north star.", "readability"), 3);
+  assert.equal(has("Churn slipped from 3.2% to 3.9%.", "direction-flip"), 1);
+});
+
+test("review of PR 4: speed, dedupe by number, restatement periods, year spans, ambiguous dates", () => {
+  // speed: an 800-line doc with dense numbers and 200 note lines must not take seconds
+  const notes = Array.from({ length: 200 }, (_, i) => `Metric ${i} for team ${i % 7}: ${1000 + i * 13} users, ${(i % 90) + 5}% retention.`).join("\n");
+  const doc = Array.from({ length: 800 }, (_, i) => `Team ${i % 7} metric ${i % 200} had ${1000 + (i % 200) * 13} users and ${(i % 90) + 6}% retention.`).join("\n");
+  const t = Date.now();
+  factcheck(doc, { source: notes });
+  assert.ok(Date.now() - t < 4000, `800 dense lines took ${Date.now() - t} ms`);
+  // one wrong figure, one finding, but "15%" must not hide a separate invented "5%"
+  const r = factcheck("Signups went from 21 to 33, up 75.0%, and churn hit 5.0%.", { source: "Signups 21 then 33.", only: ["unsourced-number", "math-error"] });
+  assert.ok(r.findings.some((x) => x.check === "unsourced-number" && x.text === "5.0%")); // "75.0%" contains "5.0%" as text
+  // restatements in different periods or of different measures are not contradictions
+  const c = (d) => factcheck(d, { only: ["contradiction"] }).findings.length;
+  assert.equal(c("Churn was 3% in January.\n\nChurn was 5% in February."), 0);
+  assert.equal(c("Net revenue was 5% of plan.\n\nRevenue was 9% of plan."), 0);
+  assert.equal(c("Churn was 3% in January.\n\nRecap: churn at 5%."), 1);
+  // "from 2025 to 2026" is a span of time, not a change to check
+  assert.equal(factcheck("From 2025 to 2026 we hired.\nThat is a 20% increase over plan.", { only: ["math-error"] }).findings.length, 0);
+  // 3/4/2026 can be 3 April: fine when the notes say 3 April
+  assert.equal(factcheck("Ship on 3/4/2026.", { source: "Ship on 3 April 2026.", only: ["date-error"], today: "2026-01-01" }).findings.length, 0);
+  assert.equal(factcheck("Ship on 3/4/2026.", { source: "Ship on 9 May 2026.", only: ["date-error"], today: "2026-01-01" }).findings.length, 1);
+});

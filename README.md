@@ -1,19 +1,33 @@
-# Manti
+<p align="center">
+  <img src="assets/manti.svg" width="150" alt="Manti, a mantis shrimp with big gradient eyes">
+</p>
 
-**The fact-checker for AI-written docs. Catch what the AI made up, before your boss does.**
+<h1 align="center">Manti</h1>
 
-You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, or a launch date that falls on the wrong weekday. Manti reads the draft against what you actually gave the AI, runs 23 checks, scores it on six things a reviewer cares about, and fixes what it can.
+<p align="center"><b>The fact-checker for AI-written docs. Catch what the AI made up, before your boss does.</b></p>
 
-It is a plain script, not another AI: fast, free, offline, and the same answer every time. (An AI double-check is there if you want it, with your own key.) (Manti is a mantis shrimp. They have the best eyes in the sea.)
+<p align="center">
+  <a href="https://avinashgaurav.github.io/manti/">Try it in your browser</a> ·
+  <a href="#usage">CLI</a> ·
+  <a href="#in-a-pull-request-github-action">GitHub Action</a> ·
+  <a href="#use-it-in-claude-code">Claude Code</a> ·
+  <a href="#how-accurate-is-it">How accurate</a>
+</p>
 
-**Use it in your browser: [avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/)**. Paste text or drop a Word, PDF or markdown file; it all runs in the page and nothing is sent anywhere.
+You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, a VP who is really a PM, or a launch date that falls on the wrong weekday. Manti reads the draft against what you actually gave the AI, runs 23 checks, shows where the points went across six areas, and fixes what it can.
+
+It is a plain script, not another AI: fast, free, private, and the same answer every time. An optional AI double-check is there for reworded claims, with your own key. (Manti is a mantis shrimp. They have the best eyes in the sea.)
+
+[![Manti: a draft checked against its notes, with 30% corrected to 21.4%, a made-up source flagged, a job title and a weekday fixed](og.png)](https://avinashgaurav.github.io/manti/)
+
+**On the website** ([avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/)) you paste text or drop a Word, PDF or markdown file; everything runs in the page and nothing is uploaded. You get each flag explained under its line, "Fix my draft" with a reason for every change, a summary to paste into Slack, and a share link that carries the draft inside the link itself. Try the PRD, exec update or launch plan examples to see it work.
 
 ```
 $ npx manti draft.md --source notes.md
 
 draft.md against notes.md
-Score 20/100 (F)  6 errors, 5 warnings, 5 notes
-Accuracy 68  ·  Maths 80  ·  Sources 87  ·  Dates 90  ·  Completeness 96  ·  Clarity 99
+Score 14/100 (F)  6 errors, 7 warnings, 5 notes
+Accuracy 68  ·  Maths 80  ·  Sources 84  ·  Dates 87  ·  Completeness 96  ·  Clarity 99
 
   L1    note     missing-section  This looks like a PRD but has no section on goals or success metrics.
   L4    error    unsourced-number 68% is not in your input, not computed from it, and not labelled as an assumption or target.
@@ -22,7 +36,7 @@ Accuracy 68  ·  Maths 80  ·  Sources 87  ·  Dates 90  ·  Completeness 96  ·
   ...
 
 $ npx manti draft.md --source notes.md --fix > fixed.md
-Fixed 6 things. 8 left for you ...
+Fixed 5 things. 10 left for you ...
 ```
 
 ## What it checks
@@ -57,8 +71,9 @@ A number counts as sourced if it is in your notes, or a reader could compute it 
 
 **Score:** the overall score starts at 100 and loses 10 per error, 3 per warning and 1 per note. Each of the six scorecard areas is scored the same way on its own checks.
 
-**Fix:** `--fix` (or "Fix my draft" on the website) rewrites only what it can do without guessing: it corrects wrong maths, wrong weekdays, per-month vs per-year mix-ups and table totals; drops "studies show" style sources; removes quote marks from invented quotes; labels unsourced figures "(estimate)"; softens certainty words; cuts hype adverbs; puts back the right scale, unit, rounded figure or job title from your notes; writes "5 points" for a points change; swaps jargon for plain words; and turns impossible dates into `[date]`. Names, owners, missing sections, links, contradictions, direction flips and relative dates are left for you, and listed.
+**Fix:** `--fix` (or "Fix my draft" on the website) rewrites only what it can do without guessing: it corrects wrong maths, wrong weekdays, per-month vs per-year mix-ups and table totals; drops "studies show" style sources and marks the figure behind them "(estimate)"; labels unsourced figures "(estimate)"; softens certainty words; cuts hype adverbs; puts back the right scale, unit, rounded figure or job title from your notes; writes "5 points" for a points change; swaps jargon for plain words; and turns impossible dates into `[date]`. Invented quotes, names, owners, missing sections, links, contradictions, direction flips and relative dates are left for you, and listed. Fix never hides a problem: it marks a claim rather than quietly rewording it.
 
+<a id="usage"></a>
 ## Usage
 
 ```bash
@@ -137,11 +152,29 @@ Tested with `claude plugin eval` (`evals/`), 3 runs each, with and without the p
 
 Read with care: 2 cases, written by me. The first run of the drafting case scored 0 / 3 with the skill, because Claude kept a header date that was not in the notes; I changed the skill to replace such dates with `[date]` and reran that case. Without the skill, Claude already finds obvious planted errors when asked; the skill's gain is in checking its own drafts.
 
-## How accurate is each check?
+## How accurate is it?
 
-`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 586 of 799 planted errors caught by their own check (77% by any check), 2 notes on the 12 clean drafts, and Fix repaired 273 of the 372 caught errors it is meant to fix, breaking none. Per-check results, every miss and the caveats are in [bench/RESULTS.md](bench/RESULTS.md).
+Three tests, each with its limits. Short version: Manti is strong on sources, placeholders, maths, dates and anything with a number in it, and weak on claims that have no number ("the budget is approved"). That second kind is what the optional AI double-check is for.
 
-## How well does it agree with an AI judge?
+| Test | What it measures | Result |
+| --- | --- | --- |
+| Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **590 caught (74%)**, 2 notes on the 12 clean docs, Fix repaired 251 of 376 it is meant to fix and broke none |
+| Outside test cases (`bench/external.js`) | 16 docs written by ChatGPT and Gemini, with their own answer keys | **27 of 50 caught (54%)**: about 74% of Gemini's mostly-numeric mistakes, about 30% of ChatGPT's mostly no-number claims |
+| An AI judge (below) | 96 real Claude-written PM docs graded by Sonnet for invented figures | **19 of the 25** the judge failed |
+
+### Planted errors, per check
+
+`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 590 of 799 planted errors caught by their own check (78% by any check), 2 notes on the 12 clean drafts, and Fix repaired 251 of the 376 caught errors it is meant to fix, breaking none. By area: Sources 100%, Completeness 97%, Dates 75%, Clarity 63%, Maths 58%, Accuracy 52%. Per-check results, every miss and the caveats are in [bench/RESULTS.md](bench/RESULTS.md).
+
+### Outside test cases
+
+The planted-error docs were written by the same person who wrote the checks, so they flatter it. To get away from that, ChatGPT and Gemini were each asked to write 8 realistic notes-and-draft pairs with their own mistakes planted, 2 of them clean, plus an answer key. `node bench/external.js <files>` scores any set in that format (the prompt is in [bench/external-prompt.md](bench/external-prompt.md); the case files themselves are kept out of the repo).
+
+- 27 of 50 planted mistakes caught. Gemini's mistakes were mostly numbers, units, titles and dates, and Manti caught about three in four. ChatGPT's were mostly claims with no number ("approved budget", "SEV-2", "no unauthorised access occurred"), and rules caught about one in three.
+- 4 errors or warnings on the 4 clean docs; 3 of them were right, because one "clean" draft invented a launch date its answer key missed.
+- The run found real bugs (bold labels read as names, per-user prices, hyphenated units, table change columns), which are fixed and now covered by tests.
+
+### Agreement with an AI judge
 
 I ran it on 96 real drafts from the [pm-os plugin evals](https://github.com/avinashgaurav/pm-os/tree/main/plugin): 8 kinds of PM document, written by Claude with and without a "don't invent figures" skill, each graded by a Sonnet judge on the same rule ("every figure comes from the prompt or is labelled; no outside benchmarks or invented links"). The prompt was used as `--source`.
 
@@ -165,7 +198,9 @@ What that means:
 - From PDFs, tables and bullet lists come through as plain lines, so the table-total and owner checks only work on Word, markdown or text.
 - It matches numbers, not meaning: a sourced number used for the wrong thing passes.
 - Name detection is a heuristic on capitalised words; use `--allow` for your own company and product names.
-- Claims without numbers ("customers love it") need a reader: use the optional AI double-check.
+- Claims without numbers ("customers love it", "the budget is approved") need a reader: use the optional AI double-check.
+- Numbers written as words ("five customers") and fractions in words ("nearly half") are not read yet.
+- A made-up figure that happens to be computable from other numbers in your notes can pass.
 - The judge comparison above covers `unsourced-number` and `fake-source` only (`ALL=1` runs every check, but the judge's rule is about figures and sources). The other checks are measured by the planted-error benchmark in `bench/`.
 
 ## Roadmap

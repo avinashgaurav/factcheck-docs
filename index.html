@@ -619,11 +619,11 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         <li title="Accuracy: caught 248 of 294 planted mistakes"><span class="lab">Accuracy</span><span class="track"><i style="width:84%"></i></span><span class="val">84%</span><span class="frac">248/294</span></li>
       </ul>
       <div class="stats">
-        <div><b>77%</b><span>of 111 mistakes in 34 docs written by ChatGPT and Gemini</span></div>
-        <div><b>6</b><span>false alarms on 10 clean outside docs (3 were real problems)</span></div>
+        <div><b>86%</b><span>of 190 mistakes in 58 docs written by ChatGPT and Gemini</span></div>
+        <div><b>61%</b><span>on the latest round before any tuning: the fairest number</span></div>
         <div><b>0</b><span>lines broken by Fix</span></div>
       </div>
-      <p class="fine">Both test sets helped shape the checks, so treat 93% as "these phrasings are handled" and 77% as the closer estimate for docs it has never seen. Claims with no number behind them are what the optional AI double-check is for. <a href="https://github.com/avinashgaurav/manti/blob/main/bench/RESULTS.md" target="_blank" rel="noopener">Method, data and caveats</a></p>
+      <p class="fine">Every test set helped shape the checks, so treat 93% and 86% as "these phrasings are handled". The 61% is from docs Manti had never seen, and each new round is scored before anything changes. Claims with no number behind them are what the optional AI double-check is for. <a href="https://github.com/avinashgaurav/manti/blob/main/bench/RESULTS.md" target="_blank" rel="noopener">Method, data and caveats</a></p>
     </div>
   </section>
 

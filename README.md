@@ -79,18 +79,18 @@ A number counts as sourced if it is in your notes, or a reader could compute it 
 ## Usage
 
 ```bash
-npx @avinashgaurav/manti draft.md --source notes.md          # check a draft against your notes
-npx @avinashgaurav/manti draft.md -s thread.txt -s data.csv  # several sources
-cat draft.md | npx @avinashgaurav/manti - -s notes.md         # from stdin
-npx @avinashgaurav/manti draft.md                             # no source: maths, dates, sources, leftovers, vague claims only
-npx @avinashgaurav/manti draft.md -s notes.md --json          # machine-readable
-npx @avinashgaurav/manti draft.md -s notes.md --fail-under 80 # exit 1 below 80, for CI
-npx @avinashgaurav/manti draft.md -s notes.md --fix > fixed.md  # safe fixes; what's left goes to stderr
-npx @avinashgaurav/manti draft.md -s notes.md --allow Acme,Northwind   # names that are fine
+npx @avinashgaurav/manti draft.md --source notes.md                       # check a draft against your notes
+npx @avinashgaurav/manti draft.md -s thread.txt -s data.csv               # several sources
+cat draft.md | npx @avinashgaurav/manti - -s notes.md                     # from stdin
+npx @avinashgaurav/manti draft.md                                         # no source: maths, dates, sources, leftovers, vague claims only
+npx @avinashgaurav/manti draft.md -s notes.md --json                      # machine-readable
+npx @avinashgaurav/manti draft.md -s notes.md --fail-under 80             # exit 1 below 80, for CI
+npx @avinashgaurav/manti draft.md -s notes.md --fix > fixed.md            # safe fixes; what's left goes to stderr
+npx @avinashgaurav/manti draft.md -s notes.md --allow Acme,Northwind      # names that are fine
 ANTHROPIC_API_KEY=... npx @avinashgaurav/manti draft.md -s notes.md --ai  # add the optional AI double-check
 ```
 
-From code:
+From code (`npm i @avinashgaurav/manti`):
 
 ```js
 import { factcheck, fixAll } from "@avinashgaurav/manti";

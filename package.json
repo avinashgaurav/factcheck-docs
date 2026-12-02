@@ -7,6 +7,7 @@
     "manti": "bin/manti.js",
     "factcheck-docs": "bin/manti.js"
   },
+  "publishConfig": { "access": "public" },
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js"

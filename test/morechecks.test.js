@@ -173,3 +173,26 @@ test("external cases (Gemini/ChatGPT): fixes from a second author's test set", (
 test("bold labels ending in a colon are not names", () => {
   assert.equal(factcheck("**Product Designer:** Mateo Silva\n* **Security Standards:** Enforce TLS.", { source: "Design: Mateo Silva. TLS.", only: ["invented-name"] }).findings.length, 0);
 });
+
+test("second outside round: notes conflicts, counts, table claims, fractions, quotes, weekdays", () => {
+  const nc = (doc, src) => factcheck(doc, { source: src, only: ["notes-conflict"] }).findings.length;
+  assert.equal(nc("Support bulk tagging across AWS, Azure and GCP.", "Initial rollout limited to AWS. Azure and GCP are explicitly out of scope."), 1);
+  assert.equal(nc("Azure and GCP are out of scope for now.", "Azure and GCP are explicitly out of scope."), 0);
+  assert.equal(nc("Management has approved expansion into European markets.", "Expansion into European markets is being evaluated, not approved."), 1);
+  assert.equal(nc("Snowflake integration has been completed across all environments.", "Snowflake integration is still pending for two customer environments."), 1);
+  assert.equal(nc("Revenue impact is estimated at $1.2 million annually.", "No revenue impact has been quantified yet."), 1);
+  assert.equal(nc("All cloud monitoring and remediation services were also unavailable.", "Cloud resource monitoring and automated remediation continued functioning normally."), 1);
+  assert.equal(nc("Expand the team with three approved hires.", "No additional hiring beyond these three positions is approved for Q4."), 0);
+  const cm = (doc, src) => factcheck(doc, { source: src, only: ["count-mismatch"] }).findings.length;
+  assert.equal(cm("The beta will be rolled out to 10 existing customers.", "Initial beta cohort: 5 existing customers."), 1);
+  assert.equal(cm("The customer pilot will involve five existing customers.", "Customer pilot: 12 November, limited to three existing customers."), 1);
+  assert.equal(cm("Existing customers keep current pricing for 12 months after launch.", "Existing customers will retain current pricing for 6 months after the new pricing launches."), 1);
+  assert.equal(cm("That is 3,432 seats in total.", "Affects 312 accounts on the Team plan; average 11 seats each."), 0);
+  const t = "| Plan | Current | Proposed |\n|---|---|---|\n| Enterprise | $1,499 | $1,799 |\n| Professional | $499 | $599 |\n\nProfessional will increase by approximately 20%, while the Enterprise plan will increase by approximately 15%.";
+  assert.deepEqual(factcheck(t, { only: ["math-error"] }).findings.map((x) => x.text), ["15%"]);
+  assert.equal(factcheck("Nearly half of our new customers adopt AI Copilot.", { source: "AI Copilot attach rate hit 38% across new customers.", only: ["rounding-drift"] }).findings.length, 1);
+  assert.equal(factcheck('As Jordan Lee noted, "If we grandfather existing annual contracts, ticket volume won\'t spike."', { source: 'Present: Jordan Lee, Hannah Abbott\nHannah: "If we grandfather existing annual contracts, ticket volume won\'t spike."', only: ["invented-quote"] }).findings.length, 1);
+  assert.equal(factcheck("**Dec 11, 2026:** General availability launch (Thursday).", { only: ["date-error"], today: "2026-10-01" }).findings.length, 1);
+  assert.equal(factcheck("It is guaranteeing zero PCI compliance risk.", { only: ["overclaim"] }).findings.length, 2);
+  assert.equal(factcheck("| Alerting | TBD | Sept 15 |", { only: ["leftover"] }).findings.length, 1);
+});

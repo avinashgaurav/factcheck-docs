@@ -9,7 +9,7 @@ const WEIGHT = { error: 10, warning: 3, note: 1 };
 
 /** How findings roll up into a scorecard. Each dimension starts at 100. */
 export const DIMENSIONS = [
-  { key: "accuracy", label: "Accuracy", checks: ["unsourced-number", "invented-name", "invented-quote", "period-mismatch", "contradiction", "scale-mismatch", "rounding-drift", "direction-flip", "role-change", "ai-claim"] },
+  { key: "accuracy", label: "Accuracy", checks: ["unsourced-number", "invented-name", "invented-quote", "period-mismatch", "contradiction", "scale-mismatch", "rounding-drift", "direction-flip", "role-change", "notes-conflict", "count-mismatch", "ai-claim"] },
   { key: "maths", label: "Maths", checks: ["math-error", "table-total", "percent-points"] },
   { key: "sources", label: "Sources", checks: ["fake-source", "overclaim", "broken-link"] },
   { key: "dates", label: "Dates", checks: ["date-error", "relative-date"] },

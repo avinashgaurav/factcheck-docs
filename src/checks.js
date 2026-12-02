@@ -7,6 +7,7 @@ import { findNumbers, isLabelled, isSupported, derivedValues } from "./numbers.j
 import { findDates, daysInMonth, weekdayOf, dateKey } from "./dates.js";
 import { URL_RE } from "./text.js";
 import { inventedQuotes, periodMismatch, tableTotals, overclaims, missingOwners, missingSections } from "./evalchecks.js";
+import { notesConflict, countMismatch } from "./notecheck.js";
 import { scaleMismatch, roundingDrift, percentPoints, directionFlip, relativeDates, brokenLinks, roleChanges, readability, missingFacts } from "./morechecks.js";
 
 const f = (check, severity, unit, text, message) => ({ check, severity, line: unit.line, text, message });
@@ -126,6 +127,26 @@ export function mathErrors(units, ctx = {}) {
       }
     }
   }
+  // "the Enterprise plan will increase by approximately 15%" when its table row goes $1,499 -> $1,799 (20%)
+  const rows = units.filter((u) => u.table).map((u) => u.text.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim()))
+    .filter((c) => c.length >= 3).map((c) => ({ label: c[0].replace(/\*\*/g, "").toLowerCase(), nums: c.slice(1).map(cellNum).filter((x) => x != null) }))
+    .filter((r) => r.nums.length >= 2 && /[a-z]{4,}/.test(r.label));
+  if (rows.length) for (const u of units) {
+    if (u.table || u.heading) continue;
+    for (const clause of u.text.split(/,\s*while\s+|;\s*|\s+while\s+|,\s*and\s+(?=the\s)/i)) {
+      const m = clause.match(/\b(?:increase|rise|grow|raise|reduce|cut|lower|decrease|drop|fall|decline)\w*\s+(?:\w+\s+){0,3}?by\s+(?:approximately\s+|about\s+|around\s+|roughly\s+|~)?(\d+(?:\.\d+)?)\s?%/i);
+      if (!m) continue;
+      const cw = clause.toLowerCase();
+      // the clause names the row: every label word, or all but one when the label has three or more
+      const row = rows.find((r) => { const lw = (r.label.match(/[a-z]{4,}/g) || []).filter((w) => !/^(?:monthly|current|proposed|total)$/.test(w)); const hit = lw.filter((w) => cw.includes(w)).length; return lw.length && (hit === lw.length || (lw.length >= 3 && hit >= lw.length - 1)); });
+      if (!row) continue;
+      const [a, b] = row.nums, actual = (Math.abs(b - a) / a) * 100, claimed = parseFloat(m[1]);
+      const loose = /approximately|about|around|roughly|~/i.test(m[0]);
+      if (a && Math.abs(actual - claimed) > Math.max(loose ? 2 : 0.6, actual * (loose ? 0.1 : 0.02))) {
+        out.push(f("math-error", "error", u, `${m[1]}%`, `${row.label[0].toUpperCase() + row.label.slice(1)} goes from ${a.toLocaleString("en-US")} to ${b.toLocaleString("en-US")}: that change is ${actual.toFixed(1)}%, not ${m[1]}%.`));
+      }
+    }
+  }
   // "31 accounts (82.5%)" when the notes say "31 accounts (77.5%)"
   if (ctx.hasSource) {
     const PAIR = /([\d,]+)\s+([a-z]+?)s?\s*\((\d+(?:\.\d+)?)%\)/gi;
@@ -147,7 +168,7 @@ export function contradictions(units) {
   const seen = new Map();
   const out = [];
   for (const u of units) {
-    if (u.heading || isLabelled(u.text)) continue;
+    if (u.heading || u.table || isLabelled(u.text)) continue;
     for (const n of findNumbers(u.text)) {
       if (n.kind !== "percent" && n.kind !== "money" && n.kind !== "count") continue;
       let key;
@@ -175,7 +196,7 @@ export function contradictions(units) {
 const MONTH_OR_DAY = /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/;
 
 const SOURCE_PHRASES =
-  /\b(studies (?:show|suggest|find|found)|research (?:(?:from|by) (?!our |my |internal )(?:[\w&.']+ ){1,4})?(?:shows|suggests|finds|found)|an? (?:recent |(?:19|20)\d\d )?(?:(?:gartner|forrester|mckinsey|idc|deloitte|bcg|bain|pwc|accenture|harvard|stanford|mit) )?(?:study|survey|report) (?:by|from|shows|found)|according to (?:a |the |recent )?(?:study|survey|report|research|data|gartner|forrester|mckinsey|idc|statista|harvard|hbr|deloitte|bcg|bain|pwc|accenture)|(?:gartner|forrester|mckinsey|idc|statista|deloitte|bcg|bain) (?:says|reports|found|estimates|predicts)|industry (?:average|benchmark|standard|norm)s?|(?:experts|analysts) (?:say|agree|estimate|predict)|on average,? (?:companies|teams|users|customers)|best practices? (?:say|show|suggest)s?)\b/i;
+  /\b(studies (?:show|suggest|find|found)|research (?:(?:from|by) (?!our |my |internal )(?:[\w&.']+ ){1,4})?(?:shows|suggests|finds|found|indicates|confirms|proves)|(?:industry|market|third-party|independent) (?:research|data|analysis|studies) (?:shows|suggests|indicates|finds|found|confirms)|an? (?:recent |(?:19|20)\d\d )?(?:(?:gartner|forrester|mckinsey|idc|deloitte|bcg|bain|pwc|accenture|harvard|stanford|mit) )?(?:study|survey|report) (?:by|from|shows|found)|according to (?:a |the |recent )?(?:study|survey|report|research|data|gartner|forrester|mckinsey|idc|statista|harvard|hbr|deloitte|bcg|bain|pwc|accenture)|(?:gartner|forrester|mckinsey|idc|statista|deloitte|bcg|bain) (?:says|reports|found|estimates|predicts)|industry (?:average|benchmark|standard|norm)s?|(?:experts|analysts) (?:say|agree|estimate|predict)|on average,? (?:companies|teams|users|customers)|best practices? (?:say|show|suggest)s?)\b/i;
 
 const NORM = /\b(usually|typically|tend(?:s)? to|as a rule|on average|most (?:companies|teams|businesses|startups|customers|users|buyers)|most (?!of\b)\w+ (?:companies|businesses|startups)|(?:is|are) (?:the )?(?:standard|norm|common practice)|industry[- ]standard|commonly|generally speaking)\b/i;
 
@@ -216,7 +237,7 @@ const COMMON = new Set(
     "Notes Note Option Options Recommendation Decision Decisions Metric Metrics Success Timeline Milestone Milestones Dependencies Dependency Appendix Overview Objective Objectives Key Results Result " +
     "Must Should Could Won't Will Can Need Needs Done Open Closed Blocked Ready Launch Product Engineering Design Marketing Sales Support Legal Finance Security Data Ops Customer Customers User Users Team Teams " +
     "Before After During Phase Week Month Quarter Year Day Days Weeks Months Given Then And Story Stories Acceptance Criteria Epic Feature Features Out In Non Functional Requirements Requirement Open Questions Question " +
-    "Here There Please Thanks Hi Hello Dear Best Regards Head Director Manager Lead Chief Officer President Principal Senior Staff").split(" "),
+    "Here There Please Thanks Hi Hello Dear Best Regards General Availability Beta Alpha Head Director Manager Lead Chief Officer President Principal Senior Staff").split(" "),
 );
 
 /** 5. Proper names (people, customers, tools, competitors) that the input never mentions. */
@@ -261,6 +282,10 @@ export function dateErrors(units, ctx) {
         continue;
       }
       const year = d.year ?? (ctx.assumeYear || null);
+      const lone = !d.weekday && findDates(u.text).length === 1 && /\((mon|tues|wednes|thurs|fri|satur|sun)day\)/i.exec(u.text);
+      if (lone && year && weekdayOf(d.day, d.month, year) !== lone[1].slice(0, 3).toLowerCase()) {
+        out.push(f("date-error", "error", u, lone[0].slice(1, -1), `${d.raw} is a ${fullDay(weekdayOf(d.day, d.month, year))}, not a ${lone[0].slice(1, -1)}.`));
+      }
       if (d.weekday && year) {
         const actual = weekdayOf(d.day, d.month, year);
         if (actual !== d.weekday) out.push(f("date-error", "error", u, d.raw, `${d.raw}: that date is a ${fullDay(actual)}${d.year ? "" : ` in ${year}`}.`));
@@ -289,6 +314,7 @@ const LEFTOVER_CASED = /\bTBC\b|(?<![\w.])[$€£₹]?XX+(?:\.X+)?%?(?![\w])/g;
 export function leftovers(units) {
   const out = [];
   for (const u of units) {
+    if (u.table) for (const c of u.text.split("|").map((x) => x.trim())) if (/^(?:tbd|tba|tbc|todo|\?+|-{1,2})$/i.test(c) && c !== "---") out.push(f("leftover", "note", u, c, `A table cell still says "${c}". Fill it in.`));
     for (const m of [...u.text.matchAll(LEFTOVER), ...u.text.matchAll(LEFTOVER_CASED)]) {
       out.push(f("leftover", "note", u, m[0], `Placeholder still to fill: ${m[0]}`));
     }
@@ -335,6 +361,8 @@ export const CHECKS = {
   "role-change": roleChanges,
   readability,
   "missing-fact": missingFacts,
+  "notes-conflict": notesConflict,
+  "count-mismatch": countMismatch,
 };
 
 function fullDay(abbr) {

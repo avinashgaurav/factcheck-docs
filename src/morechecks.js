@@ -61,6 +61,8 @@ const sameKind = (a, b) => ["ms", "s", "min", "h"].includes(a) === ["ms", "s", "
 
 /** 16. Rounding that changes the story: 38.6% in the notes becomes "nearly 50%". */
 const APPROX = /(?:\b(just under|just over|nearly|almost|close to|about|around|roughly|approximately|more than|over|above|at least|less than|under|below)\b|(~))\s*([$€£₹]?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|billion)\b)?\s?%?)/gi;
+const FRACTIONS = { half: 50, "a third": 33.3, "one third": 33.3, "two thirds": 66.7, "a quarter": 25, "one quarter": 25, "three quarters": 75, "a fifth": 20, "a tenth": 10 };
+const FRACTION = /\b(just under|just over|nearly|almost|close to|about|around|roughly|approximately|more than|over|less than|under)\s+(half|a third|one third|two thirds|a quarter|one quarter|three quarters|a fifth|a tenth)\b/gi;
 const RULE = {
   "just under": (s, x) => s < x && s >= x * 0.9, nearly: (s, x) => s <= x && s >= x * 0.9, almost: (s, x) => s <= x && s >= x * 0.9, "close to": (s, x) => Math.abs(s - x) <= x * 0.1,
   about: (s, x) => Math.abs(s - x) <= x * 0.1, around: (s, x) => Math.abs(s - x) <= x * 0.1, roughly: (s, x) => Math.abs(s - x) <= x * 0.1, approximately: (s, x) => Math.abs(s - x) <= x * 0.1, "~": (s, x) => Math.abs(s - x) <= x * 0.1,
@@ -74,6 +76,15 @@ export function roundingDrift(units, ctx) {
   for (const u of units) {
     if (u.heading || isLabelled(u.text)) continue;
     const words = topicWords(u.text);
+    // "nearly half", "about a third", "over two thirds": a fraction in words is a percentage claim
+    for (const m of u.text.matchAll(FRACTION)) {
+      const x = FRACTIONS[m[2].toLowerCase()], word = m[1].toLowerCase();
+      const cands = src.filter((s) => s.kind === "percent" && overlap(words, s.words) > 0 && s.value > 0 && s.value < 100);
+      if (!cands.length) continue;
+      const s = cands.sort((a, b) => Math.abs(a.value - x) - Math.abs(b.value - x))[0];
+      if (RULE[word](s.value, x)) continue;
+      out.push(f("rounding-drift", "warning", u, m[0].trim(), `Your notes say ${s.raw}, so "${m[0].trim()}" ${s.value < x ? "overstates" : "understates"} it.`, { from: m[0].trim(), to: s.raw }));
+    }
     for (const m of u.text.matchAll(APPROX)) {
       const n = findNumbers(m[3])[0];
       if (!n || n.value === 0) continue;
@@ -193,7 +204,7 @@ export function brokenLinks(units) {
 }
 
 /** 21. People whose job title changed between your notes and the draft. */
-const TITLE = "(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|(?:SVP|EVP|VP)(?:,? (?:of )?[A-Z][a-z]+)?|Head of [A-Z][a-z]+|Director(?:,? (?:of )?[A-Z][a-z]+)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher)|Co-?founder|Founder|Intern)";
+const TITLE = "(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|(?:SVP|EVP|VP)(?:,? (?:of )?[A-Z][a-z]+)?|Head of [A-Z][a-z]+|Director(?:,? (?:of )?[A-Z][a-z]+)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher)|(?:Eng|Engineering|Tech|Design|SRE|QA|Data|Product|Growth|Sales|Support|Security) Lead|Staff PM|Lead PM|Co-?founder|Founder|Intern)";
 const NAME = "([A-Z][a-z]+(?: [A-Z][a-z]+)?)";
 const NOT_NAME = new Set("The Our Their Your Its This That Every Each Any Some New Former Acting Interim And Or With Ask Tell".split(" "));
 const ROLE_RES = [
@@ -213,7 +224,7 @@ function rolesIn(text) {
   });
   return out;
 }
-const normTitle = (t) => t.toLowerCase().replace(/,? of /g, " ").replace(/,/g, "").replace(/product manager/, "pm").replace(/engineering manager/, "em").replace(/co-?founder/, "cofounder");
+const normTitle = (t) => t.toLowerCase().replace(/\beng\b/, "engineering").replace(/,? of /g, " ").replace(/,/g, "").replace(/product manager/, "pm").replace(/engineering manager/, "em").replace(/co-?founder/, "cofounder");
 export function roleChanges(units, ctx) {
   if (!ctx.hasSource) return [];
   const known = new Map();

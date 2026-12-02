@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { factcheck, fixAll } from "../src/index.js";
+import { findDates } from "../src/dates.js";
 
 const norm = (s) => s.toLowerCase().replace(/[*_`"“”'‘’]/g, "").replace(/\s+/g, " ").trim();
 const cases = [];
@@ -32,7 +33,9 @@ for (const file of process.argv.slice(2)) {
 const rows = [];
 let planted = 0, caught = 0, cleanDocs = 0, falseAlarms = 0, cleanNotes = 0;
 for (const c of cases) {
-  const o = { source: c.notes, today: "2026-12-02" };
+  // the doc was written at the meeting: use the first full date in the notes as "today"
+  const d = findDates(c.notes).find((x) => x.year);
+  const o = { source: c.notes, today: d ? `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : "2026-12-02" };
   const r = factcheck(c.draft, o);
   const lines = c.draft.split("\n");
   if (!c.errors.length) {

@@ -17,7 +17,16 @@ export function inventedQuotes(units, ctx) {
     for (const m of u.text.matchAll(QUOTE)) {
       const q = m[1].trim();
       if (q.split(/\s+/).length < 4) continue;
-      if (src.includes(norm(q))) continue;
+      if (src.includes(norm(q))) {
+        // right words, wrong person: "As Jordan noted, '...'" when the notes have Hannah saying it
+        const srcLine = (ctx.source ?? "").split("\n").find((l) => norm(l).includes(norm(q)));
+        const speaker = srcLine && /^\s*[-*]?\s*([A-Z][a-z]+)(?:\s+[A-Z][a-z]+)?(?:\s*\([^)]*\))?\s*:/.exec(srcLine)?.[1];
+        const said = /\b(?:as\s+)?([A-Z][a-z]+)(?:\s+[A-Z][a-z]+)?\s+(?:noted|said|says|added|explained|mentioned|put it|told)/.exec(u.text)?.[1];
+        if (speaker && said && speaker !== said && ctx.sourceLower.includes(said.toLowerCase())) {
+          out.push(f("invented-quote", "error", u, m[0], `In your notes ${speaker} said this, not ${said}.`));
+        }
+        continue;
+      }
       out.push(f("invented-quote", "error", u, m[0], `This quote isn't in your notes. Quote what was actually said, or paraphrase without quote marks.`));
     }
   }
@@ -113,7 +122,7 @@ export function tableTotals(units) {
 }
 
 /** 12. Things stated as certain that no plan can promise. */
-const CERTAIN = /\b(guarantee[sd]?|definitely|undoubtedly|will certainly|certainly will|cannot fail|can't fail|can not fail|proven to|zero risk|zero (?:\w+ )?(?:downtime|outages?|errors?|defects?|bugs?|churn)|ensur(?:e|es|ing) (?:zero|no) (?:downtime|outages?|errors?|risk)|eliminat(?:e|es|ing) (?:the |all )?risks?|risk[- ]free|no risk|will (?:double|triple|eliminate|fix all)|100% (?:sure|certain|guaranteed|accurate|of (?:customers|users|teams)))\b/gi;
+const CERTAIN = /\b(guarantee[sd]?|guaranteeing|will not change|won't change|cannot change|will never (?:change|fail|happen)|eliminat(?:e|es|ing) (?:the )?(?:possibility|chance) of|definitely|undoubtedly|will certainly|certainly will|cannot fail|can't fail|can not fail|proven to|zero risk|zero (?:\w+ ){0,2}(?:risk|downtime|outages?|errors?|defects?|bugs?|churn)|ensur(?:e|es|ing) (?:zero|no) (?:downtime|outages?|errors?|risk)|eliminat(?:e|es|ing) (?:the |all )?risks?|risk[- ]free|no risk|will (?:double|triple|eliminate|fix all)|100% (?:sure|certain|guaranteed|accurate|of (?:customers|users|teams)))\b/gi;
 export function overclaims(units) {
   const out = [];
   for (const u of units) {
@@ -127,7 +136,7 @@ export function overclaims(units) {
 }
 
 /** 13. Action items with no owner and no date. */
-const ACTION_HEAD = /^\s*#{1,6}\s*(next steps?|action items?|actions|to-?dos?|follow[- ]?ups?|owners?)\b/i;
+const ACTION_HEAD = /^\s*#{1,6}\s*(?:\d+[.)]\s*)?(next steps?|action items?|actions|(?:corrective|preventive|preventative|remediation|follow-up) actions?|to-?dos?|follow[- ]?ups?|owners?)\b/i;
 const HAS_OWNER = /@\w+|\bowner\s*:|\b(?:dri|assignee)\b|\((?:[A-Z][a-z]+)\)|(?:^|[-*]\s+|:\s*)[A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?:\s*\([^)]{1,40}\))?\s*(?:to|will|owns|:|-|–)\s|^[A-Z][a-z]+\s+(?:[a-z]+s|is|has)\s/;
 const HAS_WHEN = /\bby\s+\w+|\b(?:eod|eow|eom|eoq|today|tomorrow|this week|next week|asap)\b|\bQ[1-4]\b|\b(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b/i;
 export function missingOwners(units) {

@@ -11,12 +11,12 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 
 | Check | Cases | Caught | Recall | Any check | False positives (clean docs) | FP per doc | Fix success | Fix left | Fix broke |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| unsourced-number | 48 | 23 | 48% | 52% | 0 | 0.00 | 14/23 (61%) | 9 | 0 |
+| unsourced-number | 48 | 23 | 48% | 56% | 0 | 0.00 | 14/23 (61%) | 9 | 0 |
 | math-error | 25 | 13 | 52% | 72% | 0 | 0.00 | 13/13 (100%) | 0 | 0 |
-| contradiction | 36 | 2 | 6% | 31% | 0 | 0.00 | left for you |  |  |
+| contradiction | 36 | 2 | 6% | 39% | 0 | 0.00 | left for you |  |  |
 | fake-source | 84 | 84 | 100% | 100% | 0 | 0.00 | 36/84 (43%) | 48 | 0 |
 | invented-name | 51 | 38 | 75% | 75% | 0 | 0.00 | left for you |  |  |
-| date-error | 35 | 27 | 77% | 77% | 0 | 0.00 | 10/27 (37%) | 17 | 0 |
+| date-error | 35 | 27 | 77% | 80% | 0 | 0.00 | 10/27 (37%) | 17 | 0 |
 | leftover | 72 | 72 | 100% | 100% | 0 | 0.00 | left for you |  |  |
 | vague-claim | 60 | 36 | 60% | 60% | 0 | 0.00 | 24/36 (67%) | 12 | 0 |
 | invented-quote | 38 | 26 | 68% | 68% | 0 | 0.00 | 0/26 (0%) | 26 | 0 |
@@ -26,7 +26,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | missing-owner | 4 | 4 | 100% | 100% | 0 | 0.00 | left for you |  |  |
 | missing-section | 10 | 8 | 80% | 80% | 1 | 0.08 | left for you |  |  |
 | scale-mismatch | 22 | 12 | 55% | 64% | 0 | 0.00 | 12/12 (100%) | 0 | 0 |
-| rounding-drift | 54 | 20 | 37% | 65% | 0 | 0.00 | 20/20 (100%) | 0 | 0 |
+| rounding-drift | 54 | 24 | 44% | 74% | 0 | 0.00 | 24/24 (100%) | 0 | 0 |
 | percent-points | 6 | 3 | 50% | 50% | 0 | 0.00 | 3/3 (100%) | 0 | 0 |
 | direction-flip | 11 | 4 | 36% | 36% | 0 | 0.00 | left for you |  |  |
 | relative-date | 5 | 3 | 60% | 60% | 1 | 0.08 | left for you |  |  |
@@ -34,7 +34,9 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | role-change | 24 | 18 | 75% | 75% | 0 | 0.00 | 18/18 (100%) | 0 | 0 |
 | readability | 36 | 24 | 67% | 67% | 0 | 0.00 | 12/24 (50%) | 12 | 0 |
 | missing-fact | 12 | 11 | 92% | 92% | 0 | 0.00 | left for you |  |  |
-| **All** | **799** | **590** | **74%** | **78%** | **2** | **0.17** | **251/376** | **125** | **0** |
+| notes-conflict | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
+| count-mismatch | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
+| **All** | **799** | **594** | **74%** | **80%** | **2** | **0.17** | **255/380** | **125** | **0** |
 
 ## How to read this
 
@@ -119,7 +121,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | rounding/over | a percent from the notes written as "over X%" with X off by 20% or more | 11 | 3 | 3/3 | exec-update-q3, board-memo, incident-checkout, pricing-team-plan, okrs-growth, research-reporting, campaign-diwali, support-november |
 | rounding/about | a percent from the notes written as "about X%" with X off by 20% or more | 11 | 5 | 5/5 | board-memo, incident-checkout, pricing-team-plan, okrs-growth, research-reporting, support-november |
 | rounding/tilde * | a percent from the notes written as "~ X%" with X off by 20% or more | 11 | 4 | 4/4 | exec-update-q3, launch-reminders, board-memo, incident-checkout, pricing-team-plan, okrs-growth, research-reporting |
-| rounding/almost-half | a percent of 25 to 40 written as "almost half" | 6 | 0 |  | exec-update-q3, launch-reminders, okrs-growth, research-reporting, campaign-diwali, support-november |
+| rounding/almost-half | a percent of 25 to 40 written as "almost half" | 6 | 4 | 4/4 | launch-reminders, research-reporting |
 | rounding/money-nearly | a money figure written as "nearly" a round number 30% higher | 4 | 4 | 4/4 |  |
 | points/points-to-percent | "N points" or "N-point" rewritten as "N%" | 2 | 1 | 1/1 | experiment-checkout |
 | points/appended-up | a "from A% to B%" sentence given ", up (B-A)%" | 2 | 2 | 2/2 |  |

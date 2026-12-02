@@ -9,7 +9,7 @@
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { factcheck, fixAll, CHECKS } from "../src/index.js";
+import { factcheck, fixAll, CHECKS, DIMENSIONS } from "../src/index.js";
 import { CORPUS } from "./corpus.js";
 import { MUTATORS } from "./mutators.js";
 
@@ -124,6 +124,19 @@ for (const m of MUTATORS) {
 }
 md.push("");
 
+// by scorecard area, counting a planted mistake as caught when any check flags its line
+md.push(`## By area (caught on the planted line by any check)`, "", `| Area | Caught | Cases | Share |`, `| --- | --- | --- | --- |`);
+const areaTotals = [];
+for (const d of DIMENSIONS) {
+  const cs = cases.filter((c) => d.checks.includes(c.check));
+  if (!cs.length) continue;
+  const caught = cs.filter((c) => c.any).length;
+  areaTotals.push({ area: d.label, caught, cases: cs.length });
+  md.push(`| ${d.label} | ${caught} | ${cs.length} | ${Math.round((100 * caught) / cs.length)}% |`);
+}
+const anyAll = cases.filter((c) => c.any).length;
+md.push(`| **All** | **${anyAll}** | **${cases.length}** | **${Math.round((100 * anyAll) / cases.length)}%** |`, "");
+console.log(areaTotals.map((a) => `${a.area} ${a.caught}/${a.cases}`).join(", ") + ` | any ${anyAll}/${cases.length}`);
 md.push(`## Findings on the clean drafts`, "");
 const allFp = Object.values(fp).flat();
 if (!allFp.length) md.push("None.");

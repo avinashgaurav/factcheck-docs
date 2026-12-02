@@ -145,6 +145,18 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | readability/unlisted-jargon | "We need to double-click on this and align on a north star." | 12 | 12 | 12/12 |  |
 | fact/line-dropped | a prose or bullet line holding a key figure (money, percent or a count of 100+) deleted | 12 | 11 |  | research-reporting |
 
+## By area (caught on the planted line by any check)
+
+| Area | Caught | Cases | Share |
+| --- | --- | --- | --- |
+| Accuracy | 248 | 294 | 84% |
+| Maths | 42 | 43 | 98% |
+| Sources | 228 | 228 | 100% |
+| Dates | 36 | 40 | 90% |
+| Completeness | 95 | 98 | 97% |
+| Clarity | 96 | 96 | 100% |
+| **All** | **745** | **799** | **93%** |
+
 ## Findings on the clean drafts
 
 - hiring-plan-london L15 note `relative-date`: "Last year" has no anchor: the doc never says when it was written. Add a date, or say which year.

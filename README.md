@@ -160,13 +160,13 @@ Three tests, each with its limits. Short version: Manti is strong on sources, pl
 
 | Test | What it measures | Result |
 | --- | --- | --- |
-| Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **594 caught (74%)**, 2 notes on the 12 clean docs, Fix broke nothing |
-| Outside test cases (`bench/external.js`) | 34 docs written by ChatGPT and Gemini, with their own answer keys | **81 of 111 caught (73%)**, 6 false alarms on 10 clean docs (half of them right) |
-| An AI judge (below) | 96 real Claude-written PM docs graded by Sonnet for invented figures | **19 of the 25** the judge failed |
+| Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **745 caught on the right line (93%)**, 707 (88%) by the exact check built for that mistake; 2 notes on the 12 clean docs; Fix broke nothing |
+| Outside test cases (`bench/external.js`) | 34 docs written by ChatGPT and Gemini, with their own answer keys | **85 of 111 caught (77%)**, 6 false alarms on 10 clean docs (half of them right). This is the fairer number: none of these docs were used to write the checks before they were scored. |
+| An AI judge (below) | Real Claude-written PM docs graded by Sonnet for invented figures | **19 of the 25** the judge failed (29 of 36 across all 173 drafts on disk) |
 
 ### Planted errors, per check
 
-`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 594 of 799 planted errors caught by their own check, 2 notes on the 12 clean drafts, and Fix broke nothing. By area: Sources 100%, Completeness 97%, Dates 75%, Clarity 63%, Maths 58%, Accuracy 53%. Per-check results, every miss and the caveats are in [bench/RESULTS.md](bench/RESULTS.md).
+`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 745 of 799 planted errors caught on the planted line (707 by the exact check), 2 notes on the 12 clean drafts, and Fix broke nothing. By area: Sources 100%, Clarity 100%, Maths 98%, Completeness 97%, Dates 90%, Accuracy 84%. Many of these phrasings were added after earlier runs of this same benchmark missed them, so read it as "these phrasings are handled", and use the outside cases for an unbiased rate. Per-check results, every miss and the caveats are in [bench/RESULTS.md](bench/RESULTS.md).
 
 ### Outside test cases
 
@@ -177,7 +177,7 @@ Two rounds, 34 docs, 111 planted mistakes:
 | Round | Caught | False alarms on clean docs |
 | --- | --- | --- |
 | First run of the checks | 54 of 111 (49%) | 15 |
-| After fixing what it found | **81 of 111 (73%)** | 6, and 3 of those were right (the "clean" draft really did invent a date, or add something its notes put out of scope) |
+| After fixing what it found | **85 of 111 (77%)** | 6, and 3 of those were right (the "clean" draft really did invent a date, or add something its notes put out of scope) |
 
 What moved the number: two new checks (`notes-conflict` for status flips, `count-mismatch` for counts that differ, including "five" vs "three"), a check of claimed % changes against the table row they name, "nearly half" style fractions, a quote given to the wrong person, and a dozen smaller fixes. Every fix has a test, and each round was re-run against the planted-error benchmark so nothing that worked before broke.
 

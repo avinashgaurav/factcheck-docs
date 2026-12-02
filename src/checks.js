@@ -3,11 +3,12 @@
 //
 // severity: "error" (very likely wrong), "warning" (check it), "note" (tidy up).
 
-import { findNumbers, isLabelled, isSupported, derivedValues } from "./numbers.js";
+import { findNumbers, isLabelled, isSupported, derivedValues, sourceValues } from "./numbers.js";
 import { findDates, daysInMonth, weekdayOf, dateKey } from "./dates.js";
 import { URL_RE } from "./text.js";
 import { inventedQuotes, periodMismatch, tableTotals, overclaims, missingOwners, missingSections } from "./evalchecks.js";
 import { notesConflict, countMismatch } from "./notecheck.js";
+import { topicWords } from "./morechecks.js";
 import { scaleMismatch, roundingDrift, percentPoints, directionFlip, relativeDates, brokenLinks, roleChanges, readability, missingFacts } from "./morechecks.js";
 
 const f = (check, severity, unit, text, message) => ({ check, severity, line: unit.line, text, message });
@@ -30,7 +31,7 @@ export function unsourcedNumbers(units, ctx) {
       const local = [];
       const labelled = isLabelled(u.text); // "a target of 45% (my assumption)": figures computed from it are fine too
       for (const n of nums) {
-        if (supported.has(n) || labelled || isSupported(n, derived)) {
+        if (supported.has(n) || labelled || (isSupported(n, derived) && (isLiteral(n, ctx) || isSupported(n, topicDerived(u, units, supported, ctx))))) {
           if (!supported.has(n)) { supported.add(n); grew = true; pool.push(n.value); figPool.push(n.value); }
           local.push(n.value);
         }
@@ -50,11 +51,56 @@ export function unsourcedNumbers(units, ctx) {
     if (u.heading) continue;
     for (const n of findNumbers(u.text)) {
       if ([...supported].some((s) => s.raw === n.raw && s.start === n.start && s.value === n.value && units.indexOf(u) >= 0 && isSupported(n, derived))) continue;
-      if (isLabelled(u.text) || isSupported(n, derived)) continue;
+      if (isLabelled(u.text)) continue;
+      if (isSupported(n, derived)) {
+        // a figure that is only "computable" must be computable from notes about the same thing:
+        // two unrelated numbers in the notes can combine to almost anything
+        if (ctx.values.some((v) => Math.abs(v - n.value) <= Math.max(Math.abs(n.value) * 0.005, 0.5 * 10 ** -n.decimals))) continue;
+        if (isSupported(n, topicDerived(u, units, supported, ctx))) continue;
+      }
       const severity = n.kind === "count" || n.kind === "duration" ? "warning" : "error";
       const what = n.kind === "duration" ? "This duration" : n.raw;
       out.push(f("unsourced-number", severity, u, n.raw, n.kind === "duration" ? `${n.raw} (a duration or deadline) is not in your input. If you chose it, say so; if not, confirm it.` : `${what} is not in your input, not computed from it, and not labelled as an assumption or target.`));
     }
+  }
+  return out;
+}
+
+const isLiteral = (n, ctx) => ctx.values.some((v) => Math.abs(v - n.value) <= Math.max(Math.abs(n.value) * 0.005, 0.5 * 10 ** -n.decimals));
+
+// Values a reader could combine for this sentence: figures from note lines that share a topic word with it,
+// plus figures this draft already established in sentences about the same thing.
+function topicDerived(u, units, supported, ctx) {
+  const idx = units.indexOf(u);
+  // the topic is this sentence plus the two before it ("...target (45%)... It's an 11-point gain, or 32% relative")
+  const words = new Set(units.slice(Math.max(0, idx - 2), idx + 1).flatMap((v) => [...topicWords(v.text)]));
+  const vals = [];
+  for (const line of (ctx.source ?? "").split("\n")) {
+    if (!line.trim() || ![...topicWords(line)].some((w) => words.has(w))) continue;
+    vals.push(...sourceValues(line)); // includes small multipliers: "2 roles", "12 months"
+  }
+  // and this sentence's own small numbers ("2 | $185,000 | $370,000")
+  for (const m of u.text.matchAll(/(?<![\w.$€£₹])\d{1,2}(?![\d.,%])/g)) vals.push(+m[0]);
+  const i = units.indexOf(u);
+  const near = new Set(units.slice(Math.max(0, i - 2), i + 1)); // the sentence and the two before it
+  const inTable = (v) => u.table && v.table && Math.abs(v.line - u.line) <= 40 && units.slice(Math.min(units.indexOf(v), i), Math.max(units.indexOf(v), i) + 1).every((x) => x.table);
+  for (const v of units) {
+    if (v.line > u.line || !(near.has(v) || inTable(v) || [...topicWords(v.text)].some((w) => words.has(w)))) continue;
+    for (const n of findNumbers(v.text)) if ([...supported].some((s) => s.value === n.value)) vals.push(n.value);
+  }
+  const uniq = [...new Set(vals)].slice(0, 40);
+  const out = derivedValues(uniq);
+  // a figure from the sentences just before may combine with any figure in the notes (34% today, 45% target -> 32% relative)
+  const nearVals = units.slice(Math.max(0, idx - 2), idx + 1).flatMap((v) => findNumbers(v.text)).filter((n) => [...supported].some((x) => x.value === n.value)).map((n) => n.value);
+  for (const a of nearVals) for (const b of ctx.values) {
+    out.push(a + b, a - b, b - a);
+    if (b) out.push((a / b) * 100, ((a - b) / b) * 100, ((b - a) / b) * 100);
+    if (a) out.push((b / a) * 100, ((b - a) / a) * 100, ((a - b) / a) * 100);
+  }
+  // within one topic, products are fair: 2 roles x $185k, 312 accounts x 11 seats x $10
+  for (let i = 0; i < uniq.length; i++) for (let j = i + 1; j < uniq.length; j++) {
+    out.push(uniq[i] * uniq[j]);
+    for (let k = j + 1; k < uniq.length; k++) out.push(uniq[i] * uniq[j] * uniq[k]);
   }
   return out;
 }

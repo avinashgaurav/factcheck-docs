@@ -18,6 +18,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
   main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
   h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
@@ -39,8 +40,9 @@
   #headline { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
   #kinds { margin: 0 0 10px; padding-left: 20px; }
   #kinds li { margin: 2px 0; }
-  .legend { color: var(--muted); font-size: 13px; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: -4px; }
+  .legend { color: var(--muted); font-size: 13px; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .legend .sw:not(:first-child) { margin-left: 8px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
   .sw.error { background: var(--err); } .sw.warning { background: var(--warn); } .sw.note { background: var(--note); }
   #score { margin-left: auto; }
   .eyebrow { color: var(--muted); font-size: 13px; font-weight: 600; margin: 0 0 4px; letter-spacing: .02em; }
@@ -81,17 +83,17 @@
 
   <div class="grid">
     <div>
-      <label for="draft"><b class="step">1</b> What the AI wrote <span>(the PRD, update, plan or email)</span></label>
+      <label for="draft"><b class="step" aria-hidden="true">1</b> What the AI wrote <span>(the PRD, update, plan or email)</span></label>
       <textarea id="draft" spellcheck="false" placeholder="Paste the PRD, update or plan here"></textarea>
     </div>
     <div>
-      <label for="source"><b class="step">2</b> What you gave the AI <span>(your notes, data or the thread)</span></label>
+      <label for="source"><b class="step" aria-hidden="true">2</b> What you gave the AI <span>(your notes, data or the thread)</span></label>
       <textarea id="source" spellcheck="false" placeholder="Paste your notes here. Without them, only maths, dates, sources and placeholders are checked."></textarea>
     </div>
   </div>
 
   <div class="bar">
-    <button class="primary" id="run"><b class="step inv">3</b> Check it</button>
+    <button class="primary" id="run"><b class="step inv" aria-hidden="true">3</b> Check it</button>
     <button class="ghost" id="clear">Clear and paste my own</button>
     <button class="ghost" id="example">Show the example</button>
   </div>
@@ -99,7 +101,7 @@
   <div id="summary" role="status" aria-live="polite">
     <p id="headline"></p>
     <ul id="kinds"></ul>
-    <p class="legend"><span class="sw error"></span>Very likely wrong <span class="sw warning"></span>Worth a check <span class="sw note"></span>Tidy up <span id="score"></span></p>
+    <p class="legend" id="legend"><span class="sw error"></span>Very likely wrong <span class="sw warning"></span>Worth a check <span class="sw note"></span>Tidy up <span id="score"></span></p>
   </div>
   <div class="bar" id="viewbar" hidden><label class="toggle"><input type="checkbox" id="all" /> Show the whole document, not just the lines with problems</label></div>
   <div id="doc"></div>
@@ -185,12 +187,15 @@ Assumption: 20% of customers will adopt it in month one.`;
     $("summary").style.display = "block";
     $("headline").textContent = n
       ? `Found ${n} thing${n === 1 ? "" : "s"} to check`
-      : "Nothing to flag. Every number, name and date is in your notes.";
+      : r.sourceChecks
+        ? "Nothing to flag. Every number, name and date is in your notes."
+        : "Nothing to flag in the maths, dates and sources. Add your notes in box 2 to check the rest.";
     $("kinds").innerHTML = Object.keys(KIND).filter((k) => byKind[k])
       .map((k) => `<li>${byKind[k]} ${KIND[k][byKind[k] === 1 ? 0 : 1]}</li>`).join("") +
       (r.sourceChecks ? "" : `<li class="hint">Add your notes in box 2 to also check numbers, names and dates against them.</li>`);
     $("score").textContent = `Score ${r.score}/100`;
     $("viewbar").hidden = !n;
+    $("legend").hidden = !n;
     render();
     if (scroll) $("summary").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -209,7 +214,7 @@ Assumption: 20% of customers will adopt it in month one.`;
       if (skipped && out.length) out.push(`<div class="gap">&middot;&middot;&middot;</div>`);
       skipped = false;
       const worst = items.reduce((w, x) => (RANK[x.severity] > RANK[w] ? x.severity : w), "");
-      const why = items.map((x) => `<span class="why ${x.severity}"><b>${KIND[x.check]?.[2] ?? x.check}</b>${esc(plain(x.message))}</span>`).join("");
+      const why = items.map((x) => `<span class="why ${x.severity}"><b>${esc(KIND[x.check]?.[2] ?? x.check)}</b>${esc(plain(x.message))}</span>`).join("");
       out.push(`<div class="row ${worst}"><div class="ln">${i + 1}</div><div class="txt">${highlight(line, items) || "&nbsp;"}${why}</div></div>`);
     });
     $("doc").innerHTML = out.join("");
@@ -217,7 +222,8 @@ Assumption: 20% of customers will adopt it in month one.`;
   }
 
   const loadExample = () => { $("draft").value = EXAMPLE_DRAFT; $("source").value = EXAMPLE_SOURCE; $("exnote").hidden = false; };
-  $("run").addEventListener("click", () => { $("exnote").hidden = $("draft").value === EXAMPLE_DRAFT ? false : true; run(); });
+  const isExample = () => $("draft").value === EXAMPLE_DRAFT && $("source").value === EXAMPLE_SOURCE;
+  $("run").addEventListener("click", () => { $("exnote").hidden = !isExample(); run(); });
   $("example").addEventListener("click", () => { loadExample(); run(); });
   $("clear").addEventListener("click", () => {
     $("draft").value = ""; $("source").value = ""; last = null; $("exnote").hidden = true;

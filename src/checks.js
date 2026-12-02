@@ -190,7 +190,7 @@ export function inventedNames(units, ctx) {
       if (sentenceStart && !m[2]) continue;
       const candidate = sentenceStart ? m[2] : name;
       if (!candidate) continue;
-      if (/^[A-Z0-9]+$/.test(candidate.replace(/\s+/g, ""))) continue; // acronyms: CSAT, API, ARR
+      if (/^[A-Z0-9]+s?$/.test(candidate.replace(/\s+/g, ""))) continue; // acronyms: CSAT, API, ARR, and plurals: CFOs, APIs
       if (candidate.split(/\s+/).every((w) => COMMON.has(w))) continue;
       if (COMMON.has(sentenceStart ? candidate : first) && !m[2]) continue;
       const key = candidate.toLowerCase();

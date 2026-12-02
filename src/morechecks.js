@@ -189,7 +189,7 @@ export function brokenLinks(units) {
 }
 
 /** 21. People whose job title changed between your notes and the draft. */
-const TITLE = "(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|SVP|EVP|VP(?: of [A-Z][a-z]+)?|Head of [A-Z][a-z]+|Director(?: of [A-Z][a-z]+)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher)|Co-?founder|Founder|Intern)";
+const TITLE = "(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|(?:SVP|EVP|VP)(?:,? (?:of )?[A-Z][a-z]+)?|Head of [A-Z][a-z]+|Director(?:,? (?:of )?[A-Z][a-z]+)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher)|Co-?founder|Founder|Intern)";
 const NAME = "([A-Z][a-z]+(?: [A-Z][a-z]+)?)";
 const NOT_NAME = new Set("The Our Their Your Its This That Every Each Any Some New Former Acting Interim And Or With Ask Tell".split(" "));
 const ROLE_RES = [

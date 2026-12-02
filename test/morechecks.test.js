@@ -118,3 +118,15 @@ test("regression: maths never splits a number ('from 20% to 25%' is not 'from 20
   assert.match(text, /from 20% to 25% in the pilot, up 5 points\./);
   assert.equal(factcheck("Users went from 1,200 to 1,500 in May.", { only: ["math-error"] }).findings.length, 0);
 });
+
+test("plural acronyms are not invented names; 'an update'", () => {
+  assert.equal(factcheck("68% of CFOs prefer email. APIs are fine.", { source: "notes", only: ["invented-name"] }).findings.length, 0);
+  const r = factcheck("# Q3 update\nAll good.", { only: ["missing-section"] });
+  assert.match(r.findings[0].message, /looks like an update/);
+});
+
+test("role change replaces the whole title ('VP Product' -> 'PM')", () => {
+  const src = "Priya (PM) owns the launch.";
+  const { text } = fixAll("# Plan\nPriya (VP Product) owns the launch.", (t) => factcheck(t, { source: src }).findings, 3, { source: src });
+  assert.match(text, /Priya \(PM\) owns the launch\./);
+});

@@ -158,7 +158,7 @@ export function missingSections(units) {
   const rest = headings.filter((h) => h !== title).map((h) => h.text).join(" \n ");
   const out = [];
   for (const [label, re] of dt.need) {
-    if (!re.test(rest)) out.push(f("missing-section", "note", title, title.text.replace(/^#+\s*/, ""), `This looks like a ${dt.type} but has no section on ${label}.`));
+    if (!re.test(rest)) out.push(f("missing-section", "note", title, title.text.replace(/^#+\s*/, ""), `This looks like ${/^[aeiou]/i.test(dt.type) ? "an" : "a"} ${dt.type} but has no section on ${label}.`));
   }
   return out;
 }

@@ -76,7 +76,7 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .top nav a { text-decoration: none; } .top nav a:hover { color: var(--ink); }
 
 /* hero */
-.hero { padding-block: var(--s6) var(--s5); overflow-x: clip; }
+.hero { padding-block: var(--s5) var(--s5); overflow-x: clip; }
 .hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); align-items: center; gap: var(--s6); }
 .hero h1 { font-size: clamp(38px, 5.6vw, 68px); line-height: 1.02; font-weight: 800; margin-top: var(--s3); }
 .squiggle { position: relative; display: inline-block; }
@@ -89,35 +89,44 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .chips li { font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--glass-hi); border: 1px solid var(--glass-bd); }
 .chips li b { color: var(--leaf); }
 
-/* hero demo: CSS 3D */
-.demo { position: relative; height: 430px; perspective: 1100px; --rx: 8deg; --ry: -18deg; }
-.scene { position: absolute; inset: 20px 10px 30px 40px; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .4s ease-out; }
-.sheet { position: absolute; inset: 0 40px 0 0; border-radius: 18px; padding: 22px 22px 18px; overflow: hidden; }
-.sheet.back { transform: translateZ(-60px) translate(30px, -18px) rotate(3deg); opacity: .65; }
-.sheet.back2 { transform: translateZ(-120px) translate(44px, -30px) rotate(5deg); opacity: .4; }
-.sheet .ttl { font: 800 17px var(--f-display); margin-bottom: 10px; }
-.sheet .ln { font: 12.5px/1.65 var(--f-mono); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 6px; border-radius: 6px; }
-.sheet .ln b { font-weight: 600; color: var(--ink); border-radius: 4px; padding: 0 2px; }
-.scan { position: absolute; left: 0; right: 0; top: 0; height: 56px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--teal) 22%, transparent) 60%, color-mix(in srgb, var(--teal) 55%, transparent) 61%, transparent 64%); animation: scan 7s linear infinite; pointer-events: none; }
-@keyframes scan { 0% { transform: translateY(20px); opacity: 1; } 55% { transform: translateY(300px); opacity: 1; } 56%, 100% { transform: translateY(300px); opacity: 0; } }
-.ln.f b { animation: hit 7s linear infinite; animation-delay: var(--d); }
-@keyframes hit { 0%, 2% { background: transparent; color: var(--ink); } 4%, 70% { background: var(--err-bg); color: var(--err); } 90%, 100% { background: var(--ok-bg); color: var(--ok); } }
-.pop { position: absolute; right: -6px; transform: translateZ(70px); font: 700 12px var(--f-body); padding: 7px 11px; border-radius: 12px; background: var(--glass-hi); border: 1px solid var(--glass-bd); box-shadow: var(--shadow); white-space: nowrap; display: flex; gap: 6px; align-items: center; opacity: 0; animation: popin 7s ease infinite; animation-delay: var(--d); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-.pop i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--err)); }
-@keyframes popin { 0%, 3% { opacity: 0; transform: translateZ(70px) translateX(20px) scale(.9); } 6%, 72% { opacity: 1; transform: translateZ(70px) translateX(0) scale(1); } 78%, 100% { opacity: 0; transform: translateZ(70px) translateX(10px) scale(.95); } }
-.scorecard { position: absolute; right: -10px; bottom: -14px; width: 172px; padding: 14px; transform: translateZ(110px); border-radius: 16px; }
-.scorecard .lbl { font: 700 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
-.scorecard .row2 { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
-.scorecard .n { font: 800 38px/1 var(--f-display); font-variant-numeric: tabular-nums; }
-.scorecard .before { color: var(--err); animation: showA 7s steps(1) infinite; }
-.scorecard .after { color: var(--ok); animation: showB 7s steps(1) infinite; }
-.scorecard .cap { font-size: 12px; color: var(--soft); }
-@keyframes showA { 0% { opacity: 1; } 80% { opacity: 0; } }
-@keyframes showB { 0% { opacity: 0; } 80% { opacity: 1; } }
-.scorecard .swap { position: relative; display: inline-grid; } .scorecard .swap > * { grid-area: 1 / 1; }
-.demo .manti { position: absolute; left: -16px; bottom: -4px; width: 130px; height: 108px; transform: translateZ(140px); filter: drop-shadow(0 14px 18px rgba(244,63,94,.28)); }
-.bubble { position: absolute; left: 0; top: -6px; transform: translateZ(140px); background: var(--glass-hi); border: 1px solid var(--glass-bd); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 8px 12px; border-radius: 14px 14px 14px 4px; font: 700 13px var(--f-display); box-shadow: var(--shadow); white-space: nowrap; }
-.sticker { position: absolute; right: 30px; top: -18px; transform: translateZ(90px) rotate(-8deg); font: 800 13px/1.15 var(--f-display); text-align: center; padding: 10px 14px; border-radius: 14px; background: var(--sun); color: #1b2333; box-shadow: 0 10px 22px -8px rgba(0,0,0,.35); border: 2px dashed rgba(27,35,51,.35); }
+/* hero demo: one floating glass page, scanned, flagged, then fixed (8s loop) */
+.demo { position: relative; height: 420px; perspective: 1200px; --rx: 6deg; --ry: -14deg; }
+.scene { position: absolute; inset: 36px 24px 24px 24px; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s ease-out; }
+.float { position: absolute; inset: 0; transform-style: preserve-3d; animation: float 6s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.sheet { position: absolute; inset: 0 70px 40px 0; border-radius: 20px; padding: 26px 26px 20px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+.sheet.back { transform: translateZ(-50px) translate(22px, -16px); opacity: .5; }
+.sheet .ttl { font: 800 18px var(--f-display); margin-bottom: 8px; letter-spacing: -.02em; }
+.sheet .ln { font: 13px/1.6 var(--f-mono); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet .ln b { font-weight: 600; color: var(--ink); border-radius: 5px; padding: 1px 4px; margin: 0 -4px; }
+.sheet .bar { height: 8px; border-radius: 99px; background: var(--line); margin-top: 6px; }
+.scan { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--teal), transparent); box-shadow: 0 0 24px 6px color-mix(in srgb, var(--teal) 35%, transparent); animation: scan 8s ease-in-out infinite; }
+@keyframes scan { 0% { transform: translateY(40px); opacity: 0; } 5% { opacity: 1; } 62% { transform: translateY(250px); opacity: 1; } 66%, 100% { transform: translateY(250px); opacity: 0; } }
+.hl1 { animation: hit1 8s linear infinite; } .hl2 { animation: hit2 8s linear infinite; } .hl3 { animation: hit3 8s linear infinite; }
+@keyframes hit1 { 0%, 16% { background: transparent; } 17%, 71% { background: var(--err-bg); color: var(--err); } 74%, 95% { background: var(--ok-bg); color: var(--ok); } 97%, 100% { background: transparent; } }
+@keyframes hit2 { 0%, 33% { background: transparent; } 34%, 71% { background: var(--err-bg); color: var(--err); } 74%, 95% { background: var(--ok-bg); color: var(--ok); } 97%, 100% { background: transparent; } }
+@keyframes hit3 { 0%, 50% { background: transparent; } 51%, 71% { background: var(--err-bg); color: var(--err); } 74%, 95% { background: var(--ok-bg); color: var(--ok); } 97%, 100% { background: transparent; } }
+.hnote { position: absolute; right: -34px; transform: translateZ(60px); font: 600 12.5px var(--f-body); padding: 8px 12px; border-radius: 12px; background: var(--glass-hi); border: 1px solid var(--glass-bd); box-shadow: var(--shadow); white-space: nowrap; display: flex; gap: 8px; align-items: center; opacity: 0; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.hnote i { width: 8px; height: 8px; border-radius: 50%; background: var(--err); flex: none; }
+.n1 { top: 74px; animation: n1 8s ease infinite; } .n2 { top: 128px; animation: n2 8s ease infinite; } .n3 { top: 182px; animation: n3 8s ease infinite; }
+@keyframes n1 { 0%, 16% { opacity: 0; transform: translateZ(60px) translateX(14px); } 18%, 31% { opacity: 1; transform: translateZ(60px) translateX(0); } 33%, 100% { opacity: 0; transform: translateZ(60px) translateX(0); } }
+@keyframes n2 { 0%, 33% { opacity: 0; transform: translateZ(60px) translateX(14px); } 35%, 48% { opacity: 1; transform: translateZ(60px) translateX(0); } 50%, 100% { opacity: 0; transform: translateZ(60px) translateX(0); } }
+@keyframes n3 { 0%, 50% { opacity: 0; transform: translateZ(60px) translateX(14px); } 52%, 66% { opacity: 1; transform: translateZ(60px) translateX(0); } 68%, 100% { opacity: 0; transform: translateZ(60px) translateX(0); } }
+.result { position: absolute; right: 0; bottom: 0; width: 200px; padding: 14px 16px; transform: translateZ(90px); border-radius: 16px; display: flex; flex-direction: column; gap: 8px; }
+.result .top { display: flex; align-items: baseline; justify-content: space-between; }
+.result .lbl { font: 700 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.result .swap { display: inline-grid; } .result .swap > * { grid-area: 1 / 1; }
+.result .n { font: 800 34px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.result .bef { color: var(--err); animation: bef 8s steps(1) infinite; } .result .aft { color: var(--ok); animation: aft 8s steps(1) infinite; }
+@keyframes bef { 0% { opacity: 1; } 73% { opacity: 0; } 96% { opacity: 1; } }
+@keyframes aft { 0% { opacity: 0; } 73% { opacity: 1; } 96% { opacity: 0; } }
+.result .fixbtn { font: 700 12px var(--f-body); text-align: center; padding: 6px; border-radius: 999px; background: var(--accent); color: #fff; animation: press 8s ease infinite; }
+@keyframes press { 0%, 69% { transform: scale(1); } 71% { transform: scale(.94); } 73%, 100% { transform: scale(1); } }
+.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mini i { height: 5px; border-radius: 99px; background: var(--line); position: relative; overflow: hidden; }
+.mini i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: fill 8s ease infinite; }
+@keyframes fill { 0% { transform: scaleX(.35); } 70% { transform: scaleX(.45); } 76%, 95% { transform: scaleX(.95); } 100% { transform: scaleX(.35); } }
+.demo .manti { position: absolute; left: 16px; top: -62px; width: 96px; height: 80px; transform: translateZ(30px); filter: drop-shadow(0 10px 14px rgba(244,63,94,.25)); }
 .mark .eyes, .manti .eyes { transform-origin: 85px 22px; animation: look 6s ease-in-out infinite; }
 @keyframes look { 0%,40%,100% { transform: translateX(0); } 45%,60% { transform: translateX(-3px); } 65%,85% { transform: translateX(3px); } }
 
@@ -129,8 +138,10 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .seg button[aria-pressed="true"] { background: var(--glass-hi); color: var(--ink); box-shadow: 0 2px 8px -2px rgba(0,0,0,.15); }
 .seg button:disabled { opacity: .4; cursor: default; }
 .bar-r { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
-.app-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s3); align-items: start; }
-.pane { background: var(--glass-hi); border: 1px solid var(--glass-bd); border-radius: var(--r-md); min-width: 0; display: flex; flex-direction: column; }
+.app-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s3); height: 660px; }
+.pane { background: var(--glass-hi); border: 1px solid var(--glass-bd); border-radius: var(--r-md); min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+#paste, #reportView, #diffView { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#paste { overflow: auto; }
 .pane-h { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; }
 .pane-h .step { display: inline-flex; align-items: center; gap: var(--s2); }
 .pane-h .step b { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; }
@@ -138,11 +149,11 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .edwrap { margin: var(--s2); border-radius: var(--r-sm); transition: box-shadow .15s; }
 .edwrap:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--teal) 55%, transparent); }
 textarea { width: 100%; border: 0; resize: vertical; background: transparent; color: var(--ink); font: 13.5px/1.65 var(--f-mono); padding: var(--s3); outline: none; display: block; }
-#draft { min-height: 250px; } #source { min-height: 130px; }
+#draft { min-height: 200px; } #source { min-height: 110px; }
 .drop { margin: 0 var(--s4) var(--s3); padding: var(--s2); border: 1.5px dashed var(--line); border-radius: var(--r-sm); text-align: center; font-size: 12.5px; color: var(--faint); transition: border-color .15s, background .15s; }
 .drop.over { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 8%, transparent); color: var(--ink); }
 .drop label { color: var(--leaf); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.review { padding: var(--s3) 0; max-height: 620px; overflow: auto; }
+.review { padding: var(--s3) 0; flex: 1; min-height: 0; overflow: auto; }
 .row { display: grid; grid-template-columns: 40px minmax(0,1fr); font: 13.5px/1.7 var(--f-mono); scroll-margin: 90px; }
 .row .ln { color: var(--faint); text-align: right; padding-right: 12px; user-select: none; }
 .row .tx { padding-right: var(--s4); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -159,9 +170,10 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .diff-bar .sp { flex: 1; }
 
 /* report */
-.report { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s4); }
+.report { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+.report .actions { margin-top: auto; flex: none; } .report .score, .report .dims, .report .buddy { flex: none; }
 .score { display: flex; align-items: center; gap: var(--s4); }
-.dial { width: 100px; height: 100px; flex: none; position: relative; transform: perspective(500px) rotateX(14deg); filter: drop-shadow(0 12px 16px rgba(244,63,94,.25)); }
+.dial { width: 88px; height: 88px; flex: none; position: relative; transform: perspective(500px) rotateX(14deg); filter: drop-shadow(0 12px 16px rgba(244,63,94,.25)); }
 .dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .dial .track { stroke: var(--line); }
 .dial .val { stroke: url(#dg); stroke-linecap: round; transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1); }
@@ -169,7 +181,7 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .dial .num small { display: block; font: 600 11px var(--f-body); color: var(--faint); margin-top: 2px; }
 .verdict h3 { font-size: 20px; line-height: 1.2; }
 .verdict p { font-size: 14px; color: var(--soft); margin-top: 4px; }
-.dims { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
 .dim { font-size: 12.5px; }
 .dim .t { display: flex; justify-content: space-between; font-weight: 600; } .dim .t span:last-child { font-variant-numeric: tabular-nums; color: var(--soft); }
 .dim .b { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 4px; }
@@ -177,12 +189,13 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .dim.off { opacity: .45; }
 .buddy { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soft); }
 .buddy svg { width: 46px; height: 38px; flex: none; }
-.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; flex: none; }
+.filters button { flex: none; }
 .filters button { border: 1px solid var(--line); background: var(--glass); padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 .filters button b { font-variant-numeric: tabular-nums; }
 .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; } .dot.error { --c: var(--err); } .dot.warning { --c: var(--warn); } .dot.note { --c: var(--note); }
-.list { display: flex; flex-direction: column; gap: var(--s2); max-height: 320px; overflow: auto; padding-right: 2px; }
+.list { display: flex; flex-direction: column; gap: var(--s2); flex: 1 1 0; min-height: 0; overflow: auto; padding-right: 2px; }
 .item { text-align: left; border: 1px solid var(--line); background: var(--glass); border-radius: var(--r-sm); padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 10px; transition: transform .15s, background .15s; }
 .item:hover { transform: translateX(2px); background: var(--glass-hi); }
 .item .dot { margin-top: 7px; }
@@ -199,8 +212,8 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* sections */
-section.more { padding-block: var(--s8) 0; scroll-margin-top: 70px; }
-.sec-h { display: flex; flex-direction: column; gap: var(--s3); max-width: 760px; margin-bottom: var(--s6); }
+section.more { padding-block: var(--s7) 0; scroll-margin-top: 70px; }
+.sec-h { display: flex; flex-direction: column; gap: var(--s3); max-width: 760px; margin-bottom: var(--s5); }
 .sec-h h2 { font-size: clamp(28px, 3.8vw, 44px); line-height: 1.08; font-weight: 800; }
 .sec-h p { color: var(--soft); font-size: 17px; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); counter-reset: s; }
@@ -222,11 +235,77 @@ section.more { padding-block: var(--s8) 0; scroll-margin-top: 70px; }
 .proof { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--s6); padding: var(--s7) var(--s6); align-items: center; border-radius: var(--r-lg); }
 .big { font: 800 clamp(64px, 10vw, 120px)/.95 var(--f-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .proof ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--s3); color: var(--soft); }
+.areas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: var(--r-lg); overflow: hidden; }
+.area { padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2); min-width: 0; border-left: 1px solid var(--line); }
+.area:first-child { border-left: 0; }
+.area-h { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
+.area-h h3 { font-size: 18px; }
+.area-h small { font: 500 13px var(--f-body); color: var(--soft); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s1); }
+.pills span { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--glass-hi); border: 1px solid var(--line); }
+.area .cube { width: 34px; height: 34px; }
+.area ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.area li { display: flex; flex-direction: column; gap: 2px; padding-top: var(--s3); border-top: 1px dashed var(--line); }
+.area li:first-child { border-top: 0; padding-top: 0; }
+.area li b { font-size: 15px; }
+.area li span { font-size: 13.5px; color: var(--soft); }
+.area li code { font: 12px var(--f-mono); color: var(--soft); }
+.area li code s { color: var(--err); text-decoration-thickness: 2px; } .area li code em { font-style: normal; color: var(--ok); font-weight: 700; }
+.duo { display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--s4); align-items: stretch; }
+.card-pad { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; border-radius: var(--r-lg); }
+.h3 { font: 700 22px/1.2 var(--f-display); letter-spacing: -.02em; margin: 0; }
+.uses { list-style: none; margin: var(--s2) 0 0; padding: 0; display: flex; flex-direction: column; }
+.uses li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--s3); align-items: baseline; padding-block: var(--s3); border-top: 1px solid var(--line); }
+.uses li:first-child { border-top: 0; }
+.uses li span { color: var(--soft); font-size: 14.5px; }
+.uses code { font: 13px var(--f-mono); color: var(--leaf); overflow-wrap: anywhere; }
+.soon-line { margin-top: auto; font-size: 14px; color: var(--soft); display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+.fine { color: var(--soft); font-size: 14.5px; margin-top: auto; }
+.duo .big { font-size: clamp(56px, 7vw, 88px); margin-top: var(--s2); }
 footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display: flex; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
 
-@media (max-width: 1040px) { .hero-in { grid-template-columns: 1fr; } .demo { height: 380px; max-width: 520px; } .app-body { grid-template-columns: 1fr; } .proof, .steps { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .top nav, .wide { display: none; } .logo { font-size: 18px; } .logo small { display: none; } .actions { grid-template-columns: 1fr; } .proof { padding: var(--s5); } .hero { padding-top: var(--s4); } .demo { height: 340px; --ry: -10deg; } .scene { inset: 26px 0 30px 6px; } .sheet { inset: 0 16px 0 0; } .scorecard { width: 140px; } .scorecard .n { font-size: 30px; } .sticker { right: 0; } .pop { right: -2px; } .bubble { display: none; } .demo .manti { width: 84px; height: 70px; left: -10px; bottom: -40px; } .demo { margin-bottom: 24px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .pop { opacity: 1; } .scan { display: none; } .squiggle path { stroke-dashoffset: 0; } .scorecard .after { opacity: 0; } }
+@media (max-width: 1100px) {
+  .areas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .area:nth-child(4) { border-left: 0; }
+  .area:nth-child(n+4) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 1040px) {
+  .hero-in { grid-template-columns: 1fr; }
+  .demo { height: 380px; max-width: 560px; width: 100%; margin-inline: auto; }
+  .app-body { grid-template-columns: 1fr; height: auto; }
+  .app-body .pane:first-child { height: 520px; }
+  .report .list { flex: none; max-height: 380px; }
+  .duo { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .top nav, .wide { display: none; } .logo { font-size: 18px; } .logo small { display: none; }
+  .hero { padding-top: var(--s4); }
+  .demo { height: 330px; --ry: -8deg; --rx: 4deg; }
+  .scene { inset: 40px 4px 10px 4px; }
+  .sheet { inset: 0 24px 56px 0; padding: 20px 18px 16px; }
+  .sheet .ln { font-size: 11.5px; }
+  .hnote { right: -2px; font-size: 11.5px; padding: 6px 10px; }
+  .n1 { top: 62px; } .n2 { top: 106px; } .n3 { top: 150px; }
+  .result { width: 160px; padding: 10px 12px; } .result .n { font-size: 28px; }
+  .demo .manti { width: 76px; height: 64px; top: -50px; }
+  .app-bar { gap: var(--s2); }
+  .seg { width: 100%; justify-content: space-between; } .seg button { flex: 1; padding: 7px 8px; }
+  .bar-r { width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .bar-r .btn { padding: 10px 8px; font-size: 13.5px; } .bar-r kbd { display: none; }
+  .dims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions { grid-template-columns: 1fr; }
+  .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .area:nth-child(odd) { border-left: 0; } .area:nth-child(4) { border-left: 1px solid var(--line); }
+  .area:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .uses li { grid-template-columns: 1fr; gap: 2px; }
+  .card-pad { padding: var(--s5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .scan { display: none; } .squiggle path { stroke-dashoffset: 0; }
+  .n2 { opacity: 1; } .hl2 { background: var(--err-bg); color: var(--err); }
+  .result .aft { opacity: 0; }
+}
 </style>
 </head>
 <body>
@@ -252,7 +331,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 <div class="page">
 <header class="top band"><div class="wrap"><div class="top-in glass">
   <a class="logo" href="#top"><svg class="mark" aria-hidden="true"><use href="#manti"/></svg><span>manti <small>fact-checker for AI docs</small></span></a>
-  <nav aria-label="Main"><a href="#try">Try it</a><a href="#checks">14 checks</a><a href="#anywhere">Use it anywhere</a><a href="#proof">How it was tested</a></nav>
+  <nav aria-label="Main"><a href="#try">Try it</a><a href="#checks">14 checks</a><a href="#anywhere">Use it anywhere</a><a href="#anywhere">How it was tested</a></nav>
   <a class="btn btn-ghost" href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener"><span>★ Star<span class="wide"> on GitHub</span></span></a>
 </div></div></header>
 
@@ -262,35 +341,34 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <h1>Catch what the AI <span class="squiggle">made up,<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 30 2, 50 20, 80 10 S 130 2, 160 12 S 190 16, 198 8"/></svg></span> before your boss does.</h1>
     <p class="lede">Paste the AI's draft and the notes you gave it. Manti runs 14 checks, scores the doc on six things a reviewer cares about, and fixes what it can in one click: wrong maths, wrong weekdays, fake sources, invented quotes.</p>
     <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><a class="btn btn-ghost" href="#anywhere"><code style="font:600 14px var(--f-mono)">npx manti</code></a></div>
-    <ul class="chips"><li><b>14</b> checks</li><li>Free and open source</li><li>Reads Word and PDF</li><li>Private: nothing leaves your browser</li><li>Same answer every time</li></ul>
+    <ul class="chips"><li><b>14</b> checks</li><li>Word, PDF or text</li><li>Private, runs in your browser</li><li>No AI inside</li></ul>
   </div>
 
   <div class="demo" id="demo" aria-hidden="true">
-    <div class="scene">
-      <div class="sheet glass back2"></div>
+    <div class="scene"><div class="float">
       <div class="sheet glass back"></div>
       <div class="sheet glass">
         <p class="ttl">PRD: Scheduled CFO report</p>
         <p class="ln">4 customers asked for Excel export.</p>
-        <p class="ln f" style="--d:.55s"><b>Studies show</b> 68% of finance teams…</p>
+        <p class="ln"><b class="hl1">Studies show</b> 68% of finance teams agree.</p>
         <p class="ln">Acme pastes it into a CFO email.</p>
-        <p class="ln f" style="--d:1.45s">Bill: 42k → 51k, a <b>30%</b> rise.</p>
+        <p class="ln">Bill: 42k → 51k, a <b class="hl2">30% rise</b>.</p>
         <p class="ln">The report takes about 8 days.</p>
-        <p class="ln f" style="--d:2.3s">Sana said <b>"the CFO hates it"</b>.</p>
-        <p class="ln">Infra is 1,500 USD per month.</p>
-        <p class="ln f" style="--d:3.15s">Launch <b>Friday</b>, 15 May 2027.</p>
+        <p class="ln">Launch <b class="hl3">Friday, 15 May 2027</b>.</p>
         <p class="ln">Owner: Raj, by Thursday.</p>
+        <div class="bar" style="width:70%"></div><div class="bar" style="width:52%"></div>
         <div class="scan"></div>
       </div>
-      <span class="pop" style="top:88px;--d:.55s"><i></i>No study in your notes</span>
-      <span class="pop" style="top:140px;--d:1.45s"><i></i>That's 21.4%, not 30%</span>
-      <span class="pop" style="top:192px;--d:2.3s;--c:var(--warn)"><i></i>Nobody said that</span>
-      <span class="pop" style="top:244px;--d:3.15s"><i></i>15 May 2027 is a Saturday</span>
-      <div class="scorecard glass"><p class="lbl">Score</p><div class="row2"><span class="swap"><span class="n before">0</span><span class="n after">91</span></span><span class="swap"><span class="cap before">before</span><span class="cap after">after Fix</span></span></div></div>
+      <span class="hnote n1"><i></i>No study in your notes</span>
+      <span class="hnote n2"><i></i>That's 21.4%, not 30%</span>
+      <span class="hnote n3"><i></i>15 May 2027 is a Saturday</span>
+      <div class="result glass">
+        <div class="top"><span class="lbl">Score</span><span class="swap"><span class="n bef">0</span><span class="n aft">91</span></span></div>
+        <div class="mini"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="fixbtn">Fix my draft</span>
+      </div>
       <svg class="manti"><use href="#manti"/></svg>
-      <span class="bubble">Your 68% has no source. I checked.</span>
-      <span class="sticker">No AI inside.<br>Just maths.</span>
-    </div>
+    </div></div>
   </div>
 </div></div>
 
@@ -341,39 +419,29 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     </div>
   </div>
 
-  <section class="more" id="how" aria-labelledby="how-h">
-    <div class="sec-h"><p class="eyebrow">How it works</p><h2 id="how-h">Three steps, about ten seconds</h2></div>
-    <div class="steps">
-      <div class="stepc glass"><h3>Paste or drop the draft and your notes</h3><p>The doc the AI wrote, and what you gave it: notes, data, the thread. Word, PDF, Markdown or plain text.</p></div>
-      <div class="stepc glass"><h3>Get a scored report</h3><p>Every problem marked on its line, sorted by how likely it is wrong, with a score for accuracy, maths, sources, dates, completeness and clarity.</p></div>
-      <div class="stepc glass"><h3>Fix it in one click</h3><p>Manti corrects what it can prove, labels what it can't, and shows you every change before you copy the clean draft.</p></div>
-    </div>
-  </section>
 
   <section class="more" id="checks" aria-labelledby="checks-h">
-    <div class="sec-h"><p class="eyebrow">14 checks</p><h2 id="checks-h">A grammar tool reads your sentences. Manti checks your facts.</h2><p>Grouped the way the scorecard is, so you can see where a draft is weak.</p></div>
-    <div id="groups"></div>
+    <div class="sec-h"><p class="eyebrow">14 checks, 6 scores</p><h2 id="checks-h">A grammar tool reads your sentences. Manti checks your facts.</h2><p>Each check rolls up into one of six scores, so you see at a glance where a draft is weak.</p></div>
+    <div class="areas glass" id="areas"></div>
   </section>
 
-  <section class="more" id="anywhere" aria-labelledby="any-h">
-    <div class="sec-h"><p class="eyebrow">Use it anywhere</p><h2 id="any-h">Here, in your terminal, or inside Claude</h2></div>
-    <div class="grid">
-      <div class="tile glass"><span class="tag live">Live</span><h4>This page</h4><p>Paste text or drop a Word, PDF or Markdown file. Nothing leaves your browser.</p><code>avinashgaurav.github.io/manti</code></div>
-      <div class="tile glass"><span class="tag live">Live</span><h4>Terminal and CI</h4><p>A report, a scorecard, or a fixed copy with --fix. Fail a build below a score.</p><code>npx manti draft.md -s notes.md</code></div>
-      <div class="tile glass"><span class="tag live">Live</span><h4>Claude Code</h4><p>Claude checks its own drafts with Manti and fixes every error before you see them.</p><code>/plugin install manti@manti</code></div>
-      <div class="tile glass"><span class="tag">Coming soon</span><h4>Pull requests</h4><p>A GitHub Action that comments on docs with made-up numbers.</p><code>GitHub Action</code></div>
-      <div class="tile glass"><span class="tag">Coming soon</span><h4>Chrome</h4><p>Check the ChatGPT, Claude or Google Docs page you're on.</p><code>Chrome extension</code></div>
-    </div>
-  </section>
 
-  <section class="more" id="proof" aria-labelledby="proof-h">
-    <div class="proof glass">
-      <div><p class="eyebrow">How it was tested</p><p class="big grad-text" style="margin-top:var(--s3)">19 of 25</p><h2 id="proof-h" style="font-size:24px;margin-top:var(--s3)">AI drafts that an AI judge failed, flagged by a plain script</h2></div>
-      <ul>
-        <li>96 real drafts across 8 kinds of PM document, each graded by a Claude Sonnet judge on one rule: every figure comes from the notes or is labelled.</li>
-        <li>It also flags 32 of the 71 drafts the judge passed, mostly durations and counts worth a second look.</li>
-        <li>It tells you where to look. You decide what's wrong. The method and data are in the repo.</li>
+  <section class="more duo" id="anywhere" aria-labelledby="any-h">
+    <div class="glass card-pad">
+      <p class="eyebrow">Use it anywhere</p>
+      <h2 id="any-h" class="h3">Here, in your terminal, or inside Claude</h2>
+      <ul class="uses">
+        <li><b>This page</b><span>Paste text or drop a Word, PDF or markdown file.</span></li>
+        <li><b>Terminal and CI</b><code>npx manti draft.md -s notes.md --fix</code></li>
+        <li><b>Claude Code</b><code>/plugin install manti@manti</code></li>
       </ul>
+      <p class="soon-line"><span class="tag">Coming soon</span> GitHub Action for pull requests, and a Chrome extension.</p>
+    </div>
+    <div class="glass card-pad" id="proof">
+      <p class="eyebrow">How it was tested</p>
+      <p class="big grad-text">19 of 25</p>
+      <p class="h3" style="margin-top:var(--s2)">AI drafts an AI judge failed, flagged by a plain script</p>
+      <p class="fine">96 real drafts, 8 kinds of PM document, each graded by a Claude Sonnet judge. It also flags 32 of the 71 the judge passed, mostly durations and counts worth a second look. Method and data are in the repo.</p>
     </div>
   </section>
 
@@ -600,39 +668,40 @@ $("clear").addEventListener("click", () => {
 });
 document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); } });
 
-// the 14 checks, grouped like the scorecard
-const TILES = {
-  "unsourced-number": ["Made-up numbers", "Figures not in your notes that can't be worked out from them.", "<s>68% of teams</s> → not in your notes"],
-  "invented-name": ["Invented names", "Customers, people or competitors your notes never mention.", "<s>Globex</s> → who?"],
-  "invented-quote": ["Invented quotes", "Words in quote marks that nobody in your notes said.", "<s>\"CFO hates it\"</s> → nobody said that"],
-  "period-mismatch": ["Monthly vs yearly", "A per-month figure in your notes written as per year, or the other way round.", "<s>1,500 per year</s> → <em>per month</em>"],
-  "contradiction": ["Contradictions", "The same metric with two values in one doc.", "CSAT <s>82%</s> … CSAT <s>85%</s>"],
-  "math-error": ["Wrong maths", "Percent changes, \"X of Y\" and sums that don't add up.", "<s>42k → 51k = 30%</s> → <em>21.4%</em>"],
-  "table-total": ["Table totals", "A Total row that doesn't match the rows above it.", "<s>Total 8,000</s> → <em>7,500</em>"],
-  "fake-source": ["Fake sources", "\"Studies show\", \"according to Gartner\", links you never gave it.", "<s>Studies show</s> → which study?"],
-  "overclaim": ["Stated as certain", "\"Guaranteed\", \"risk-free\", \"definitely\": forecasts written as facts.", "<s>guaranteed</s> → <em>expected</em>"],
-  "date-error": ["Broken dates", "Days that don't exist, wrong weekdays, plans dated in the past.", "<s>Friday, 15 May 2027</s> → <em>Saturday</em>"],
-  "missing-section": ["Missing sections", "A PRD with no risks, a launch plan with no owner, an update with no ask.", "PRD → no <em>Risks</em> section"],
-  "missing-owner": ["No owner or date", "Next steps that nobody owns and nobody dated.", "<s>Write the template</s> → who, by when?"],
-  "leftover": ["Leftovers", "[TBD], [link], \"insert here\" and template text still in.", "<s>Docs: [link]</s> → still to fill"],
-  "vague-claim": ["Vague claims", "\"Significantly\", \"best-in-class\", hype with no number behind it.", "<s>significantly</s> → by how much?"],
+// the 14 checks, one card per scorecard area
+const CHECK_INFO = {
+  "unsourced-number": ["Made-up numbers", "<s>68% of teams</s> → not in your notes"],
+  "invented-name": ["Invented names", "<s>Globex</s> → who?"],
+  "invented-quote": ["Invented quotes", "<s>\"CFO hates it\"</s> → nobody said that"],
+  "period-mismatch": ["Monthly vs yearly", "<s>1,500 per year</s> → <em>per month</em>"],
+  "contradiction": ["Contradictions", "CSAT <s>82%</s> … CSAT <s>85%</s>"],
+  "math-error": ["Wrong maths", "<s>42k → 51k = 30%</s> → <em>21.4%</em>"],
+  "table-total": ["Table totals", "<s>Total 8,000</s> → <em>7,500</em>"],
+  "fake-source": ["Fake sources", "<s>Studies show</s> → which study?"],
+  "overclaim": ["Stated as certain", "<s>guaranteed</s> → <em>expected</em>"],
+  "date-error": ["Broken dates", "<s>Friday, 15 May 2027</s> → <em>Saturday</em>"],
+  "missing-section": ["Missing sections", "PRD with no <em>Risks</em> section"],
+  "missing-owner": ["No owner or date", "<s>Write the template</s> → who, by when?"],
+  "leftover": ["Leftovers", "<s>Docs: [link]</s> → still to fill"],
+  "vague-claim": ["Vague claims", "<s>significantly</s> → by how much?"],
 };
-const HUES = [["#f43f5e", "#fb7185"], ["#14b8a6", "#5eead4"], ["#fb7185", "#14b8a6"], ["#0ea5a4", "#f43f5e"]];
-let ci = 0;
-$("groups").innerHTML = DIMENSIONS.map((d) => `<div class="group"><h3>${esc(d.label)}</h3><div class="grid">${d.checks.map((k) => {
-  const [h, p, ex] = TILES[k]; const [a, b] = HUES[ci++ % 4];
-  return `<div class="tile glass"><svg class="cube" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 3 41 13 23 23 5 13Z" fill="${a}"/><path d="M5 13 23 23 23 43 5 33Z" fill="${a}" opacity=".7"/><path d="M41 13 23 23 23 43 41 33Z" fill="${b}" opacity=".85"/><path d="M23 3 41 13 23 23 5 13Z" fill="#fff" opacity=".25"/></svg><h4>${h}</h4><p>${p}</p><div class="ex">${ex}</div></div>`;
-}).join("")}</div></div>`).join("");
+const AREA_NOTE = { accuracy: "Is it in your notes?", maths: "Does it add up?", sources: "Can you back it?", dates: "Is the date real?", completeness: "Is anything missing?", clarity: "Is it specific?" };
+const HUES = [["#f43f5e", "#fb7185"], ["#14b8a6", "#5eead4"], ["#fb7185", "#14b8a6"], ["#0ea5a4", "#f43f5e"], ["#f43f5e", "#14b8a6"], ["#14b8a6", "#fb7185"]];
+$("areas").innerHTML = DIMENSIONS.map((d, i) => {
+  const [a, b] = HUES[i];
+  const cube = `<svg class="cube" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 3 41 13 23 23 5 13Z" fill="${a}"/><path d="M5 13 23 23 23 43 5 33Z" fill="${a}" opacity=".7"/><path d="M41 13 23 23 23 43 41 33Z" fill="${b}" opacity=".85"/><path d="M23 3 41 13 23 23 5 13Z" fill="#fff" opacity=".25"/></svg>`;
+  return `<div class="area"><div class="area-h">${cube}<h3>${esc(d.label)}</h3><small>${esc(AREA_NOTE[d.key] ?? "")}</small></div><div class="pills">${d.checks.map((k) => `<span title="e.g. ${esc(CHECK_INFO[k][1].replace(/<[^>]+>/g, ""))}">${CHECK_INFO[k][0]}</span>`).join("")}</div></div>`;
+}).join("");
 
 // 3D tilt: tiles and the hero scene follow the pointer
 const fine = matchMedia("(pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (fine) {
-  document.querySelectorAll(".tile").forEach((t) => {
+  document.querySelectorAll(".no-tilt").forEach((t) => {
     t.addEventListener("pointermove", (e) => { const r = t.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; t.style.transform = `rotateX(${-y * 10}deg) rotateY(${x * 12}deg) translateZ(6px)`; });
     t.addEventListener("pointerleave", () => { t.style.transform = ""; });
   });
   const demo = $("demo");
-  addEventListener("pointermove", (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; demo.style.setProperty("--ry", `${-18 + x * 14}deg`); demo.style.setProperty("--rx", `${8 - y * 10}deg`); }, { passive: true });
+  addEventListener("pointermove", (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; demo.style.setProperty("--ry", `${-14 + x * 12}deg`); demo.style.setProperty("--rx", `${6 - y * 8}deg`); }, { passive: true });
 }
 
 $("draft").value = EX_DRAFT; $("source").value = EX_SRC; run();

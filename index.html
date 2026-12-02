@@ -308,6 +308,16 @@ section.more { padding-block: var(--s7) 0; scroll-margin-top: 70px; }
 .fine { color: var(--soft); font-size: 15px; margin-top: auto; }
 .fine a { color: var(--leaf); font-weight: 600; }
 .big { font: 800 clamp(64px, 10vw, 120px)/.95 var(--f-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.proof-head { display: flex; align-items: center; gap: var(--s4); }
+.proof-head .h3 { max-width: 30ch; }
+.recall { list-style: none; margin: var(--s3) 0 var(--s2); padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.recall li { display: grid; grid-template-columns: 112px minmax(0, 1fr) 44px 64px; align-items: center; gap: 12px; font-size: 14px; }
+.recall .lab { font-weight: 600; }
+.recall .track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.recall .track i { display: block; height: 100%; border-radius: 4px; background: var(--leaf); }
+.recall li:hover .track i { background: var(--teal); }
+.recall .val { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.recall .frac { color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .duo .big { font-size: clamp(56px, 7vw, 88px); margin-top: var(--s2); }
 footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display: flex; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
 
@@ -341,6 +351,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   .area:nth-child(odd) { border-left: 0; } .area:nth-child(4) { border-left: 1px solid var(--line); }
   .area:nth-child(n+3) { border-top: 1px solid var(--line); }
   .uses li { grid-template-columns: 1fr; gap: 2px; }
+  .recall li { grid-template-columns: 96px minmax(0, 1fr) 40px; } .recall .frac { display: none; } .proof-head { flex-direction: column; align-items: flex-start; gap: 0; }
   .card-pad { padding: var(--s5); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -374,7 +385,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 <div class="page">
 <header class="top band"><div class="wrap"><div class="top-in glass">
   <a class="logo" href="#top"><svg class="mark" aria-hidden="true"><use href="#manti"/></svg><span>manti <small>fact-checker for AI docs</small></span></a>
-  <nav aria-label="Main"><a href="#try">Try it</a><a href="#checks">23 checks</a><a href="#anywhere">Use it anywhere</a><a href="#proof">How it was tested</a></nav>
+  <nav aria-label="Main"><a href="#try">Try it</a><a href="#checks">23 checks</a><a href="#anywhere">Use it anywhere</a><a href="#proof">How accurate</a></nav>
   <a class="gh" href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener" aria-label="Manti on GitHub" title="Star Manti on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
 </div></div></header>
 
@@ -495,10 +506,17 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       <p class="soon-line"><span class="tag">Coming soon</span> A Chrome extension, to check a doc where you write it.</p>
     </div>
     <div class="glass card-pad" id="proof">
-      <p class="eyebrow">How it was tested</p>
-      <p class="big grad-text">19 of 25</p>
-      <p class="h3" style="margin-top:var(--s2)">drafts with invented figures, caught by plain rules</p>
-      <p class="fine">An AI judge graded 96 PM docs written by Claude and failed 25 for inventing figures. Manti, using its first 8 checks, caught 19 of those 25 in under a second, with no AI. It is strict on purpose: it also queried 32 docs the judge passed, mostly about durations and counts, so read each flag as a question worth checking. <a href="https://github.com/avinashgaurav/manti#how-well-does-it-agree-with-an-ai-judge" target="_blank" rel="noopener">Method and data</a></p>
+      <p class="eyebrow">How accurate it is</p>
+      <div class="proof-head"><p class="big grad-text">74%</p><p class="h3">of 799 planted mistakes caught, with 2 false alarms across 12 clean docs</p></div>
+      <ul class="recall" aria-label="Share of planted mistakes caught, by area">
+        <li title="Accuracy: caught 152 of 294 planted mistakes"><span class="lab">Accuracy</span><span class="track"><i style="width:52%"></i></span><span class="val">52%</span><span class="frac">152/294</span></li>
+        <li title="Maths: caught 25 of 43 planted mistakes"><span class="lab">Maths</span><span class="track"><i style="width:58%"></i></span><span class="val">58%</span><span class="frac">25/43</span></li>
+        <li title="Sources: caught 228 of 228 planted mistakes"><span class="lab">Sources</span><span class="track"><i style="width:100%"></i></span><span class="val">100%</span><span class="frac">228/228</span></li>
+        <li title="Dates: caught 30 of 40 planted mistakes"><span class="lab">Dates</span><span class="track"><i style="width:75%"></i></span><span class="val">75%</span><span class="frac">30/40</span></li>
+        <li title="Completeness: caught 95 of 98 planted mistakes"><span class="lab">Completeness</span><span class="track"><i style="width:97%"></i></span><span class="val">97%</span><span class="frac">95/98</span></li>
+        <li title="Clarity: caught 60 of 96 planted mistakes"><span class="lab">Clarity</span><span class="track"><i style="width:63%"></i></span><span class="val">63%</span><span class="frac">60/96</span></li>
+      </ul>
+      <p class="fine">Accuracy is the hardest area: a reworded number can slip past plain rules, which is what the optional AI double-check is for. Against an AI judge on 96 real Claude-written docs, Manti caught 19 of the 25 the judge failed. Both tests are small and hand-made. <a href="https://github.com/avinashgaurav/manti/blob/main/bench/RESULTS.md" target="_blank" rel="noopener">Method, data and caveats</a></p>
     </div>
   </section>
 

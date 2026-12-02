@@ -1,5 +1,7 @@
 # What Manti checks
 
+[Back to README](../README.md)
+
 | Scorecard | Check | Catches | Needs notes |
 | --- | --- | --- | --- |
 | Accuracy | `unsourced-number` | Figures not in your notes, not computed from them, and not labelled as an estimate; targets, forecasts and SLAs must be in your notes as written | Yes |

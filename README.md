@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://avinashgaurav.github.io/manti/">Try it in your browser</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="docs/USAGE.md">Full usage</a> ·
   <a href="docs/CHECKS.md">All 25 checks</a> ·
   <a href="docs/ACCURACY.md">Accuracy</a>
 </p>
@@ -36,6 +37,8 @@ It is a plain script, not another AI: fast, free, private, and the same answer e
 25 checks in all: [docs/CHECKS.md](docs/CHECKS.md).
 
 ## Quick start
+
+Every option, the full workflow file and the limits are in [docs/USAGE.md](docs/USAGE.md).
 
 **In the browser:** [avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/). Paste text or drop a Word, PDF or markdown file. Nothing is uploaded.
 
@@ -69,7 +72,7 @@ Each problem shows on its line in the PR. Notes are read from `<name>.notes.md` 
 | --- | --- |
 | 799 mistakes planted in 12 docs | **93%** caught on the right line; Fix broke nothing |
 | 190 mistakes in 58 docs written by ChatGPT and Gemini | **86%**, after tuning on them |
-| A fresh round of those docs, before tuning | **61%**, the fairest number |
+| A fresh round of those docs, before tuning | **61%** (48 of 79), the fairest number |
 
 Method, every miss and the caveats: [docs/ACCURACY.md](docs/ACCURACY.md).
 
@@ -82,6 +85,7 @@ For reworded claims the rules can't match, `--ai` (or the button on the website)
 - English only. Matches numbers and statuses, not meaning.
 - Claims with no number and nothing in your notes to contradict them need the AI double-check.
 - Name detection is a heuristic; use `--allow` for your own company and product names.
+- More in [docs/USAGE.md](docs/USAGE.md#limits).
 
 ## License
 

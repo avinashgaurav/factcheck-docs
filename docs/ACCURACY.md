@@ -1,5 +1,7 @@
 # How accurate Manti is
 
+[Back to README](../README.md)
+
 Three tests, each with its limits. Short version: Manti is strong on sources, placeholders, maths, dates and anything with a number in it. It also catches claims that flip a status in your notes ("approved" when they say "being evaluated", "mandatory" when they say "preferred", "confirmed" when they say "not confirmed"). Claims with no number and no matching status line ("this improves cash flow") are what the optional AI double-check is for.
 
 | Test | What it measures | Result |

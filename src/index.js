@@ -9,12 +9,12 @@ const WEIGHT = { error: 10, warning: 3, note: 1 };
 
 /** How findings roll up into a scorecard. Each dimension starts at 100. */
 export const DIMENSIONS = [
-  { key: "accuracy", label: "Accuracy", checks: ["unsourced-number", "invented-name", "invented-quote", "period-mismatch", "contradiction"] },
-  { key: "maths", label: "Maths", checks: ["math-error", "table-total"] },
-  { key: "sources", label: "Sources", checks: ["fake-source", "overclaim"] },
-  { key: "dates", label: "Dates", checks: ["date-error"] },
-  { key: "completeness", label: "Completeness", checks: ["missing-section", "missing-owner", "leftover"] },
-  { key: "clarity", label: "Clarity", checks: ["vague-claim"] },
+  { key: "accuracy", label: "Accuracy", checks: ["unsourced-number", "invented-name", "invented-quote", "period-mismatch", "contradiction", "scale-mismatch", "rounding-drift", "direction-flip", "role-change"] },
+  { key: "maths", label: "Maths", checks: ["math-error", "table-total", "percent-points"] },
+  { key: "sources", label: "Sources", checks: ["fake-source", "overclaim", "broken-link"] },
+  { key: "dates", label: "Dates", checks: ["date-error", "relative-date"] },
+  { key: "completeness", label: "Completeness", checks: ["missing-section", "missing-owner", "leftover", "missing-fact"] },
+  { key: "clarity", label: "Clarity", checks: ["vague-claim", "readability"] },
 ];
 
 /**
@@ -37,6 +37,7 @@ export function factcheck(doc, opts = {}) {
 
   const ctx = {
     hasSource,
+    source,
     sourceLower: source.toLowerCase(),
     values,
     derived: hasSource ? derivedValues(values) : [],

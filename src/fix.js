@@ -5,9 +5,10 @@
 // generic "studies show" style sources (dropped; named ones are left), invented quotes (quote marks removed),
 // unsourced figures (labelled as estimates), certainty words (softened), hype adverbs (cut).
 // Impossible dates become [date] so they can't be missed.
-// Left for you: names, owners, missing sections, placeholders, links, contradictions.
+// Also from a check's own `suggest`: wrong scale or unit, percent vs points, rounding that drifted, changed job titles, jargon.
+// Left for you: names, owners, missing sections, placeholders, links, contradictions, direction flips, relative dates.
 
-const ORDER = { "math-error": 0, "table-total": 1, "period-mismatch": 2, "date-error": 3, "fake-source": 4, "invented-quote": 5, "overclaim": 6, "vague-claim": 7, "unsourced-number": 8 };
+const ORDER = { "math-error": 0, "table-total": 1, "scale-mismatch": 1.2, "percent-points": 1.4, "rounding-drift": 1.6, "role-change": 1.8, readability: 1.9, "period-mismatch": 2, "date-error": 3, "fake-source": 4, "invented-quote": 5, "overclaim": 6, "vague-claim": 7, "unsourced-number": 8 };
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WEEKDAY = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/;
 const SOFTEN = { definitely: "likely", undoubtedly: "likely", guaranteed: "expected", guarantees: "is expected to give", guarantee: "expect", "proven to": "expected to", "zero risk": "low risk", "risk-free": "low-risk", "risk free": "low-risk", "no risk": "low risk" };
@@ -40,7 +41,12 @@ export function fixDraft(draft, findings, opts = {}) {
     if (before == null || !(x.check in ORDER)) { left.push(x); continue; }
     let after = before;
     let m;
-    switch (x.check) {
+    const exact = x.suggest && new RegExp("(?<![\\w.])" + reEsc(x.suggest.from) + "(?!\\w)");
+    if (exact && exact.test(after)) {
+      after = after.replace(exact, x.suggest.to);
+      mark(i, x.text); mark(i, x.suggest.to.trim());
+    }
+    else switch (x.check) {
       case "math-error": {
         if ((m = x.message.match(/ is (-?[\d.,]+%?), not (-?[\d.,]+%?)\.$/))) {
           const at = after.indexOf(x.text), k = x.text.lastIndexOf(m[2]);

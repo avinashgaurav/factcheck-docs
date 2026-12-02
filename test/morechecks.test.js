@@ -1,0 +1,84 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { factcheck, fixAll } from "../src/index.js";
+
+const only = (check, doc, source, extra = {}) => factcheck(doc, { source, today: "2026-12-01", only: [check], ...extra }).findings;
+
+test("scale mismatch: 10x off, and units changed", () => {
+  assert.equal(only("scale-mismatch", "Revenue hit 12M USD in Q3 2026.", "Q3 revenue was 1.2M USD.").length, 1);
+  assert.equal(only("scale-mismatch", "Page load is 200 s at p95.", "p95 page load is 200 ms.").length, 1);
+  assert.equal(only("scale-mismatch", "Revenue hit 1.2M USD.", "Q3 revenue was 1.2M USD.").length, 0);
+  assert.equal(only("scale-mismatch", "We hired 120 engineers.", "Revenue was 12 million.").length, 0); // different topic
+});
+
+test("rounding drift: 'nearly 50%' when the notes say 38.6%", () => {
+  const r = only("rounding-drift", "Activation is nearly 50% now.", "Activation rate: 38.6% this month.");
+  assert.equal(r.length, 1);
+  assert.equal(r[0].suggest.to, "38.6%");
+  assert.equal(only("rounding-drift", "Activation is nearly 40% now.", "Activation rate: 38.6% this month.").length, 0);
+  assert.equal(only("rounding-drift", "Activation is over 35%.", "Activation rate: 38.6% this month.").length, 0);
+  assert.equal(only("rounding-drift", "Activation is over 40%.", "Activation rate: 38.6% this month.").length, 1);
+});
+
+test("percent vs percentage points", () => {
+  assert.equal(only("percent-points", "Conversion went from 20% to 25%, up 5%.").length, 1);
+  assert.equal(only("percent-points", "Conversion went from 20% to 25%, up 25%.").length, 0);
+  assert.equal(only("percent-points", "Conversion went from 20% to 25%, up 5 points.").length, 0);
+  assert.equal(only("percent-points", "Conversion rose 5% this quarter.", "conversion moved from 20% to 25%").length, 1);
+});
+
+test("direction flip: inside the sentence and against the notes", () => {
+  assert.equal(only("direction-flip", "Churn rose from 6% to 4% last quarter.").length, 1);
+  assert.equal(only("direction-flip", "Churn fell from 6% to 4%.").length, 0);
+  assert.equal(only("direction-flip", "Churn increased to 4%.", "Churn dropped to 4% in November.").length, 1);
+  assert.equal(only("direction-flip", "Signups increased to 4,000.", "Churn dropped to 4% in November.").length, 0);
+});
+
+test("relative dates only matter when the doc has no date", () => {
+  assert.equal(only("relative-date", "We shipped it last quarter and will review next month.").length, 2);
+  assert.equal(only("relative-date", "Update, 3 March 2026. We shipped it last quarter.").length, 0);
+  assert.equal(only("relative-date", "Q3 2026 update: we shipped it last quarter.").length, 0);
+});
+
+test("broken links", () => {
+  const r = only("broken-link", "See [the dashboard]() and [docs](https://example.com/x) and htps://foo.io and [spec][s].");
+  assert.equal(r.length, 4);
+  assert.equal(only("broken-link", "See [docs](https://zop.dev/docs) and [spec][s].\n\n[s]: https://zop.dev/spec").length, 0);
+});
+
+test("role change: Priya (PM) becomes Priya (VP)", () => {
+  const r = only("role-change", "Priya (VP of Product) will own it.", "Priya (PM) said ship it.");
+  assert.equal(r.length, 1);
+  assert.match(r[0].message, /PM in your notes/);
+  assert.equal(only("role-change", "Priya, our PM, will own it.", "Priya (PM) said ship it.").length, 0);
+  assert.equal(only("role-change", "Priya (Product Manager) owns it.", "PM Priya said ship it.").length, 0);
+});
+
+test("readability: jargon, long sentences", () => {
+  const r = only("readability", "We will utilize the data in order to move the needle.");
+  assert.deepEqual(r.map((x) => x.suggest?.to), ["use", "to", "make a real difference"]);
+  const long = "This " + "very ".repeat(45) + "long sentence.";
+  assert.equal(only("readability", long).length, 1);
+  assert.equal(only("readability", "Short and clear.").length, 0);
+});
+
+test("missing facts: key figures in the notes the draft drops", () => {
+  const r = only("missing-fact", "# Update\nRevenue is 51,000 USD.", "Revenue 51,000 USD. Churn 4.2%. CAC 900 USD.");
+  assert.deepEqual(r.map((x) => x.text).sort(), ["4.2%", "900"]);
+  assert.equal(only("missing-fact", "# Update\nRevenue 51,000 USD, churn 4.2%, CAC 900 USD.", "Revenue 51,000 USD. Churn 4.2%. CAC 900 USD.").length, 0);
+});
+
+test("contradiction now covers counts", () => {
+  assert.equal(only("contradiction", "We have 40 paying customers. Later: 55 paying customers renewed.").length, 1);
+  assert.equal(only("contradiction", "We have 40 paying customers and 55 trial users.").length, 0);
+});
+
+test("fixer applies suggestions: scale, points, rounding, titles, jargon", () => {
+  const src = "Q3 revenue was 1.2M USD. Activation rate: 38.6%. Priya (PM) leads.";
+  const doc = "Revenue hit 12M USD.\nActivation is nearly 50%.\nConversion went from 20% to 25%, up 5%.\nPriya (VP) leads, and we utilize data.";
+  const { text } = fixAll(doc, (t) => factcheck(t, { source: src, today: "2026-12-01" }).findings, 3, { source: src });
+  assert.match(text, /Revenue hit 1\.2M USD\./);
+  assert.match(text, /Activation is 38\.6%\./);
+  assert.match(text, /up 5 points/);
+  assert.match(text, /Priya \(PM\) leads, and we use data/);
+});

@@ -1,4 +1,4 @@
-// The script checks (eight here, six more in evalchecks.js). Each takes the document units and a context, and
+// The script checks (eight here, six in evalchecks.js, nine in morechecks.js). Each takes the document units and a context, and
 // returns findings: { check, severity, line, text, message }.
 //
 // severity: "error" (very likely wrong), "warning" (check it), "note" (tidy up).
@@ -7,6 +7,7 @@ import { findNumbers, isLabelled, isSupported, derivedValues } from "./numbers.j
 import { findDates, daysInMonth, weekdayOf, dateKey } from "./dates.js";
 import { URL_RE } from "./text.js";
 import { inventedQuotes, periodMismatch, tableTotals, overclaims, missingOwners, missingSections } from "./evalchecks.js";
+import { scaleMismatch, roundingDrift, percentPoints, directionFlip, relativeDates, brokenLinks, roleChanges, readability, missingFacts } from "./morechecks.js";
 
 const f = (check, severity, unit, text, message) => ({ check, severity, line: unit.line, text, message });
 
@@ -104,7 +105,8 @@ export function mathErrors(units) {
   return out;
 }
 
-const STOP = new Set("the a an of in on at to for and or our their its is was are be by with from this that per vs".split(" "));
+const STOP = new Set(("the a an of in on at to for and or our their its is was are be by with from this that per vs were has have had about around roughly nearly almost " +
+  "says said say needed need costs cost paid pays pay only just also each every then than over under at least some all").split(" "));
 
 /** 3. The same metric stated with two different values. */
 export function contradictions(units) {
@@ -113,9 +115,17 @@ export function contradictions(units) {
   for (const u of units) {
     if (u.heading || isLabelled(u.text)) continue;
     for (const n of findNumbers(u.text)) {
-      if (n.kind !== "percent" && n.kind !== "money") continue;
-      const words = u.text.slice(0, n.start).toLowerCase().match(/[a-z][a-z-]+/g) || [];
-      const key = words.filter((w) => !STOP.has(w) && w.length > 2).slice(-1).join(" ");
+      if (n.kind !== "percent" && n.kind !== "money" && n.kind !== "count") continue;
+      let key;
+      if (n.kind === "count") {
+        // "4 customers asked" vs "6 customers asked": the two words after the number name the metric
+        // only in prose, and only when the number is directly followed by the metric's words
+        const m = !u.table && u.text.slice(n.end).match(/^\s+([a-z][a-z-]+)\s+([a-z][a-z-]+)\b/);
+        key = m && !STOP.has(m[1]) && !STOP.has(m[2]) && !/^(?:hours?|days?|weeks?|months?|mins?|minutes?|people|times)$/.test(m[1]) ? `${m[1]} ${m[2]}` : "";
+      } else {
+        const words = u.text.slice(0, n.start).toLowerCase().match(/[a-z][a-z-]+/g) || [];
+        key = words.filter((w) => !STOP.has(w) && w.length > 2).slice(-1).join(" ");
+      }
       if (!key || /\b(from|to|was|now|today|before|after|week|month|quarter|year|target|goal)\b/.test(u.text.slice(Math.max(0, n.start - 30), n.start).toLowerCase())) continue;
       const k = `${n.kind}:${key}`;
       const prev = seen.get(k);
@@ -267,6 +277,15 @@ export const CHECKS = {
   overclaim: overclaims,
   "missing-owner": missingOwners,
   "missing-section": missingSections,
+  "scale-mismatch": scaleMismatch,
+  "rounding-drift": roundingDrift,
+  "percent-points": percentPoints,
+  "direction-flip": directionFlip,
+  "relative-date": relativeDates,
+  "broken-link": brokenLinks,
+  "role-change": roleChanges,
+  readability,
+  "missing-fact": missingFacts,
 };
 
 function fullDay(abbr) {

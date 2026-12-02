@@ -14,7 +14,15 @@
   <a href="#how-accurate-is-it">How accurate</a>
 </p>
 
-You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, a VP who is really a PM, or a launch date that falls on the wrong weekday, or "Azure is included" when your notes say it is out of scope. Manti reads the draft against what you actually gave the AI, runs 25 checks, shows where the points went across six areas, and fixes what it can.
+You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, a VP who is really a PM, or a launch date that falls on the wrong weekday, or "approved" when your notes say "pending". Manti reads the draft against what you actually gave the AI, runs 25 checks, shows where the points went across six areas, and fixes what it can.
+
+**What it catches**
+
+- **Numbers:** figures not in your notes, wrong percentages and totals, points written as percent, monthly written as yearly, 1.2M written as 12M
+- **Sources:** "studies show", quotes nobody said, names (people, customers, tools, competitors) your notes never mention
+- **People and dates:** changed job titles, wrong weekdays, impossible dates, "next month" in a doc with no date
+- **Your notes:** claims they contradict, like approved vs pending, confirmed vs not confirmed, mandatory vs preferred, or a date your notes say was never announced
+- **Completeness:** next steps with no owner or deadline, leftover [TBD]s, sections a PRD or plan should have
 
 It is a plain script, not another AI: fast, free, private, and the same answer every time. An optional AI double-check is there for reworded claims, with your own key. (Manti is a mantis shrimp. They have the best eyes in the sea.)
 

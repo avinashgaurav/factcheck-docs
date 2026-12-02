@@ -223,10 +223,6 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .app-body { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--s3); height: 720px; }
 .btn-text { border: 0; background: none; padding: 10px 12px; font-weight: 600; font-size: 14.5px; color: var(--soft); border-radius: 999px; }
 .btn-text:hover { color: var(--ink); background: var(--glass); }
-.exsel { position: relative; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-.exsel::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); margin-left: 4px; }
-.exsel select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
-.exsel:focus-within { outline: 3px solid var(--teal); outline-offset: 2px; }
 .more-acts { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
 .more-acts .btn-text { font-size: 13px; padding: 4px 10px; }
 .dots { display: inline-flex; gap: 7px; margin-right: var(--s3); } .dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
@@ -335,9 +331,16 @@ section.more { padding-block: var(--s8) 0; scroll-margin-top: 70px; }
 .cube { width: 42px; height: 42px; }
 .tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); }
 .tag.live { background: var(--ok-bg); color: var(--ok); }
-.areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--r-lg); overflow: hidden; }
-.area { padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2); min-width: 0; border-left: 1px solid var(--line); }
-.area:nth-child(3n+1) { border-left: 0; } .area:nth-child(n+4) { border-top: 1px solid var(--line); }
+.areas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+.areas.glass { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.area { position: relative; overflow: hidden; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--glass-bd); transition: border-color .2s, transform .2s; }
+.area::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--a), transparent 70%); }
+.area::after { content: ""; position: absolute; width: 220px; height: 220px; right: -90px; top: -110px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--a) 22%, transparent), transparent); pointer-events: none; }
+.area:hover { border-color: color-mix(in srgb, var(--a) 45%, transparent); transform: translateY(-2px); }
+.area:first-child { grid-column: span 2; grid-row: span 2; }
+.area:first-child h3 { font-size: 26px; }
+.ai-area { grid-column: span 2; }
+.anum { font: 500 12px var(--f-mono); color: var(--a); }
 .area-h { flex-direction: row !important; align-items: center !important; flex-wrap: wrap; } .area-h small { flex-basis: 100%; }
 .area-h { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
 .area-h h3 { font-size: 18px; }
@@ -411,6 +414,38 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
 #proof .recall .track { height: 4px; }
 #proof .fine { font-size: 13.5px; }
 
+/* hero: friction note, glow behind the demo, live stars */
+.cta-note { margin-top: var(--s3); font-size: 13.5px; color: var(--faint); }
+.demo { isolation: isolate; }
+.demo::before { content: ""; position: absolute; inset: 14% 8% 18% 10%; z-index: -1; border-radius: 40%; filter: blur(50px); opacity: .55;
+  background: radial-gradient(closest-side at 30% 40%, rgba(244,63,94,.55), transparent), radial-gradient(closest-side at 75% 60%, rgba(20,184,166,.5), transparent); }
+.gh .stars { margin-left: 2px; padding-left: 8px; border-left: 1px solid var(--line); color: var(--soft); font-variant-numeric: tabular-nums; }
+/* ticker: what Manti catches, scrolling */
+.ticker-band { padding-block: var(--s4) var(--s2); }
+.ticker { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker .track { display: flex; gap: var(--s3); width: max-content; animation: tick 60s linear infinite; }
+.ticker:hover .track { animation-play-state: paused; }
+.ticker .dup { display: contents; }
+@keyframes tick { to { transform: translateX(-50%); } }
+.tk { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font: 13px var(--f-mono); white-space: nowrap; }
+.tk em { font: 600 10.5px var(--f-body); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.tk s { color: var(--err); text-decoration-thickness: 1.5px; } .tk i { font-style: normal; color: var(--faint); } .tk ins { color: var(--ok); text-decoration: none; font-weight: 600; }
+/* app: steps and one-click examples */
+.starter { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding: 0 var(--s2) var(--s3); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--s4); flex-wrap: wrap; font-size: 13.5px; color: var(--soft); }
+.steps li { display: inline-flex; align-items: center; gap: 7px; }
+.steps b { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 600 11.5px var(--f-mono); color: var(--ink); background: var(--glass-hi); border: 1px solid var(--line); }
+.ex { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--faint); }
+.ex button { border: 1px solid var(--line); background: var(--glass); padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink); transition: border-color .15s, background .15s; }
+.ex button:hover { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, transparent); }
+/* closing call to action */
+.final-in { position: relative; overflow: hidden; text-align: center; padding: var(--s8) var(--s5); border-radius: var(--r-lg); border: 1px solid var(--glass-bd); background: var(--glass); display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
+.final-in::before { content: ""; position: absolute; inset: -40% 10% auto; height: 120%; z-index: -1; filter: blur(60px); opacity: .45; background: radial-gradient(closest-side at 35% 50%, rgba(244,63,94,.6), transparent), radial-gradient(closest-side at 65% 50%, rgba(20,184,166,.55), transparent); }
+.final-in { isolation: isolate; }
+.final-in h2 { font-size: clamp(30px, 4vw, 48px); font-weight: 700; }
+.final-in p { color: var(--soft); font-size: 17px; }
+.final-in .cta { justify-content: center; margin-top: var(--s3); }
+
 @media (max-width: 1320px) {
   .hero-in { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: var(--s6); }
   .demo { height: 500px; }
@@ -431,20 +466,19 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
   .demo { display: none; } .phone-demo { display: block; }
   .app-bar { gap: var(--s2); }
   .seg { width: 100%; justify-content: space-between; } .seg button { flex: 1; padding: 7px 8px; }
-  .bar-r { width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; } .dots { display: none; } .bar-l { width: 100%; }
+  .bar-r { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .dots { display: none; } .bar-l { width: 100%; }
   .bar-r .btn { padding: 10px 8px; font-size: 13.5px; } .bar-r kbd { display: none; }
   .btn-text { padding: 8px 2px; font-size: 13px; white-space: nowrap; }
   .dims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actions { grid-template-columns: 1fr; }
   .legend { gap: 8px; font-size: 11px; } #reportView .pane-h { flex-wrap: wrap; } .item .k span { white-space: nowrap; }
-  .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .area:nth-child(odd) { border-left: 0; } .area:nth-child(4) { border-left: 1px solid var(--line); }
-  .area:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .area:first-child { grid-row: auto; }
   .uses li { grid-template-columns: 1fr; gap: 2px; } .tiles { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; }
   .recall li { grid-template-columns: 96px minmax(0, 1fr) 40px; } .recall .frac { display: none; } .proof-head { flex-direction: column; align-items: flex-start; gap: 0; }
   .card-pad { padding: var(--s5); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .ticker { overflow-x: auto; } .ticker .dup { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .scan { display: none; } .squiggle path { stroke-dashoffset: 0; }
   .sflags li { opacity: 1; } .f1 { background: var(--err-bg); color: var(--err); }
@@ -476,7 +510,7 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
 <header class="top band"><div class="wrap"><div class="top-in glass">
   <a class="logo" href="#top"><svg class="mark" aria-hidden="true"><use href="#manti"/></svg><span>manti</span></a>
   <nav aria-label="Main"><a href="#try">Try it</a><a href="#checks">Checks</a><a href="#anywhere">Integrations</a><a href="#why">Why Manti</a><a href="#proof">Accuracy</a></nav>
-  <a class="gh" href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener" aria-label="Star Manti on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Star on GitHub</a>
+  <a class="gh" href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener" aria-label="Star Manti on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Star on GitHub<span class="stars" id="stars" hidden></span></a>
 </div></div></header>
 
 <div class="band hero" id="top"><div class="wrap hero-in">
@@ -484,7 +518,8 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
     <p class="eyebrow">The fact-checker for AI-written docs</p>
     <h1 aria-label="Catch what the AI made up, before your boss does.">Catch what the AI <span class="squiggle"><span class="rot" id="rot" aria-hidden="true">made up,</span><svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 30 2, 50 20, 80 10 S 130 2, 160 12 S 190 16, 198 8"/></svg></span> before your boss does.</h1>
     <p class="lede">Paste the AI's draft and your notes. Manti flags every number, name, date and source your notes don't back, and fixes what it can.</p>
-    <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><button class="alt" id="npx" title="Copy the command">or run <code>npx @avinashgaurav/manti</code></button></div>
+    <div class="cta"><a class="btn btn-main" href="#try">Check a document, free</a><button class="alt" id="npx" title="Copy the command">or run <code>npx @avinashgaurav/manti</code></button></div>
+    <p class="cta-note">No sign-up. Nothing is uploaded. Same answer every time.</p>
     <div class="phone-demo glass" aria-hidden="true">
       <div class="pd-top"><span class="kind">AI draft, checked</span><span class="pd-score"><s>50</s> 100</span></div>
       <p>120 to 150, up <s>50%</s> <ins>25%</ins></p>
@@ -492,7 +527,7 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
       <p>Aisha (<s>Head of Sales</s> <ins>Sales Lead</ins>)</p>
       <p><s>Thursday</s> <ins>Friday</ins>, 11 June 2027</p>
     </div>
-    <ul class="trust"><li><span><b>25</b> checks</span></li><li>Runs in your browser</li><li>Free and open source</li></ul>
+    <ul class="trust"><li><span><b>25</b> checks</span></li><li>On the GitHub Marketplace</li><li>Free and open source</li></ul>
   </div>
 
   <div class="demo" id="demo" aria-hidden="true">
@@ -546,15 +581,21 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
   </div>
 </div></div>
 
+<div class="band ticker-band" aria-label="Examples of what Manti catches"><div class="wrap"><div class="ticker"><div class="track"><span class="tk"><em>Maths</em><s>up 50%</s><i aria-hidden="true">→</i><ins>up 25%</ins></span><span class="tk"><em>Source</em><s>Studies show 70%</s><i aria-hidden="true">→</i><ins>70% (estimate)</ins></span><span class="tk"><em>Title</em><s>Head of Sales</s><i aria-hidden="true">→</i><ins>Sales Lead</ins></span><span class="tk"><em>Date</em><s>Thursday, 11 June</s><i aria-hidden="true">→</i><ins>Friday, 11 June</ins></span><span class="tk"><em>Status</em><s>approved</s><i aria-hidden="true">→</i><ins>pending, per notes</ins></span><span class="tk"><em>Period</em><s>$250/year</s><i aria-hidden="true">→</i><ins>$250/month</ins></span><span class="tk"><em>Scale</em><s>420s</s><i aria-hidden="true">→</i><ins>420ms</ins></span><span class="tk"><em>Points</em><s>rose 4%</s><i aria-hidden="true">→</i><ins>rose 4 points</ins></span><span class="tk"><em>Overclaim</em><s>guaranteed</s><i aria-hidden="true">→</i><ins>expected</ins></span><span class="tk"><em>Leftover</em><s>on [TBD]</s><i aria-hidden="true">→</i><ins>on 15 Dec</ins></span><span class="tk"><em>Status</em><s>mandatory</s><i aria-hidden="true">→</i><ins>preferred</ins></span><span class="tk"><em>Count</em><s>10 new roles</s><i aria-hidden="true">→</i><ins>9 new roles</ins></span><span aria-hidden="true" class="dup"><span class="tk"><em>Maths</em><s>up 50%</s><i aria-hidden="true">→</i><ins>up 25%</ins></span><span class="tk"><em>Source</em><s>Studies show 70%</s><i aria-hidden="true">→</i><ins>70% (estimate)</ins></span><span class="tk"><em>Title</em><s>Head of Sales</s><i aria-hidden="true">→</i><ins>Sales Lead</ins></span><span class="tk"><em>Date</em><s>Thursday, 11 June</s><i aria-hidden="true">→</i><ins>Friday, 11 June</ins></span><span class="tk"><em>Status</em><s>approved</s><i aria-hidden="true">→</i><ins>pending, per notes</ins></span><span class="tk"><em>Period</em><s>$250/year</s><i aria-hidden="true">→</i><ins>$250/month</ins></span><span class="tk"><em>Scale</em><s>420s</s><i aria-hidden="true">→</i><ins>420ms</ins></span><span class="tk"><em>Points</em><s>rose 4%</s><i aria-hidden="true">→</i><ins>rose 4 points</ins></span><span class="tk"><em>Overclaim</em><s>guaranteed</s><i aria-hidden="true">→</i><ins>expected</ins></span><span class="tk"><em>Leftover</em><s>on [TBD]</s><i aria-hidden="true">→</i><ins>on 15 Dec</ins></span><span class="tk"><em>Status</em><s>mandatory</s><i aria-hidden="true">→</i><ins>preferred</ins></span><span class="tk"><em>Count</em><s>10 new roles</s><i aria-hidden="true">→</i><ins>9 new roles</ins></span></span></div></div></div></div>
+
 <main class="band" id="main"><div class="wrap">
   <div class="app glass" id="try">
     <div class="app-bar">
       <div class="bar-l"><div class="seg" role="group" aria-label="View"><button id="mPaste" aria-pressed="false">Paste</button><button id="mReport" aria-pressed="true">Report</button><button id="mDiff" aria-pressed="false" disabled>Changes</button></div></div>
       <div class="bar-r">
-        <label class="btn-text exsel">Examples<select id="exPick" aria-label="Load an example"><option value="">Examples</option><option value="update">Exec update</option><option value="prd">PRD</option><option value="launch">Launch plan</option></select></label>
+        
         <button class="btn-text" id="clear">Start blank</button>
         <button class="btn btn-main" id="run">Check it <kbd>⌘↵</kbd></button>
       </div>
+    </div>
+    <div class="starter">
+      <ol class="steps"><li><b>1</b>Paste the AI's draft</li><li><b>2</b>Add your notes</li><li><b>3</b>Fix in one click</li></ol>
+      <div class="ex" role="group" aria-label="Load an example"><span>Try an example:</span><button type="button" data-ex="update">Exec update</button><button type="button" data-ex="prd">PRD</button><button type="button" data-ex="launch">Launch plan</button><button type="button" data-ex="hero">Summer sale</button></div>
     </div>
     <div class="app-body">
       <div class="pane">
@@ -588,7 +629,7 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
         <div class="filters" id="filters" role="group" aria-label="Filter by kind"></div>
         <div class="list" id="list"></div>
         <div class="copybox" id="copybox" hidden><p>Your browser blocked copying. Select all and copy:</p><textarea id="copyText" readonly aria-label="Text to copy"></textarea></div>
-        <div class="actions"><button class="btn btn-main" id="fix">Fix my draft</button><button class="btn btn-ghost" id="summary">Copy summary</button><div class="more-acts"><button class="btn-text" id="copy">Copy every comment</button><button class="btn-text" id="share">Copy share link</button></div><button class="ai-btn" id="aiOpen">+ AI double-check <small>with your own key</small></button></div>
+        <div class="actions"><button class="btn btn-main" id="fix">Fix my draft</button><button class="btn btn-ghost" id="summary">Copy summary</button><div class="more-acts"><button class="btn-text" id="copy">Copy every comment</button><button class="btn-text" id="share">Copy share link</button><button class="btn-text" id="badge">Copy score badge</button></div><button class="ai-btn" id="aiOpen">+ AI double-check <small>with your own key</small></button></div>
       </aside>
     </div>
   </div>
@@ -637,6 +678,14 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
         <li title="Accuracy: 248 of 294"><span class="lab">Accuracy</span><span class="track"><i style="width:84%"></i></span><span class="val">84%</span></li>
       </ul>
       <p class="fine">93% and 86% include cases used to tune Manti. 61% is the fair number for docs it has never seen.</p>
+    </div>
+  </section>
+
+  <section class="more final" aria-labelledby="final-h">
+    <div class="final-in">
+      <h2 id="final-h">Your next AI draft is one paste away.</h2>
+      <p>Free, private, and the same answer every time.</p>
+      <div class="cta"><a class="btn btn-main" href="#try">Check a document, free</a><a class="btn btn-ghost" href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener">Star on GitHub</a></div>
     </div>
   </section>
 
@@ -1006,12 +1055,19 @@ $("filters").addEventListener("click", (e) => { const b = e.target.closest("butt
 $("list").addEventListener("click", (e) => { const b = e.target.closest(".item"); if (!b) return; mode("report"); const row = $("L" + b.dataset.line); if (!row) return; row.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "center" }); row.classList.remove("pulse"); void row.offsetWidth; row.classList.add("pulse"); });
 $("run").addEventListener("click", () => run());
 $("fix").addEventListener("click", fixIt);
+// a score badge for the doc or README: every badge links back here
+const SITE = "https://avinashgaurav.github.io/manti/";
+$("badge").addEventListener("click", () => {
+  if (!state.r) return;
+  const sc = state.r.score, col = sc >= 90 ? "10b981" : sc >= 70 ? "f59e0b" : "e11d48";
+  copy(`[![Fact-checked by Manti: ${sc}/100](https://img.shields.io/badge/Manti-${sc}%2F100-${col})](${SITE})`, "Badge copied. Paste it at the top of your doc or README.");
+});
 $("copy").addEventListener("click", copyComments);
 // "Before you send": score now, score after Fix, and the three things that matter most
 $("summary").addEventListener("click", () => {
   if (!state.r) return;
   const r = state.r, n = r.findings.length;
-  if (!n) { copy(`Manti: ${r.score}/100. Nothing to fix.`, "Summary copied."); return; }
+  if (!n) { copy(`Manti: ${r.score}/100. Nothing to fix.\nChecked with Manti: ${SITE}`, "Summary copied."); return; }
   const after = check(fixAll(state.draft, (t) => check(t, state.source).findings, 3, { source: state.source }).text, state.source).score;
   const top = r.findings.slice().sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.line - b.line).slice(0, 3);
   const text = [
@@ -1019,6 +1075,7 @@ $("summary").addEventListener("click", () => {
     "Fix before sending:",
     ...top.map((x, i) => `${i + 1}. Line ${x.line}: ${plain(x.message)}`),
     n > 3 ? `Plus ${n - 3} more.` : "",
+    `Checked with Manti: ${SITE}`,
   ].filter(Boolean).join("\n");
   copy(text, "Summary copied. Paste it into Slack or the doc.");
 });
@@ -1062,7 +1119,7 @@ $("mPaste").addEventListener("click", () => mode("paste"));
 $("mReport").addEventListener("click", () => { if (state.r) mode("report"); else run(); });
 $("mDiff").addEventListener("click", () => { if (state.fixed) mode("diff"); });
 function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); }
-$("exPick").addEventListener("change", (e) => { if (e.target.value) loadExample(e.target.value); e.target.value = ""; });
+document.querySelector(".starter .ex").addEventListener("click", (e) => { const b = e.target.closest("button[data-ex]"); if (b) { loadExample(b.dataset.ex); mode("report"); } });
 $("clear").addEventListener("click", () => {
   $("draft").value = ""; $("source").value = ""; state = { r: null, draft: "", filter: null, fixed: null };
   $("report").classList.add("idle"); $("copybox").hidden = true; $("mDiff").disabled = true;
@@ -1102,9 +1159,11 @@ const CHECK_INFO = {
   "ai-claim": ["AI double-check", "reworded claims, with your key"],
 };
 const AREA_NOTE = { accuracy: "Is it in your notes?", maths: "Does it add up?", sources: "Can you back it?", dates: "Is the date real?", completeness: "Is anything missing?", clarity: "Is it specific?" };
-$("areas").innerHTML = DIMENSIONS.map((d, i) => {
-  return `<div class="area"><div class="area-h"><h3>${esc(d.label)}</h3><small>${esc(AREA_NOTE[d.key] ?? "")}</small></div><div class="pills">${d.checks.filter((k) => k !== "ai-claim").map((k) => `<span title="e.g. ${esc(CHECK_INFO[k][1].replace(/<[^>]+>/g, ""))}">${CHECK_INFO[k][0]}</span>`).join("")}</div></div>`;
-}).join("");
+const AREA_TINT = { accuracy: "#fb7185", maths: "#2dd4bf", sources: "#fbbf24", dates: "#a78bfa", completeness: "#38bdf8", clarity: "#a3e635" };
+$("areas").innerHTML = DIMENSIONS.map((d) => {
+  const n = d.checks.filter((k) => k !== "ai-claim").length;
+  return `<div class="area" style="--a:${AREA_TINT[d.key]}"><div class="area-h"><span class="anum">${n} check${n === 1 ? "" : "s"}</span><h3>${esc(d.label)}</h3><small>${esc(AREA_NOTE[d.key] ?? "")}</small></div><div class="pills">${d.checks.filter((k) => k !== "ai-claim").map((k) => `<span title="e.g. ${esc(CHECK_INFO[k][1].replace(/<[^>]+>/g, ""))}">${CHECK_INFO[k][0]}</span>`).join("")}</div></div>`;
+}).join("") + `<div class="area ai-area" style="--a:#5eead4"><div class="area-h"><span class="anum">optional</span><h3>AI double-check</h3><small>For reworded claims the rules can't match. Your own Claude or Gemini key.</small></div></div>`;
 
 // the headline's verb keeps changing: all the ways an AI draft goes wrong
 if (!REDUCE) {
@@ -1139,6 +1198,28 @@ if (fine) {
 
 // a shared report link (#r=...) opens that draft and notes; otherwise the exec update example
 loadShared().then((ok) => { if (!ok) loadExample("update"); });
+
+// the accuracy numbers count up the first time they scroll into view
+if (!REDUCE && "IntersectionObserver" in window) {
+  const nums = [...document.querySelectorAll("#proof .stats b")];
+  const io = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    nums.forEach((b) => {
+      const to = parseInt(b.textContent, 10), suf = b.textContent.replace(/[0-9]/g, "");
+      if (!to) return;
+      const t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 1100); b.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + suf; if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }, { threshold: 0.4 });
+  io.observe($("proof"));
+}
+
+// social proof: the live star count on the GitHub button
+fetch("https://api.github.com/repos/avinashgaurav/manti").then((r) => (r.ok ? r.json() : null)).then((j) => {
+  if (j && j.stargazers_count > 0) { const el = $("stars"); el.textContent = `\u2605 ${j.stargazers_count}`; el.hidden = false; }
+}).catch(() => {});
 addEventListener("hashchange", () => loadShared());
 </script>
 </body>

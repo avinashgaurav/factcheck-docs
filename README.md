@@ -162,7 +162,7 @@ Three tests, each with its limits. Short version: Manti is strong on sources, pl
 | Test | What it measures | Result |
 | --- | --- | --- |
 | Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **745 caught on the right line (93%)**, 705 (88%) by the exact check built for that mistake; 2 notes on the 12 clean docs; Fix broke nothing |
-| Outside test cases, unseen (`bench/external.js`) | Round 3: 24 docs from ChatGPT and Gemini, scored before any change | **48 of 79 caught (61%)**, 5 false alarms on 6 clean docs. This is the fairest number: Manti had never seen these docs. |
+| Outside test cases, unseen (`bench/external.js`) | Round 3: 24 docs from ChatGPT and Gemini, scored before any change | **48 of 79 caught (61%)**, or 48 of 82 (59%) if you count 3 key lines that the key itself calls correct; 5 false alarms on 6 clean docs. This is the fairest number: Manti had never seen these docs. |
 | Outside test cases, after tuning | All three rounds, 58 docs, 190 mistakes | **163 of 190 (86%)**, 6 false alarms on 16 clean docs. Every round was used to improve the checks, so this is "these phrasings are handled", not a rate on new docs. |
 | An AI judge (below) | Real Claude-written PM docs graded by Sonnet for invented figures | **19 of the 25** the judge failed (29 of 36 across all 173 drafts on disk) |
 

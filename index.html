@@ -114,14 +114,14 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 
 /* hero demo: one floating glass page, scanned, flagged, then fixed (8s loop) */
 .demo { cursor: pointer; }
-.demo { position: relative; height: 610px; perspective: 1600px; --rx: 4deg; --ry: -8deg; }
+.demo { position: relative; height: 560px; perspective: 1600px; --rx: 4deg; --ry: -8deg; }
 .scene { position: absolute; inset: 56px 40px 24px 24px; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s ease-out; }
 .float { position: absolute; inset: 0; transform-style: preserve-3d; animation: float 6s ease-in-out infinite; }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 /* a tablet running the app */
-.device { position: absolute; inset: 0 0 112px 0; border-radius: 20px; padding: 12px 12px 30px; background: linear-gradient(160deg, #2a3340, #12171e); box-shadow: 0 40px 80px -30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08) inset, 0 2px 0 rgba(255,255,255,.12) inset; }
+.device { position: absolute; inset: 0 0 40px 30px; border-radius: 22px; padding: 12px; background: linear-gradient(160deg, #2a3340, #12171e); box-shadow: 0 40px 80px -30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08) inset, 0 2px 0 rgba(255,255,255,.12) inset; }
 .device .cam { position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #0b0f14; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
-.screen { position: absolute; inset: 12px 12px 30px; border-radius: 10px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+.screen { position: absolute; inset: 12px; border-radius: 12px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
 .sbar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--glass-hi); font-size: 12px; }
 .sbar b { font: 800 13px var(--f-display); } .sbar .file { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sbar .dots i { width: 9px; height: 9px; }
@@ -163,15 +163,11 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .scan { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--teal), transparent); box-shadow: 0 0 24px 6px color-mix(in srgb, var(--teal) 35%, transparent); animation: scan 10s ease-in-out infinite; }
 @keyframes scan { 0% { transform: translateY(70px); opacity: 0; } 4% { opacity: 1; } 55% { transform: translateY(200px); opacity: 1; } 60%, 100% { transform: translateY(200px); opacity: 0; } }
 /* the notes the draft is checked against */
-.notes { position: absolute; left: -26px; bottom: 0; width: 270px; padding: 13px 15px; border-radius: 16px; transform: translateZ(60px); display: flex; flex-direction: column; gap: 3px; }
+.notes { position: absolute; left: -24px; bottom: 0; width: 300px; padding: 13px 15px; border-radius: 16px; transform: translateZ(60px); display: flex; flex-direction: column; gap: 3px; }
 .notes .kind { color: var(--leaf); margin-bottom: 4px; }
 .notes p { font: 12px/1.5 var(--f-mono); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* desktop: a monitor on a stand */
-.device .logo-dot { position: absolute; bottom: 10px; left: 50%; width: 30px; height: 4px; margin-left: -15px; border-radius: 99px; background: rgba(255,255,255,.14); }
-.stand { position: absolute; left: 50%; bottom: 66px; width: 110px; height: 46px; margin-left: -60px; background: linear-gradient(180deg, #1a2029, #2b3440); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
-.stand::after { content: ""; position: absolute; left: -70px; right: -70px; bottom: -12px; height: 12px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, #333d4a, #171c24); box-shadow: 0 18px 30px -12px rgba(0,0,0,.6); }
 /* the mantis patrols the whole top edge of the screen, turning round at each end */
-.walker { position: absolute; left: 18px; right: 18px; top: -72px; height: 92px; pointer-events: none; }
+.walker { position: absolute; left: 48px; right: 18px; top: -72px; height: 92px; pointer-events: none; }
 .demo .manti { position: absolute; top: 0; left: 0; width: 110px; height: 92px; filter: drop-shadow(0 10px 14px rgba(244,63,94,.25)); animation: roam 16s linear infinite; }
 @keyframes roam { 0% { left: calc(100% - 110px); transform: scaleX(-1); } 48.5% { left: 0; transform: scaleX(-1); } 50% { left: 0; transform: scaleX(1); } 98.5% { left: calc(100% - 110px); transform: scaleX(1); } 100% { left: calc(100% - 110px); transform: scaleX(-1); } }
 .mark .eyes, .manti .eyes { transform-origin: 85px 22px; animation: look 6s ease-in-out infinite; }
@@ -432,7 +428,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .scan { display: none; } .squiggle path { stroke-dashoffset: 0; }
   .sflags li { opacity: 1; } .f1 { background: var(--err-bg); color: var(--err); }
-  .result .aft { opacity: 0; } .sw .now { max-width: 0; } .rot { transition: none; }
+  .result .aft { opacity: 0; } .sbar .stat .st1 { opacity: 1; } .sw .now { max-width: 0; } .rot { transition: none; }
 }
 </style>
 </head>
@@ -482,7 +478,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   <div class="demo" id="demo" aria-hidden="true" title="Click to run this draft in the checker">
     <div class="scene"><div class="float">
       <div class="device">
-        <span class="cam"></span><span class="logo-dot"></span>
+        <span class="cam"></span>
         <div class="screen">
           <div class="sbar"><span class="dots"><i></i><i></i><i></i></span><b>manti</b><span class="file">summer-sale.md</span><span class="stat"><span class="st0">Reading against your notes…</span><span class="st1">4 claims your notes don’t back</span><span class="st2">Fixed: matches your notes</span></span></div>
           <div class="sbody">
@@ -501,7 +497,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
               <div class="sscore"><span class="lbl">Score</span><span class="swap"><span class="n bef">50</span><span class="n aft">100</span></span></div>
               <ul class="sflags">
                 <li class="l1"><i></i><span><b>Maths</b>120 to 150 is +25%</span></li>
-                <li class="l2"><i></i><span><b>No source</b>Your notes cite no study</span></li>
+                <li class="l2"><i></i><span><b>No source</b>No study in your notes</span></li>
                 <li class="l3"><i></i><span><b>Wrong title</b>Aisha is Sales Lead</span></li>
                 <li class="l4"><i></i><span><b>Wrong day</b>11 June 2027 is a Friday</span></li>
               </ul>
@@ -514,10 +510,9 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         <p class="kind">Your notes</p>
         <p class="n1">Orders: 120 in May, 150 in June.</p>
         <p class="n3">Aisha (Sales Lead) runs the sale.</p>
-        <p>Ben: new website about 2 weeks away.</p>
+        <p>Ben: website in about 2 weeks.</p>
         <p class="n4">Team party on 11 June 2027.</p>
       </div>
-      <div class="stand"></div>
       <div class="walker"><svg class="manti" viewBox="0 0 120 100" aria-hidden="true"><g class="m-walk">
         <path class="m-tail" d="M10 70 L2 60 L4 78 Z M10 70 L2 82 L14 84 Z" fill="#14b8a6"/>
         <g class="m-legs" stroke="#f43f5e" stroke-width="3" stroke-linecap="round" fill="none"><path class="lg a" d="M28 82 l-3 9"/><path class="lg b" d="M40 83 l-2 9"/><path class="lg a" d="M52 82 l0 9"/><path class="lg b" d="M64 79 l2 9"/></g>
@@ -644,7 +639,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <p style="font-size:13px">No key? Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>, or a Claude key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Pick the model below.</p>
     <label class="fld">Model<select id="aiModel" aria-describedby="aiModelHint"></select></label>
     <p id="aiModelHint" style="font-size:13px;margin-top:-4px">The list follows your key. You can also type any model ID your key can use in the box below.</p>
-    <label class="fld">Other model ID (optional)<input id="aiModelOther" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. gemini-4-carbon"></label>
+    <label class="fld">Other model ID (optional)<input id="aiModelOther" type="text" autocomplete="off" spellcheck="false" placeholder="a model ID your key can use"></label>
     <label class="chk"><input type="checkbox" id="aiRemember"> Keep the key in this tab until I close it</label>
     <div class="dlg-b"><button type="button" class="btn btn-ghost" id="aiCancel">Cancel</button><button type="submit" class="btn btn-main">Run AI check</button></div>
   </form>
@@ -767,12 +762,12 @@ Users love it and engagement grew 3x.
 ## Rollback
 Turn off the feature flag.` },
   hero: { label: "Summer sale", src: `Orders: 120 in May, 150 in June.
-Aisha (Sales Lead) runs the summer sale.
-Ben: the new website is about 2 weeks away.
+Aisha (Sales Lead) runs the sale.
+Ben: website in about 2 weeks.
 Team party on 11 June 2027.`, draft: `# Summer sale
 Orders went from 120 to 150, up 50%.
 Studies show 70% of shoppers buy online.
-Aisha (Head of Sales) runs the summer sale.
+Aisha (Head of Sales) runs the sale.
 The new website is about 2 weeks away.
 Team party on Thursday, 11 June 2027.` },
 };
@@ -961,7 +956,9 @@ const MODEL_KEY = "manti.aiModel";
 function fillModels() {
   const p = aiProvider($("aiKey").value) || "anthropic", sel = $("aiModel"), keep = sel.value || (() => { try { return sessionStorage.getItem(MODEL_KEY) || ""; } catch { return ""; } })();
   const list = AI_MODELS[p];
-  sel.innerHTML = list.map((m) => `<option value="${m.id}">${m.label}</option>`).join("");
+  if (sel.dataset.p && sel.dataset.p !== p) $("aiModelOther").value = ""; // a Claude model ID means nothing to Gemini
+  sel.dataset.p = p;
+  sel.replaceChildren(...list.map((m) => new Option(m.label, m.id)));
   if (list.some((m) => m.id === keep)) sel.value = keep;
 }
 $("aiKey").addEventListener("input", fillModels);

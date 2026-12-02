@@ -67,4 +67,5 @@ for (const x of rows) {
   out.push(`${x.hits.length ? "CAUGHT" : "MISSED"} ${x.c.file} ${x.c.type} L${x.at} [${x.e.kind}] "${x.e.says.slice(0, 50)}"${x.hits.length ? " -> " + [...new Set(x.hits.map((h) => h.check))].join(", ") : ""}`);
 }
 console.log(out.join("\n"));
-console.log(`\n${caught}/${planted} planted mistakes caught (${Math.round((100 * caught) / planted)}%). ${cleanDocs} clean docs: ${falseAlarms} false alarms (errors or warnings), ${cleanNotes} notes.${skippedKeys ? ` (${skippedKeys} key lines skipped: the key itself says the figure is correct.)` : ""}`);
+const all = planted + skippedKeys;
+console.log(`\n${caught}/${planted} planted mistakes caught (${Math.round((100 * caught) / planted)}%)${skippedKeys ? `; counting every key line, ${caught}/${all} (${Math.round((100 * caught) / all)}%)` : ""}. ${cleanDocs} clean docs: ${falseAlarms} false alarms (errors or warnings), ${cleanNotes} notes.${skippedKeys ? ` (${skippedKeys} key lines skipped: the key itself says the figure is correct.)` : ""}`);

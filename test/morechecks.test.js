@@ -311,3 +311,10 @@ test("third outside round: 'rose by 4% to 118%, compared to 114%' is points", ()
   assert.equal(only("percent-points", "Net Dollar Retention rose by 4% to reach 118%, compared to 114% in Q1.", undefined).length, 1);
   assert.equal(only("percent-points", "Churn rose by 25% to 5%, up from 4%.", undefined).length, 0);
 });
+
+test("notes-conflict: review of PR 6, no alarms on faithful hybrid and 'subject to change' docs", () => {
+  const nc = (d, s) => factcheck(d, { source: s, only: ["notes-conflict"] }).findings.length;
+  assert.equal(nc("Engineers may work remotely on Fridays.", "The company is hybrid: 3 days a week in the office."), 0);
+  assert.equal(nc("All roles are fully remote.", "All roles require hybrid attendance."), 1);
+  assert.equal(nc("The change was approved by legal.", "Pricing is subject to change."), 0);
+});

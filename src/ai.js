@@ -80,11 +80,11 @@ const GSCHEMA = {
 
 const userText = (draft, source) => `<notes>\n${source}\n</notes>\n\n<draft>\n${draft}\n</draft>`;
 
-async function errorFrom(res, provider) {
+async function errorFrom(res, provider, model) {
   let detail = "";
   try { const j = await res.json(); detail = j?.error?.message ?? ""; } catch {}
   const bad = res.status === 401 || res.status === 403 || (provider === "gemini" && res.status === 400 && /api key/i.test(detail));
-  const why = bad ? "The API key was not accepted." : res.status === 429 ? "Rate limited: try again in a minute." : res.status === 529 || res.status >= 500 ? "The API is busy: try again shortly." : `The API returned ${res.status}.`;
+  const why = bad ? "The API key was not accepted." : res.status === 429 ? "Rate limited: try again in a minute." : res.status === 529 || res.status >= 500 ? "The API is busy: try again shortly." : res.status === 404 || (res.status === 400 && /model/i.test(detail)) ? `The model "${model}" is not available for this key.` : `The API returned ${res.status}.`;
   return new Error(`${why}${detail ? ` (${detail})` : ""}`);
 }
 
@@ -99,12 +99,13 @@ async function geminiCheck(draft, source, { apiKey, model = GEMINI_MODEL, signal
       generationConfig: { responseMimeType: "application/json", responseSchema: GSCHEMA, maxOutputTokens: 16000 },
     }),
   });
-  if (!res.ok) throw await errorFrom(res, "gemini");
+  if (!res.ok) throw await errorFrom(res, "gemini", model);
   const msg = await res.json();
   if (msg.promptFeedback?.blockReason) throw new Error("The AI declined to check this draft.");
   const cand = msg.candidates?.[0];
-  if (cand?.finishReason === "SAFETY") throw new Error("The AI declined to check this draft.");
-  if (cand?.finishReason === "MAX_TOKENS") throw new Error("The draft is too long for one AI pass. Check it in parts.");
+  if (!cand) throw new Error("The AI returned no answer. Try again, or pick another model.");
+  if (cand.finishReason === "MAX_TOKENS") throw new Error("The draft is too long for one AI pass. Check it in parts.");
+  if (cand.finishReason && cand.finishReason !== "STOP") throw new Error(`The AI declined to check this draft (${cand.finishReason}).`);
   const text = (cand?.content?.parts ?? []).map((p) => p.text ?? "").join("");
   let parsed;
   try { parsed = JSON.parse(text); } catch { throw new Error("The AI reply was not valid JSON."); }
@@ -133,9 +134,10 @@ export async function aiCheck(draft, source, { apiKey, provider, model, browser 
     "content-type": "application/json",
     "x-api-key": apiKey,
     "anthropic-version": "2026-10-21",
-    // if a safety classifier declines, the API retries on a fallback model in the same call
-    "anthropic-beta": "server-side-fallback-2026-07-01",
   };
+  const opus = /opus/i.test(model);
+  // if a safety classifier declines, the API retries on a fallback model in the same call (Opus only)
+  if (opus) headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
   if (browser) headers["anthropic-dangerous-direct-browser-access"] = "true";
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -144,13 +146,14 @@ export async function aiCheck(draft, source, { apiKey, provider, model, browser 
     body: JSON.stringify({
       model,
       max_tokens: 16000,
-      fallbacks: "default",
-      output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+      // effort and the safety fallback are Opus settings; other models get plain structured output
+      ...(opus ? { fallbacks: "default" } : {}),
+      output_config: { ...(opus ? { effort: "medium" } : {}), format: { type: "json_schema", schema: SCHEMA } },
       system: SYSTEM,
       messages: [{ role: "user", content: userText(draft, source) }],
     }),
   });
-  if (!res.ok) throw await errorFrom(res, "anthropic");
+  if (!res.ok) throw await errorFrom(res, "anthropic", model);
   const msg = await res.json();
   if (msg.stop_reason === "refusal") throw new Error("The AI declined to check this draft.");
   if (msg.stop_reason === "max_tokens") throw new Error("The draft is too long for one AI pass. Check it in parts.");

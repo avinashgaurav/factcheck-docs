@@ -8,7 +8,7 @@ const STOP = new Set(("the a an and or of for on in to is are was were be been b
   "yet still any other new initial first release mvp only will would can could should explicitly currently").split(" "));
 const stem = (w) => w.toLowerCase().replace(/(?:ically|ally|ing|ed|ies|es|s|ly)$/, "");
 const words = (s) => (s.toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []).filter((w) => !STOP.has(w) && w.length >= 3);
-const has = (sentenceStems, key) => sentenceStems.some((w) => w === key || (key.length >= 4 && w.startsWith(key)) || (w.length >= 4 && key.startsWith(w)) || (w.length >= 6 && key.length >= 6 && w.slice(0, 5) === key.slice(0, 5)));
+const has = (sentenceStems, key) => sentenceStems.some((w) => w === key || (key.length >= 4 && w.startsWith(key)) || (w.length >= 4 && key.startsWith(w)) || (w.length >= 6 && key.length >= 6 && w.slice(0, 5) === key.slice(0, 5) && Math.min(w.length, key.length) <= 7));
 const GA = (s) => s.replace(/\bGA\b/g, "general availability");
 
 // What the notes say is excluded, not done, or still working.
@@ -63,7 +63,7 @@ function statements(source) {
         if (/\b(?:beyond|other than|except|more than|outside of|apart from)\b/i.test(thing)) break;
         // "No discounts or reseller margins" is two things
         for (const part of thing.split(/\s+(?:or|and|nor)\s+|,\s*/)) {
-          const keys = [...new Set(words(part).map(stem))].filter((k) => k.length >= 3 && !(r.kind === "optional" && GENERIC_SKILL.has(k)) && !(r.kind === "precondition" && /^(?:approv|final|sign-off)/.test(k)));
+          const keys = [...new Set(words(part).map(stem))].filter((k) => k.length >= 3 && !(r.kind === "optional" && GENERIC_SKILL.has(k)) && !(r.kind === "precondition" && /^(?:approv|final|sign-off|chang|availab|term|condition)/.test(k)));
           if (keys.length) out.push({ kind: r.kind, keys, note: raw.trim().replace(/^[-*]\s*/, ""), all: thing.includes(" and ") && r.kind === "excluded" });
         }
         break;
@@ -118,7 +118,8 @@ export function notesConflict(units, ctx) {
 
 // Where people work: the notes say hybrid, the draft says fully remote.
 const MODES = [
-  ["remote", /\b(?:fully remote|remote[- ]first|100% remote|remote (?:roles?|positions?|team|work|across)|work(?:ing)? remotely|all remote)\b/i],
+  // only whole-company phrases: hybrid teams still say "engineers may work remotely on Fridays"
+  ["remote", /\b(?:fully remote|remote[- ]first|100% remote|all remote|remote (?:roles?|positions?) across|(?:roles?|positions?) (?:are|will be) remote)\b/i],
   ["hybrid", /\bhybrid\b/i],
   ["on-site", /\b(?:on-?site|in[- ]office|in the office|office[- ]based|fully in[- ]person)\b/i],
 ];

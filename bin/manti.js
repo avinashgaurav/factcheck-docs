@@ -78,6 +78,7 @@ if (opts.ai) {
   const env = process.env;
   const [apiKey, provider] = env.ANTHROPIC_API_KEY ? [env.ANTHROPIC_API_KEY, "anthropic"] : env.GEMINI_API_KEY || env.GOOGLE_API_KEY ? [env.GEMINI_API_KEY || env.GOOGLE_API_KEY, "gemini"] : [];
   if (!apiKey) die("--ai needs your own key: set ANTHROPIC_API_KEY (Claude) or GEMINI_API_KEY (Gemini)");
+  process.stderr.write(`manti: AI double-check with ${provider === "gemini" ? "Gemini" : "Claude"} (${opts.aiModel || (provider === "gemini" ? GEMINI_MODEL : AI_MODEL)})\n`);
   try {
     extra = await aiCheck(doc, source, { apiKey, provider, model: opts.aiModel });
   } catch (e) {

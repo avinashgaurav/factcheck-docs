@@ -125,8 +125,9 @@ test("fixDraft corrects maths, weekdays, periods and totals, and labels the rest
   const { fixAll } = await import("../src/index.js");
   const src = "Bill went from 42,000 USD to 51,000 USD. Spend is 12,000 USD per month. Launch 15 May 2027.";
   const doc = "Studies show 68% of teams agree.\nThe bill went from 42,000 USD to 51,000 USD, a 30% increase.\nWe spend 12,000 USD per year.\nLaunch on Friday, 15 May 2027.\nThis is guaranteed to work.\n\n| A | B |\n|---|---|\n| x | 1,200 |\n| y | 2,300 |\n| Total | 3,600 |";
-  const { text } = fixAll(doc, (t) => factcheck(t, { source: src, today: "2026-12-01" }).findings);
+  const { text } = fixAll(doc, (t) => factcheck(t, { source: src, today: "2026-12-01" }).findings, 3, { source: src });
   assert.match(text, /^68% \(estimate\) of teams agree\./m);
+  assert.doesNotMatch(text, /21\.4% \(estimate\)/);
   assert.match(text, /a 21\.4% increase/);
   assert.match(text, /12,000 USD per month/);
   assert.match(text, /Saturday, 15 May 2027/);
@@ -134,4 +135,26 @@ test("fixDraft corrects maths, weekdays, periods and totals, and labels the rest
   assert.match(text, /\| Total \| 3,500 \|/);
   const again = factcheck(text, { source: src, today: "2026-12-01" });
   assert.equal(again.counts.error, 0);
+});
+
+test("adversarial: inch marks, unrelated periods, named sources, unsourced dates", async () => {
+  const { fixAll } = await import("../src/index.js");
+  // inch marks are not quotes
+  assert.equal(factcheck('Use a 5" pipe and a 6" pipe for the main line here.', { source: "pipes", only: ["invented-quote"] }).findings.length, 0);
+  // same number, different topic: not a period mismatch
+  assert.equal(factcheck("We drink 20 coffees a day.", { source: "Hosting is 20 USD per month.", only: ["period-mismatch"] }).findings.length, 0);
+  // named source is reported but not deleted by the fixer
+  const doc = "According to Gartner 68% of teams agree.";
+  const fx = fixAll(doc, (t) => factcheck(t, { source: "teams" }).findings, 3, { source: "teams" });
+  assert.match(fx.text, /According to Gartner/);
+  // weekday is only corrected when the date is in the notes
+  const d2 = "Launch on Friday, 15 May 2027.";
+  const notIn = fixAll(d2, (t) => factcheck(t, { source: "launch soon", today: "2026-12-01" }).findings, 3, { source: "launch soon" });
+  assert.match(notIn.text, /Friday/);
+  const isIn = fixAll(d2, (t) => factcheck(t, { source: "launch 15 May 2027", today: "2026-12-01" }).findings, 3, { source: "launch 15 May 2027" });
+  assert.match(isIn.text, /Saturday/);
+  // "certainly not" is left alone
+  assert.equal(factcheck("This is certainly not ready.", { only: ["overclaim"] }).findings.length, 0);
+  // escaped pipes in tables
+  assert.equal(factcheck("| A \\| B | Cost |\n|---|---|\n| x | 1 |\n| Total | 1 |", { only: ["table-total"] }).findings.length, 0);
 });

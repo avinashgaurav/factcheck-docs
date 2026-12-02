@@ -8,7 +8,7 @@ const f = (check, severity, unit, text, message) => ({ check, severity, line: un
 const norm = (s) => s.toLowerCase().replace(/[“”"'‘’]/g, "").replace(/[^a-z0-9%$., ]+/g, " ").replace(/\s+/g, " ").trim();
 
 /** 9. Quoted words that nobody in your notes said. */
-const QUOTE = /[“"]([^“”"]{12,280})[”"]/g;
+const QUOTE = /(?<![\w\d])[“"]([^“”"\n]{12,280})[”"](?!\w)/g;
 export function inventedQuotes(units, ctx) {
   if (!ctx.hasSource) return [];
   const src = norm(ctx.sourceLower);
@@ -32,25 +32,29 @@ const PERIOD = [
   ["quarter", /^\s*(?:\w+\s+){0,2}?(?:per quarter|a quarter|quarterly|each quarter)\b/i],
   ["year", /^\s*(?:\w+\s+){0,2}?(?:per year|a year|\/yr|\/year|annually|annual|yearly|each year|ARR)\b/i],
 ];
+const STOP = new Set("the a an and or of for on in to is are was were be we our it its this that with per each about around roughly usd eur gbp inr dollars".split(" "));
+const topic = (s) => new Set(s.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !STOP.has(w)) ?? []);
 function periodsIn(text) {
   const out = [];
   for (const n of findNumbers(text)) {
     if (n.kind === "duration") continue;
     const after = text.slice(n.end, n.end + 40);
     const hit = PERIOD.find(([, re]) => re.test(after));
-    if (hit) out.push({ ...n, period: hit[0] });
+    if (hit) out.push({ ...n, period: hit[0], words: topic(text) });
   }
   return out;
 }
 export function periodMismatch(units, ctx) {
   if (!ctx.hasSource) return [];
-  const seen = new Map(); // value -> period in source
-  for (const line of ctx.sourceLower.split("\n")) for (const n of periodsIn(line)) if (!seen.has(n.value)) seen.set(n.value, n.period);
+  const seen = []; // { value, period, words } from the source
+  for (const line of ctx.sourceLower.split("\n")) seen.push(...periodsIn(line));
   const out = [];
   for (const u of units) {
     for (const n of periodsIn(u.text.toLowerCase())) {
-      const p = seen.get(n.value);
-      if (p && p !== n.period) {
+      // same value, different period, and the sentences share a topic word ("infra", "licence", "hosting")
+      const hit = seen.find((s) => s.value === n.value && s.period !== n.period && [...n.words].some((w) => s.words.has(w)));
+      const p = hit?.period;
+      if (p) {
         out.push(f("period-mismatch", "error", u, n.raw, `${n.raw} is per ${p} in your notes, but per ${n.period} here.`));
       }
     }
@@ -77,7 +81,7 @@ export function tableTotals(units) {
     cur.push(u); lastLine = u.line;
   }
   for (const t of tables) {
-    const rows = t.map((u) => ({ u, cells: u.text.split("|").slice(1, -1).map((c) => c.trim()) }));
+    const rows = t.map((u) => ({ u, cells: u.text.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim()) }));
     if (rows.length < 3) continue;
     const body = rows.slice(1);
     const ti = body.findIndex((r) => /^\**\s*(grand\s+)?total\b/i.test(r.cells[0] || ""));
@@ -102,7 +106,7 @@ export function tableTotals(units) {
 }
 
 /** 12. Things stated as certain that no plan can promise. */
-const CERTAIN = /\b(guarantee[sd]?|definitely|certainly|undoubtedly|proven to|zero risk|risk[- ]free|no risk|will (?:double|triple|eliminate|solve|fix all|end)|100% (?:sure|certain|guaranteed|accurate|of (?:customers|users|teams)))\b/gi;
+const CERTAIN = /\b(guarantee[sd]?|definitely|undoubtedly|proven to|zero risk|risk[- ]free|no risk|will (?:double|triple|eliminate|fix all)|100% (?:sure|certain|guaranteed|accurate|of (?:customers|users|teams)))\b/gi;
 export function overclaims(units) {
   const out = [];
   for (const u of units) {
@@ -141,17 +145,17 @@ export function missingOwners(units) {
 
 /** 14. Sections a reader expects for this kind of document. */
 const DOC_TYPES = [
-  { type: "PRD", match: /\b(prd|product requirements?|requirements doc|spec)\b/i, need: [["the problem", /problem|why|background|context/i], ["goals or success metrics", /goal|objective|success|metric|kpi/i], ["scope or non-goals", /scope|non-?goals?|requirement|out of scope/i], ["risks", /risk|open question|concern|dependenc/i]] },
+  { type: "PRD", match: /\b(prd|product requirements?|requirements doc)\b/i, need: [["the problem", /problem|why|background|context/i], ["goals or success metrics", /goal|objective|success|metric|kpi/i], ["scope or non-goals", /scope|non-?goals?|requirement|out of scope/i], ["risks", /risk|open question|concern|dependenc/i]] },
   { type: "launch plan", match: /\blaunch\b/i, need: [["the launch date or timeline", /date|timeline|schedule|when|milestone/i], ["owners", /owner|team|dri|who|raci/i], ["risks or rollback", /risk|rollback|roll back|contingenc/i], ["how you'll measure it", /metric|success|kpi|measure/i]] },
   { type: "update", match: /\b(update|status|weekly|monthly|report)\b/i, need: [["a summary", /summary|tl;?dr|highlights?|overview/i], ["risks or blockers", /risk|blocker|issue|concern/i], ["asks or next steps", /ask|decision|next|need/i]] },
 ];
 export function missingSections(units) {
   const headings = units.filter((u) => u.heading);
   if (!headings.length) return [];
-  const title = headings[0];
+  const title = headings.find((h) => /^\s*#\s/.test(h.raw)) ?? headings[0];
   const dt = DOC_TYPES.find((d) => d.match.test(title.text));
   if (!dt) return [];
-  const rest = headings.slice(1).map((h) => h.text).join(" \n ");
+  const rest = headings.filter((h) => h !== title).map((h) => h.text).join(" \n ");
   const out = [];
   for (const [label, re] of dt.need) {
     if (!re.test(rest)) out.push(f("missing-section", "note", title, title.text.replace(/^#+\s*/, ""), `This looks like a ${dt.type} but has no section on ${label}.`));

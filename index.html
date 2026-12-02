@@ -432,7 +432,7 @@ Docs: [link].
 - Raj to set up the scheduler by Thursday`;
 
 let state = { r: null, draft: "", filter: null, fixed: null };
-const check = (t) => factcheck(t, { source: $("source").value });
+const check = (t, source = $("source").value) => factcheck(t, { source });
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600); }
 function mode(m) {
@@ -453,8 +453,9 @@ function highlight(line, items) {
 function run({ keepDiff = false } = {}) {
   const draft = $("draft").value;
   if (!draft.trim()) { mode("paste"); $("draft").focus(); toast("Paste a draft in box 1 first."); return; }
-  const r = check(draft);
-  state = { ...state, r, draft, filter: null };
+  const source = $("source").value;
+  const r = check(draft, source);
+  state = { ...state, r, draft, source, filter: null };
   if (!keepDiff) { state.fixed = null; $("mDiff").disabled = true; }
   $("report").classList.remove("idle"); $("copybox").hidden = true;
   const n = r.findings.length, e = r.counts.error;
@@ -525,12 +526,14 @@ function diffLine(a, b) {
 
 function fixIt() {
   if (!state.r) return;
-  const before = state.draft;
-  const { text, changes, left } = fixAll(before, (t) => check(t).findings);
+  const before = state.draft, source = state.source;
+  const { text, changes, left } = fixAll(before, (t) => check(t, source).findings, 3, { source });
   if (!changes.length) { toast("Nothing Manti can fix on its own. The rest needs you."); return; }
+  const prevFixed = state.fixed;
   $("draft").value = text;
   run({ keepDiff: true });
-  state.fixed = { before, text };
+  // keep the very first original so Undo after several fixes goes all the way back
+  state.fixed = { before: prevFixed && prevFixed.text === before ? prevFixed.before : before, text };
   const A = before.replace(/\r\n?/g, "\n").split("\n"), B = text.split("\n");
   $("diff").innerHTML = B.map((line, i) => {
     const changed = A[i] !== line;

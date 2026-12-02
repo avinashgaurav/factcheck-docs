@@ -120,7 +120,7 @@ export function overclaims(units) {
 
 /** 13. Action items with no owner and no date. */
 const ACTION_HEAD = /^\s*#{1,6}\s*(next steps?|action items?|actions|to-?dos?|follow[- ]?ups?|owners?)\b/i;
-const HAS_OWNER = /@\w+|\bowner\s*:|\b(?:dri|assignee)\b|\((?:[A-Z][a-z]+)\)|(?:^|[-*]\s+|:\s*)[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\s*(?:to|will|owns|:|-|–)\s/;
+const HAS_OWNER = /@\w+|\bowner\s*:|\b(?:dri|assignee)\b|\((?:[A-Z][a-z]+)\)|(?:^|[-*]\s+|:\s*)[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\s*(?:to|will|owns|:|-|–)\s|^[A-Z][a-z]+\s+(?:[a-z]+s|is|has)\s/;
 const HAS_WHEN = /\bby\s+\w+|\b(?:eod|eow|eom|eoq|today|tomorrow|this week|next week|asap)\b|\bQ[1-4]\b|\b(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b/i;
 export function missingOwners(units) {
   const out = [];

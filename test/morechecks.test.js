@@ -139,3 +139,9 @@ test("Fix never hides a claim: dropping a fake source marks its figure; invented
   assert.match(text, /"this saves a full day every week"/);
   assert.ok(left.some((x) => x.check === "invented-quote"));
 });
+
+test("examples-driven fixes: duration scale, title words, 'Maya sends' has an owner", () => {
+  assert.equal(only("scale-mismatch", "Each export takes about 2.5 minutes today.", "Export today takes about 25 minutes per report.").length, 1);
+  assert.equal(factcheck("Raj (Head of Engineering) agrees.", { source: "Raj said yes", only: ["invented-name"] }).findings.length, 0);
+  assert.equal(factcheck("## Owners\n- Maya sends the launch email by 27 Feb.", { only: ["missing-owner"] }).findings.length, 0);
+});

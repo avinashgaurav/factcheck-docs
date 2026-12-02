@@ -56,7 +56,12 @@ export function sourceValues(sourceText) {
   for (const line of sourceText.split(/\n/)) {
     for (const n of findNumbers(line)) values.push(n.value);
     // Also accept small counts and years from the source, so they can be derived from.
-    for (const m of stripUrls(line).matchAll(/\d+(?:\.\d+)?/g)) values.push(parseFloat(m[0]));
+    // but not labels and years: Q2, H1, v2 and 2026 are not quantities, and using them lets almost anything "derive"
+    for (const m of stripUrls(line).matchAll(/(?<![A-Za-z\d.])\d+(?:\.\d+)?(?![\d])/g)) {
+      const v = parseFloat(m[0]);
+      if (Number.isInteger(v) && v >= 1900 && v <= 2100) continue;
+      values.push(v);
+    }
   }
   return [...new Set(values)];
 }

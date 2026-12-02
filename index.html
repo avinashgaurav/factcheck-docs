@@ -101,12 +101,19 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .cta .alt { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; color: var(--soft); font-size: 15px; }
 .cta .alt code { font: 600 14px var(--f-mono); color: var(--ink); padding: 4px 8px; border-radius: 8px; background: var(--glass-hi); border: 1px solid var(--line); }
 .cta .alt:hover code { border-color: var(--teal); }
+.phone-demo { display: none; margin-top: var(--s5); padding: var(--s4); border-radius: var(--r-md); font: 13px/1.9 var(--f-mono); color: var(--soft); }
+.phone-demo .pd-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.phone-demo .kind { font: 700 11px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.phone-demo .pd-score { font: 800 26px var(--f-display); color: var(--ok); } .phone-demo .pd-score s { color: var(--err); font-size: 18px; margin-right: 4px; }
+.phone-demo s { color: var(--err); background: var(--err-bg); border-radius: 4px; padding: 0 3px; text-decoration-thickness: 2px; }
+.phone-demo ins { color: var(--ok); background: var(--ok-bg); border-radius: 4px; padding: 0 3px; text-decoration: none; font-weight: 600; }
 .trust { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: var(--s5); list-style: none; padding: 0; font-size: 14px; color: var(--soft); }
 .trust li { display: inline-flex; align-items: center; gap: 7px; }
 .trust li::before { content: ""; width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--ok-bg) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><path d='M4 7.2 6.1 9.3 10 5' stroke='%2310b981' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / 14px no-repeat; }
 .trust b { color: var(--ink); }
 
 /* hero demo: one floating glass page, scanned, flagged, then fixed (8s loop) */
+.demo { cursor: pointer; }
 .demo { position: relative; height: 560px; perspective: 1400px; --rx: 6deg; --ry: -14deg; }
 .scene { position: absolute; inset: 56px 40px 24px 24px; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s ease-out; }
 .float { position: absolute; inset: 0; transform-style: preserve-3d; animation: float 6s ease-in-out infinite; }
@@ -165,6 +172,12 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .app-body { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--s3); height: 720px; }
 .btn-text { border: 0; background: none; padding: 10px 12px; font-weight: 600; font-size: 14.5px; color: var(--soft); border-radius: 999px; }
 .btn-text:hover { color: var(--ink); background: var(--glass); }
+.exsel { position: relative; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.exsel::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); margin-left: 4px; }
+.exsel select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.exsel:focus-within { outline: 3px solid var(--teal); outline-offset: 2px; }
+.more-acts { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
+.more-acts .btn-text { font-size: 13px; padding: 4px 10px; }
 .dots { display: inline-flex; gap: 7px; margin-right: var(--s3); } .dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
 .dots i:nth-child(1) { background: #fb7185; } .dots i:nth-child(2) { background: #fde047; } .dots i:nth-child(3) { background: #5eead4; }
 .bar-l { display: flex; align-items: center; }
@@ -315,7 +328,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 @media (max-width: 600px) {
   .top nav { display: none; } .logo { font-size: 18px; } .logo small { display: none; }
   .hero { padding-top: var(--s4); }
-  .demo { display: none; }
+  .demo { display: none; } .phone-demo { display: block; }
   .app-bar { gap: var(--s2); }
   .seg { width: 100%; justify-content: space-between; } .seg button { flex: 1; padding: 7px 8px; }
   .bar-r { width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; } .dots { display: none; } .bar-l { width: 100%; }
@@ -371,10 +384,17 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <h1 aria-label="Catch what the AI made up, before your boss does.">Catch what the AI <span class="squiggle"><span class="rot" id="rot" aria-hidden="true">made up,</span><svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 30 2, 50 20, 80 10 S 130 2, 160 12 S 190 16, 198 8"/></svg></span> before your boss does.</h1>
     <p class="lede">Paste the AI's draft and the notes you gave it. Manti checks every number, name, quote, source and date against your notes, shows you what doesn't match, and fixes what it can in one click.</p>
     <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><button class="alt" id="npx" title="Copy the command">or run <code>npx manti</code></button></div>
+    <div class="phone-demo glass" aria-hidden="true">
+      <div class="pd-top"><span class="kind">AI draft, checked</span><span class="pd-score"><s>36</s> 96</span></div>
+      <p>a <s>30%</s> <ins>21.4%</ins> rise</p>
+      <p><s>Studies show</s> 68% <ins>(estimate)</ins></p>
+      <p>Priya (<s>VP</s> <ins>PM</ins>) owns it</p>
+      <p><s>Friday</s> <ins>Saturday</ins>, 15 May 2027</p>
+    </div>
     <ul class="trust"><li><span><b>23</b> checks</span></li><li>Word, PDF or text</li><li>Nothing leaves your browser</li><li>Free and open source</li></ul>
   </div>
 
-  <div class="demo" id="demo" aria-hidden="true">
+  <div class="demo" id="demo" aria-hidden="true" title="Click to run this draft in the checker">
     <div class="scene"><div class="float">
       <div class="sheet glass">
         <p class="kind">AI draft</p>
@@ -399,7 +419,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         <p>Launch planned for 15 May 2027.</p>
       </div>
       <div class="result glass">
-        <div class="top"><span class="lbl">Score</span><span class="swap"><span class="n bef">37</span><span class="n aft">97</span></span></div>
+        <div class="top"><span class="lbl">Score</span><span class="swap"><span class="n bef">36</span><span class="n aft">96</span></span></div>
         <span class="fixbtn">Fix my draft</span>
       </div>
       <svg class="manti"><use href="#manti"/></svg>
@@ -412,7 +432,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     <div class="app-bar">
       <div class="bar-l"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><div class="seg" role="group" aria-label="View"><button id="mPaste" aria-pressed="false">Paste</button><button id="mReport" aria-pressed="true">Report</button><button id="mDiff" aria-pressed="false" disabled>Changes</button></div></div>
       <div class="bar-r">
-        <button class="btn-text" id="example">Try an example</button>
+        <label class="btn-text exsel">Examples<select id="exPick" aria-label="Load an example"><option value="">Examples</option><option value="update">Exec update</option><option value="prd">PRD</option><option value="launch">Launch plan</option></select></label>
         <button class="btn-text" id="clear">Start blank</button>
         <button class="btn btn-main" id="run">Check it <kbd>⌘↵</kbd></button>
       </div>
@@ -450,7 +470,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         <div class="filters" id="filters" role="group" aria-label="Filter by kind"></div>
         <div class="list" id="list"></div>
         <div class="copybox" id="copybox" hidden><p>Your browser blocked copying. Select all and copy:</p><textarea id="copyText" readonly aria-label="Text to copy"></textarea></div>
-        <div class="actions"><button class="btn btn-main" id="fix">Fix my draft</button><button class="btn btn-ghost" id="copy">Copy as comments</button><button class="ai-btn" id="aiOpen">+ AI double-check <small>with your own key</small></button></div>
+        <div class="actions"><button class="btn btn-main" id="fix">Fix my draft</button><button class="btn btn-ghost" id="summary">Copy summary</button><div class="more-acts"><button class="btn-text" id="copy">Copy every comment</button><button class="btn-text" id="share">Copy share link</button></div><button class="ai-btn" id="aiOpen">+ AI double-check <small>with your own key</small></button></div>
       </aside>
     </div>
   </div>
@@ -539,14 +559,14 @@ const plain = (m) => m
   .replace(/ is not in your input, not computed from it, and not labelled as an assumption or target\./, " isn't in your notes and can't be worked out from them. If it's an estimate or target, say so.")
   .replace(/your input gives/g, "your notes give").replace(/your input/g, "your notes");
 
-const EX_SRC = `Notes from the Q3 review call, 12 Nov 2026
+const EXAMPLES = {
+  update: { label: "Exec update", src: `Notes from the Q3 review call, 12 Nov 2026
 Revenue was $42k in Q2 and $51k in Q3.
 Trial-to-paid conversion went from 20% to 25% after the new onboarding.
 4 customers asked for a scheduled CFO email report. Acme said "we paste the export into an email every Monday".
 Priya (PM) owns the launch. Lee: the build is about 8 days.
 Reporting infra costs $1,500 per month.
-Launch planned for 15 May 2027.`;
-const EX_DRAFT = `# Q3 update: CFO email report
+Launch planned for 15 May 2027.`, draft: `# Q3 update: CFO email report
 
 ## Summary
 Revenue went from $42k to $51k, a 30% rise.
@@ -570,7 +590,63 @@ We launch on Friday, 15 May 2027.
 
 ## Next steps
 - Write the email template
-- Lee to set up the scheduler by Friday`;
+- Lee to set up the scheduler by Friday` },
+  prd: { label: "PRD", src: `Discovery notes, Nov 2026 (Sana, Raj, Lee)
+Interviewed 12 finance admins. 9 of 12 export to Excel every week.
+Export today takes about 25 minutes per report.
+Raj (Engineering Manager): the xlsx export is about 3 days, a scheduled email is about 8 days.
+Support tickets about exports: 140 in Q3, up from 90 in Q2.
+Goal: cut export time to under 5 minutes.`, draft: `# PRD: One-click Excel export
+
+## Problem
+We interviewed 12 finance admins and 9 of 12 (85%) export to Excel every week.
+Each export takes about 2.5 minutes today.
+Support tickets about exports rose from 90 to 140, up 40%.
+Research shows that 70% of finance teams abandon tools without Excel export.
+
+## Goals
+- Cut export time to under 5 minutes.
+- Increase weekly active admins significantly.
+
+## Scope
+Raj (Head of Engineering) estimates the xlsx export at about 3 days.
+A scheduled email is out of scope for v1.
+
+## Risks
+- [TBD]` },
+  launch: { label: "Launch plan", src: `Launch sync, 20 Nov 2026
+Beta: 40 accounts. 31 of them used the report at least once.
+Paid launch on 2 March 2027 (a Tuesday). Pricing: $49 per month per workspace.
+Owners: Maya (marketing) does the email, Tom (support) does the help article.
+Rollback: turn off the feature flag.`, draft: `# Launch plan: Scheduled CFO report
+
+## Timeline
+- Beta wraps up 20 Nov 2026.
+- Paid launch on Monday, 2 March 2027.
+
+## Pricing
+$49 per year per workspace.
+
+## Results so far
+31 of 40 beta accounts (82%) used the report, and it is guaranteed to cut churn.
+Users love it and engagement grew 3x.
+
+## Owners
+- Maya sends the launch email by 27 Feb.
+- Write the help article
+
+## Rollback
+Turn off the feature flag.` },
+  hero: { label: "Launch note", src: `Revenue: $42k in Q2, $51k in Q3.
+Priya (PM) owns the launch.
+Lee: the build is about 8 days.
+Launch planned for 15 May 2027.`, draft: `# Launch note: CFO email report
+Revenue went from $42k to $51k, a 30% rise.
+Studies show 68% of CFOs prefer email.
+Priya (VP) owns the launch.
+The build takes about 8 days.
+We launch on Friday, 15 May 2027.` },
+};
 
 let state = { r: null, draft: "", filter: null, fixed: null, extra: null };
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -774,12 +850,53 @@ $("list").addEventListener("click", (e) => { const b = e.target.closest(".item")
 $("run").addEventListener("click", () => run());
 $("fix").addEventListener("click", fixIt);
 $("copy").addEventListener("click", copyComments);
+// "Before you send": score now, score after Fix, and the three things that matter most
+$("summary").addEventListener("click", () => {
+  if (!state.r) return;
+  const r = state.r, n = r.findings.length;
+  if (!n) { copy(`Manti: ${r.score}/100. Nothing to fix.`, "Summary copied."); return; }
+  const after = check(fixAll(state.draft, (t) => check(t, state.source).findings, 3, { source: state.source }).text, state.source).score;
+  const top = r.findings.slice().sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.line - b.line).slice(0, 3);
+  const text = [
+    `Manti checked this draft${r.sourceChecks ? " against the notes" : ""}: ${r.score}/100 (${r.counts.error} likely wrong, ${r.counts.warning} to check, ${r.counts.note} to tidy).${after > r.score ? ` Fix my draft takes it to ${after}.` : ""}`,
+    "Fix before sending:",
+    ...top.map((x, i) => `${i + 1}. Line ${x.line}: ${plain(x.message)}`),
+    n > 3 ? `Plus ${n - 3} more.` : "",
+  ].filter(Boolean).join("\n");
+  copy(text, "Summary copied. Paste it into Slack or the doc.");
+});
+// share link: the draft and notes are compressed into the part of the URL after #, which browsers never send to a server
+const b64 = { enc: (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), dec: (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) };
+async function pack(obj) {
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if (!("CompressionStream" in window)) return "u." + b64.enc(raw);
+  const buf = await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
+  return "z." + b64.enc(new Uint8Array(buf));
+}
+async function unpack(str) {
+  const [kind, data] = [str.slice(0, 1), str.slice(2)];
+  let bytes = b64.dec(data);
+  if (kind === "z") bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function loadShared() {
+  const m = /^#r=(.+)$/.exec(location.hash);
+  if (!m) return false;
+  try { const { d, s } = await unpack(m[1]); $("draft").value = d ?? ""; $("source").value = s ?? ""; run(); toast("Opened a shared report. It was never uploaded anywhere."); return true; }
+  catch { toast("That share link is broken. Showing an example instead."); return false; }
+}
+$("share").addEventListener("click", async () => {
+  if (!state.r) return;
+  const url = `${location.origin}${location.pathname}#r=${await pack({ d: state.draft, s: state.source })}`;
+  copy(url, url.length > 8000 ? "Link copied. It's long because it holds the whole draft." : "Link copied. The draft and notes live in the link itself, not on a server.");
+});
 $("copyFixed").addEventListener("click", () => state.fixed && copy(state.fixed.text, "Fixed draft copied."));
 $("undo").addEventListener("click", () => { if (!state.fixed) return; $("draft").value = state.fixed.before; run(); toast("Undone. Back to your original draft."); });
 $("mPaste").addEventListener("click", () => mode("paste"));
 $("mReport").addEventListener("click", () => { if (state.r) mode("report"); else run(); });
 $("mDiff").addEventListener("click", () => { if (state.fixed) mode("diff"); });
-$("example").addEventListener("click", () => { $("draft").value = EX_DRAFT; $("source").value = EX_SRC; run(); });
+function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); }
+$("exPick").addEventListener("change", (e) => { if (e.target.value) loadExample(e.target.value); e.target.value = ""; });
 $("clear").addEventListener("click", () => {
   $("draft").value = ""; $("source").value = ""; state = { r: null, draft: "", filter: null, fixed: null };
   $("report").classList.add("idle"); $("copybox").hidden = true; $("mDiff").disabled = true;
@@ -841,6 +958,13 @@ if (!REDUCE) {
   }, 2600);
 }
 
+// the hero demo is a real doc: click it to load it into the checker and watch Fix run
+$("demo").addEventListener("click", () => {
+  loadExample("hero");
+  $("try").scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "start" });
+  setTimeout(fixIt, REDUCE ? 0 : 900);
+});
+
 // 3D tilt: the hero scene follows the pointer
 const fine = matchMedia("(pointer: fine)").matches && !REDUCE;
 if (fine) {
@@ -848,7 +972,9 @@ if (fine) {
   addEventListener("pointermove", (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; demo.style.setProperty("--ry", `${-14 + x * 12}deg`); demo.style.setProperty("--rx", `${6 - y * 8}deg`); }, { passive: true });
 }
 
-$("draft").value = EX_DRAFT; $("source").value = EX_SRC; run();
+// a shared report link (#r=...) opens that draft and notes; otherwise the exec update example
+loadShared().then((ok) => { if (!ok) loadExample("update"); });
+addEventListener("hashchange", () => loadShared());
 </script>
 </body>
 </html>

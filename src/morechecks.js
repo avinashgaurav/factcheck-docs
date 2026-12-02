@@ -40,8 +40,9 @@ export function scaleMismatch(units, ctx) {
     if (u.heading) continue;
     const words = topicWords(u.text);
     for (const n of findNumbers(u.text)) {
-      if (n.kind === "duration" || isSupported(n, ctx.derived)) continue;
-      const hit = src.find((s) => (s.kind === n.kind || s.kind === "count" || n.kind === "count") && overlap(words, s.words) > 0 &&
+      if (isSupported(n, ctx.derived)) continue;
+      // durations only compare with durations ("2.5 minutes" vs "25 minutes")
+      const hit = src.find((s) => (n.kind === "duration" ? s.kind === "duration" : s.kind === n.kind || s.kind === "count" || n.kind === "count") && overlap(words, s.words) > 0 &&
         FACTORS.some((k) => close(n.value, s.value * k) || close(n.value * k, s.value)));
       if (!hit) continue;
       const k = Math.round(Math.max(n.value / hit.value, hit.value / n.value));

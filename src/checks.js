@@ -171,7 +171,7 @@ const COMMON = new Set(
     "Notes Note Option Options Recommendation Decision Decisions Metric Metrics Success Timeline Milestone Milestones Dependencies Dependency Appendix Overview Objective Objectives Key Results Result " +
     "Must Should Could Won't Will Can Need Needs Done Open Closed Blocked Ready Launch Product Engineering Design Marketing Sales Support Legal Finance Security Data Ops Customer Customers User Users Team Teams " +
     "Before After During Phase Week Month Quarter Year Day Days Weeks Months Given Then And Story Stories Acceptance Criteria Epic Feature Features Out In Non Functional Requirements Requirement Open Questions Question " +
-    "Here There Please Thanks Hi Hello Dear Best Regards").split(" "),
+    "Here There Please Thanks Hi Hello Dear Best Regards Head Director Manager Lead Chief Officer President Principal Senior Staff").split(" "),
 );
 
 /** 5. Proper names (people, customers, tools, competitors) that the input never mentions. */

@@ -58,6 +58,14 @@ export function factcheck(doc, opts = {}) {
     if (!check) throw new Error(`Unknown check: ${name}. Known: ${Object.keys(CHECKS).join(", ")}`);
     findings.push(...check(units, ctx));
   }
+  // one wrong number, one finding: when a specific check explains a figure (wrong maths, a total, a 10x slip),
+  // drop the generic "not in your notes" flag for that same figure on that line
+  const SPECIFIC = new Set(["math-error", "table-total", "scale-mismatch", "percent-points", "period-mismatch", "rounding-drift", "count-mismatch"]);
+  for (let k = findings.length - 1; k >= 0; k--) {
+    const x = findings[k];
+    if (x.check !== "unsourced-number") continue;
+    if (findings.some((y) => SPECIFIC.has(y.check) && y.line === x.line && (y.text.includes(x.text) || y.message.includes(x.text)))) findings.splice(k, 1);
+  }
   const extra = opts.extra ?? [];
   findings.push(...extra);
   findings.sort((a, b) => a.line - b.line || WEIGHT[b.severity] - WEIGHT[a.severity]);

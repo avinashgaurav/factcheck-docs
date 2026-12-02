@@ -206,3 +206,22 @@ test("review fixes: long unbroken text stays fast; fix replacements are literal"
   const out = fixDraft("cost 5M here", [{ check: "scale-mismatch", severity: "error", line: 1, text: "5M", message: "", suggest: { from: "5M", to: "$&$& cost" } }]);
   assert.equal(out.text, "cost $&$& cost here");
 });
+
+test("accuracy round 3: restatements, approximations, claims before or after a pair, and more phrasings", () => {
+  const has = (doc, check, src) => factcheck(doc, { source: src, only: [check], today: "2026-12-02" }).findings.length;
+  assert.equal(has("Net revenue churn fell to 2.6% this quarter.\n\nRecap: net revenue churn at 3.1%.", "contradiction"), 1);
+  assert.equal(has("Gross margin came in at 74%.\n\nGross margin came in at 74% for the period.", "contradiction"), 0);
+  assert.equal(has("Revenue grew from $1.84M to $2.07M, up nearly 20% on Q2.", "math-error"), 1);
+  assert.equal(has("Revenue grew from $1.84M to $2.07M, up about 12% on Q2.", "math-error"), 0);
+  assert.equal(has("1,320 of 9,800 active merchants (nearly 20%) saw failures.", "math-error"), 1);
+  assert.equal(has("Activation went up 16%, from 35.1% to 38.6%.", "math-error"), 1);
+  assert.equal(has("Activation rose from 35.1% to 38.6%.\nThat is a 16% increase.", "math-error"), 1);
+  assert.equal(has("Activation rose from 35.1% to 38.6%.\nThat is a 10% increase.", "math-error"), 0);
+  assert.equal(has("Launch moved to 12/22/2026.", "date-error", "Launch planned for 15 December 2026."), 1);
+  assert.equal(has("Sam told us 'the export is the only reason we renewed this year'.", "invented-quote", "Sam: export matters."), 1);
+  assert.equal(has("Globex has asked for the same thing.", "invented-name", "Acme asked for export."), 1);
+  assert.equal(has("Reporting has improved.", "invented-name", "Reports got faster."), 0);
+  assert.equal(has("Feedback has been overwhelmingly positive.", "vague-claim"), 1);
+  assert.equal(has("We need to double-click on this and align on a north star.", "readability"), 3);
+  assert.equal(has("Churn slipped from 3.2% to 3.9%.", "direction-flip"), 1);
+});

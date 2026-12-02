@@ -28,8 +28,8 @@ function facts(ctx) {
 
 /** 15. Right digits, wrong size: 1.2M in the notes, 12M here; 200 ms in the notes, 200 s here. */
 const FACTORS = [10, 100, 1000, 1e6, 1e9];
-const UNIT_RE = /(\d[\d,]*(?:\.\d+)?)[\s-]?(ms|milliseconds?|secs?|seconds?|s|mins?|minutes?|hrs?|hours?|kb|mb|gb|tb)\b/gi;
-const UNIT_GROUP = { ms: "ms", millisecond: "ms", milliseconds: "ms", s: "s", sec: "s", secs: "s", second: "s", seconds: "s", min: "min", mins: "min", minute: "min", minutes: "min", hr: "h", hrs: "h", hour: "h", hours: "h", kb: "KB", mb: "MB", gb: "GB", tb: "TB" };
+const UNIT_RE = /(\d[\d,]*(?:\.\d+)?)[\s-]?(ms|milliseconds?|secs?|seconds?|s|mins?|minutes?|hrs?|hours?|days?|weeks?|kb|mb|gb|tb)\b/gi;
+const UNIT_GROUP = { ms: "ms", millisecond: "ms", milliseconds: "ms", s: "s", sec: "s", secs: "s", second: "s", seconds: "s", min: "min", mins: "min", minute: "min", minutes: "min", hr: "h", hrs: "h", hour: "h", hours: "h", day: "d", days: "d", week: "w", weeks: "w", kb: "KB", mb: "MB", gb: "GB", tb: "TB" };
 const unitsIn = (t) => [...t.matchAll(UNIT_RE)].map((m) => ({ raw: m[0], value: parseFloat(m[1].replace(/,/g, "")), unit: UNIT_GROUP[m[2].toLowerCase()] }));
 export function scaleMismatch(units, ctx) {
   if (!ctx.hasSource) return [];
@@ -40,13 +40,15 @@ export function scaleMismatch(units, ctx) {
     if (u.heading) continue;
     const words = topicWords(u.text);
     for (const n of findNumbers(u.text)) {
-      if (isSupported(n, ctx.derived)) continue;
+      // computable figures are fine unless they are exactly 10x, 100x or 1000x a figure the notes give for the same thing
+      const derivable = isSupported(n, ctx.derived);
+      if (derivable && ctx.values.some((v) => close(v, n.value))) continue;
       // durations only compare with durations ("2.5 minutes" vs "25 minutes")
-      const hit = src.find((s) => (n.kind === "duration" ? s.kind === "duration" : s.kind === n.kind || s.kind === "count" || n.kind === "count") && overlap(words, s.words) > 0 &&
-        FACTORS.some((k) => close(n.value, s.value * k) || close(n.value * k, s.value)));
+      const hit = src.find((s) => (n.kind === "duration" ? s.kind === "duration" : s.kind === n.kind || (!derivable && (s.kind === "count" || n.kind === "count"))) && overlap(words, s.words) > 0 &&
+        (derivable ? [10, 100, 1000] : FACTORS).some((k) => close(n.value, s.value * k) || close(n.value * k, s.value)));
       if (!hit) continue;
       const k = Math.round(Math.max(n.value / hit.value, hit.value / n.value));
-      out.push(f("scale-mismatch", "error", u, n.raw, `${n.raw} is ${hit.raw} in your notes: ${k}x ${n.value > hit.value ? "too big" : "too small"}.`, { from: n.raw, to: hit.raw }));
+      out.push(f("scale-mismatch", derivable ? "warning" : "error", u, n.raw, `${n.raw} is ${hit.raw} in your notes: ${k}x ${n.value > hit.value ? "too big" : "too small"}.`, { from: n.raw, to: hit.raw }));
     }
     for (const m of unitsIn(u.text)) {
       // same number, different unit: topic words must match, unless that number appears with a unit only once in the notes
@@ -57,7 +59,7 @@ export function scaleMismatch(units, ctx) {
   }
   return out;
 }
-const sameKind = (a, b) => ["ms", "s", "min", "h"].includes(a) === ["ms", "s", "min", "h"].includes(b);
+const sameKind = (a, b) => ["ms", "s", "min", "h", "d", "w"].includes(a) === ["ms", "s", "min", "h", "d", "w"].includes(b);
 
 /** 16. Rounding that changes the story: 38.6% in the notes becomes "nearly 50%". */
 const APPROX = /(?:\b(just under|just over|nearly|almost|close to|about|around|roughly|approximately|more than|over|above|at least|less than|under|below)\b|(~))\s*([$€£₹]?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|billion)\b)?\s?%?)/gi;
@@ -102,7 +104,7 @@ export function roundingDrift(units, ctx) {
 
 /** 17. Percent vs percentage points: 20% to 25% is 5 points, a 25% rise. */
 const FROM_TO = /(\d+(?:\.\d+)?)\s?%\s*(?:[a-z]+\s+){0,3}?(?:to|→|->)\s*(\d+(?:\.\d+)?)\s?%/gi;
-const CHANGE = /(?:\b(?:up|down|rose|fell|grew|dropped|increased|decreased|improved|declined|climbed|jumped|lifted|gained|lost|by|a|an)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s?%(?!\s*(?:points?|pts?|pp)\b))|(?:(\d+(?:\.\d+)?)\s?%\s+(?:increase|rise|growth|jump|drop|decrease|decline|fall|lift|gain|improvement|uplift)\b)/gi;
+const CHANGE = /(?:\b(?:up|down|rose|fell|grew|dropped|increased|decreased|improved|declined|climbed|jumped|lifted|gained|lost|by|a|an)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s?%(?!\s*(?:points?|pts?|pp)\b))|(?:(\d+(?:\.\d+)?)\s?%\s+(?:increase|rise|growth|jump|drop|decrease|decline|fall|lift|gain|improvement|uplift)\b)|(?:\b(?:increase|rise|gain|lift|jump|drop|decrease|decline|fall|improvement) of\s+(\d+(?:\.\d+)?)\s?%(?!\s*(?:points?|pts?|pp)\b))/gi;
 function pairsIn(text) {
   return [...text.matchAll(FROM_TO)].map((m) => ({ a: +m[1], b: +m[2] })).filter((p) => p.a > 0);
 }
@@ -114,7 +116,7 @@ export function percentPoints(units, ctx) {
     const own = pairsIn(u.text);
     const words = topicWords(u.text);
     for (const m of u.text.matchAll(CHANGE)) {
-      const raw = m[1] ?? m[2];
+      const raw = m[1] ?? m[2] ?? m[3];
       const x = +raw;
       const p = own.find((q) => close(Math.abs(q.b - q.a), x, 0.01)) ??
         (own.length ? null : srcPairs.find((q) => close(Math.abs(q.b - q.a), x, 0.01) && overlap(words, q.words) > 0));
@@ -129,8 +131,8 @@ export function percentPoints(units, ctx) {
 }
 
 /** 18. The notes say it went down; the draft says it went up. */
-const UP = /\b(rose|risen|rises|increased|increases|grew|grown|jumped|climbed|gained|higher|up(?=\s+(?:by\s+)?[$€£₹]?\d|\s+from))\b/i;
-const DOWN = /\b(fell|fallen|falls|dropped|drops|declined|decreased|decreases|shrank|shrunk|lower|cut|down(?=\s+(?:by\s+)?[$€£₹]?\d|\s+from))\b/i;
+const UP = /\b(rose|risen|rises|increased|increases|grew|grown|jumped|climbed|gained|higher|edged up|ticked up|crept up|surged|soared|up(?=\s+(?:by\s+)?[$€£₹]?\d|\s+from))\b/i;
+const DOWN = /\b(fell|fallen|falls|dropped|drops|declined|decreased|decreases|shrank|shrunk|lower|cut|slipped|slid|dipped|eased|edged down|ticked down|plunged|tumbled|down(?=\s+(?:by\s+)?[$€£₹]?\d|\s+from))\b/i;
 function direction(text) {
   const m = text.match(/from\s+[$€£₹]?([\d,]+(?:\.\d+)?)\s*(?:k|m|%)?\s*(?:[a-z]+\s+){0,3}?to\s+[$€£₹]?([\d,]+(?:\.\d+)?)/i);
   // "from 88 to 92% ... to 71%" is a range, not a change
@@ -247,7 +249,7 @@ const JARGON = [
   [/\butili[sz](e|es|ed|ing)\b/gi, (m) => ({ e: "use", es: "uses", ed: "used", ing: "using" })[m[1].toLowerCase()]],
   [/\bleverag(e|es|ed|ing)(?=\s+(?:our|the|this|these|its|their|a|an|existing|AI|data|[a-z]+'s)\b)/gi, (m) => ({ e: "use", es: "uses", ed: "used", ing: "using" })[m[1].toLowerCase()]],
   [/\bin order to\b/gi, () => "to"], [/\bdue to the fact that\b/gi, () => "because"], [/\bat this point in time\b/gi, () => "now"],
-  [/\bcircle back\b/gi, () => "follow up"], [/\blow[- ]hanging fruit\b/gi, () => "quick wins"], [/\bmove the needle\b/gi, () => "make a real difference"],
+  [/\bcircle back\b/gi, () => "follow up"], [/\bdouble[- ]click (?:on|into)\b/gi, () => "look closer at"], [/\bnorth star\b/gi, () => "main goal"], [/\balign on\b/gi, () => "agree on"], [/\btouch base\b/gi, () => "check in"], [/\btake (?:this|it) offline\b/gi, () => "discuss it separately"], [/\bunlock (?:value|growth)\b/gi, () => "create value"], [/\blow[- ]hanging fruit\b/gi, () => "quick wins"], [/\bmove the needle\b/gi, () => "make a real difference"],
   [/\boperationali[sz]e\b/gi, () => "put into practice"], [/\bactionable insights\b/gi, () => "findings"], [/\bgoing forward\b/gi, () => "from now on"],
   [/\bvalue[- ]add\b/gi, () => "benefit"], [/\bideate\b/gi, () => "brainstorm"],
   [/\b(synerg(?:y|ies)|paradigm shift|holistic|best[- ]of[- ]breed|boil the ocean|thought leadership)\b/gi, () => null],

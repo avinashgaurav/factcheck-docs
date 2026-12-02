@@ -8,14 +8,14 @@ const f = (check, severity, unit, text, message) => ({ check, severity, line: un
 const norm = (s) => s.toLowerCase().replace(/[“”"'‘’]/g, "").replace(/[^a-z0-9%$., ]+/g, " ").replace(/\s+/g, " ").trim();
 
 /** 9. Quoted words that nobody in your notes said. */
-const QUOTE = /(?<![\w\d])[“"]([^“”"\n]{12,280})[”"](?!\w)/g;
+const QUOTE = /(?<![\w\d])[“"]([^“”"\n]{12,280})[”"](?!\w)|(?<=^|[\s(:])[‘']([^‘’'\n]{12,280})[’'](?=[\s.,;:!?)]|$)/g;
 export function inventedQuotes(units, ctx) {
   if (!ctx.hasSource) return [];
   const src = norm(ctx.sourceLower);
   const out = [];
   for (const u of units) {
     for (const m of u.text.matchAll(QUOTE)) {
-      const q = m[1].trim();
+      const q = (m[1] ?? m[2]).trim();
       if (q.split(/\s+/).length < 4) continue;
       if (src.includes(norm(q))) {
         // right words, wrong person: "As Jordan noted, '...'" when the notes have Hannah saying it
@@ -100,7 +100,7 @@ export function tableTotals(units) {
     const rows = t.map((u) => ({ u, cells: u.text.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim()) }));
     if (rows.length < 3) continue;
     const body = rows.slice(1);
-    const ti = body.findIndex((r) => /^[*_]*\s*(?:(?:grand\s+)?total|sum)\b/i.test(r.cells[0] || ""));
+    const ti = body.findIndex((r) => /^[*_]*\s*(?:(?:grand\s+)?total|sum|all \w+|overall|combined)\b/i.test(r.cells[0] || ""));
     if (ti < 1) continue;
     const above = body.slice(0, ti), total = body[ti];
     for (let c = 1; c < total.cells.length; c++) {

@@ -318,3 +318,13 @@ test("notes-conflict: review of PR 6, no alarms on faithful hybrid and 'subject 
   assert.equal(nc("All roles are fully remote.", "All roles require hybrid attendance."), 1);
   assert.equal(nc("The change was approved by legal.", "Pricing is subject to change."), 0);
 });
+
+test("fake-source: 'industry reports show' and 'surveys show' are uncited sources", () => {
+  const fs = (d) => factcheck(d, { only: ["fake-source"] }).findings.length;
+  assert.equal(fs("Industry reports show 70% of people prefer apps."), 1);
+  assert.equal(fs("Recent surveys show Slack is popular."), 1);
+  assert.equal(fs("Our survey of 40 customers shows they want exports."), 0);
+  assert.equal(fs("Our surveys show 40% want exports."), 0);
+  assert.equal(fs("Internal surveys show the team prefers Slack."), 0);
+  assert.equal(fs("Our customer surveys show demand for exports."), 0);
+});

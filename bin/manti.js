@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { factcheck, fixAll, CHECKS, aiCheck, AI_MODEL } from "../src/index.js";
+import { factcheck, fixAll, CHECKS, aiCheck, AI_MODEL, GEMINI_MODEL } from "../src/index.js";
 
 const HELP = `manti: the fact-checker for AI-written docs. 25 checks against the notes you gave the AI.
 
@@ -18,9 +18,10 @@ Options:
   --fix                   Print a fixed copy of the draft (maths, weekdays, periods, totals corrected;
                           unsourced figures labelled; generic "studies show" sources dropped). What's left goes
                           to stderr. With --json, prints { text, changes, left }.
-  --ai                    Also run an AI double-check with your own key (ANTHROPIC_API_KEY). Catches reworded
-                          claims the rules miss. Sends the draft and notes to Anthropic. Needs --source.
-  --ai-model <id>         Model for --ai (default: ${AI_MODEL}).
+  --ai                    Also run an AI double-check with your own key: ANTHROPIC_API_KEY (Claude) or
+                          GEMINI_API_KEY (Gemini, free tier). Catches reworded claims the rules miss.
+                          Sends the draft and notes to that provider. Needs --source.
+  --ai-model <id>         Model for --ai (default: ${AI_MODEL}, or ${GEMINI_MODEL} with a Gemini key).
   --json                  Print the full result as JSON.
   -h, --help              Show this help.
 `;
@@ -74,9 +75,11 @@ const source = opts.sources.map(read).join("\n\n");
 let extra = [];
 if (opts.ai) {
   if (!source.trim()) die("--ai needs --source: the AI checks the draft against your notes");
-  if (!process.env.ANTHROPIC_API_KEY) die("--ai needs ANTHROPIC_API_KEY set to your own Anthropic key");
+  const env = process.env;
+  const [apiKey, provider] = env.ANTHROPIC_API_KEY ? [env.ANTHROPIC_API_KEY, "anthropic"] : env.GEMINI_API_KEY || env.GOOGLE_API_KEY ? [env.GEMINI_API_KEY || env.GOOGLE_API_KEY, "gemini"] : [];
+  if (!apiKey) die("--ai needs your own key: set ANTHROPIC_API_KEY (Claude) or GEMINI_API_KEY (Gemini)");
   try {
-    extra = await aiCheck(doc, source, { apiKey: process.env.ANTHROPIC_API_KEY, model: opts.aiModel });
+    extra = await aiCheck(doc, source, { apiKey, provider, model: opts.aiModel });
   } catch (e) {
     process.stderr.write(`manti: AI double-check skipped: ${e.message}\n`);
   }

@@ -88,6 +88,7 @@ npx @avinashgaurav/manti draft.md -s notes.md --fail-under 80             # exit
 npx @avinashgaurav/manti draft.md -s notes.md --fix > fixed.md            # safe fixes; what's left goes to stderr
 npx @avinashgaurav/manti draft.md -s notes.md --allow Acme,Northwind      # names that are fine
 ANTHROPIC_API_KEY=... npx @avinashgaurav/manti draft.md -s notes.md --ai  # add the optional AI double-check
+GEMINI_API_KEY=... npx @avinashgaurav/manti draft.md -s notes.md --ai     # same, with Gemini
 ```
 
 From code (`npm i @avinashgaurav/manti`):
@@ -129,7 +130,7 @@ No AI and no secrets: it runs the same checks as the CLI, on the runner, using t
 
 ## AI double-check (optional)
 
-The rules catch what can be checked exactly. A claim that was reworded ("revenue grew because of the new pricing" when your notes give no cause) needs a reader. `--ai` (or the AI switch on the website) sends the draft and your notes to Claude with **your own** Anthropic key and adds what it finds as `ai-claim` findings under Accuracy.
+The rules catch what can be checked exactly. A claim that was reworded ("revenue grew because of the new pricing" when your notes give no cause) needs a reader. `--ai` (or the AI switch on the website) sends the draft and your notes to Claude or Gemini with **your own** key (`ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` from Google AI Studio, which has a free tier) and adds what it finds as `ai-claim` findings under Accuracy.
 
 - Off by default. Without it, nothing leaves your machine.
 - Every AI finding must quote your draft word for word; anything it can't point to is dropped, so it can't invent problems on lines that don't exist.

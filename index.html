@@ -583,21 +583,21 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 <dialog class="dlg" id="aiDlg" aria-labelledby="aiH">
   <form id="aiForm">
     <h3 id="aiH">AI double-check</h3>
-    <p>Manti's checks are rules, so a reworded claim can slip past them. This asks Claude to read your draft against your notes as well.</p>
+    <p>Manti's checks are rules, so a reworded claim can slip past them. This asks an AI (Claude or Gemini, your choice) to read your draft against your notes as well.</p>
     <ul>
-      <li>Uses <b>your own</b> Anthropic API key, billed to you at Anthropic's normal rates.</li>
-      <li>Sends the draft and your notes to api.anthropic.com, and nowhere else.</li>
+      <li>Uses <b>your own</b> key: Anthropic (Claude) or Google AI Studio (Gemini, which has a free tier).</li>
+      <li>Sends the draft and your notes to that provider only, and nowhere else.</li>
       <li>Every AI finding must quote your draft word for word, or Manti drops it.</li>
     </ul>
-    <label class="fld">Anthropic API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required pattern="sk-ant-\S{10,}" title="An Anthropic API key starts with sk-ant-"></label>
-    <p style="font-size:13px">No key? Create one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Uses Claude Opus 5.5.</p>
+    <label class="fld">Anthropic or Gemini API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-... or AIza..." required pattern="(sk-ant-\S{10,}|AIza[\w\-]{20,})" title="An Anthropic key starts with sk-ant-, a Gemini key with AIza"></label>
+    <p style="font-size:13px">No key? Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>, or a Claude key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Manti uses Claude Opus 5.5 or Gemini 2.5 Flash, depending on the key.</p>
     <label class="chk"><input type="checkbox" id="aiRemember"> Keep the key in this tab until I close it</label>
     <div class="dlg-b"><button type="button" class="btn btn-ghost" id="aiCancel">Cancel</button><button type="submit" class="btn btn-main">Run AI check</button></div>
   </form>
 </dialog>
 
 <script type="module">
-import { factcheck, fixAll, DIMENSIONS, aiCheck } from "./src/index.js";
+import { factcheck, fixAll, DIMENSIONS, aiCheck, aiProvider } from "./src/index.js";
 import { fileToText } from "./web/files.js";
 
 const $ = (id) => document.getElementById(id);
@@ -909,7 +909,7 @@ $("aiForm").addEventListener("submit", async (e) => {
   try { if ($("aiRemember").checked) sessionStorage.setItem(KEY, key); else sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch {}
   $("aiDlg").close();
   const draft = $("draft").value, source = $("source").value, btn = $("aiOpen");
-  btn.disabled = true; btn.textContent = "Claude is reading your draft\u2026";
+  btn.disabled = true; btn.textContent = `${aiProvider(key) === "gemini" ? "Gemini" : "Claude"} is reading your draft\u2026`;
   try {
     const items = await aiCheck(draft, source, { apiKey: key, browser: true });
     state.extra = { draft, source, items };

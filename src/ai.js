@@ -1,9 +1,18 @@
-// Optional AI double-check, with the user's own Anthropic key. Off by default: Manti's checks never need it.
+// Optional AI double-check, with the user's own key: Anthropic (Claude) or Google (Gemini, which has a free tier). Off by default: Manti's checks never need it.
 // It catches what rules can't: claims reworded so they no longer match the notes, and claims the notes contradict.
 // Plain fetch (no SDK) so Manti stays zero-dependency and the website needs no build step.
 // Every finding must quote the draft word for word; anything that doesn't is dropped, so the AI can't invent lines.
 
 export const AI_MODEL = "claude-opus-5-5";
+export const GEMINI_MODEL = "gemini-2.5-flash";
+
+/** Which provider a key belongs to: "anthropic" (sk-ant-...) or "gemini" (AIza...), else null. */
+export function aiProvider(key = "") {
+  const k = key.trim();
+  if (/^sk-ant-/.test(k)) return "anthropic";
+  if (/^AIza[\w-]{20,}$/.test(k)) return "gemini";
+  return null;
+}
 
 const SYSTEM = `You check a draft written by an AI against the notes its author gave it.
 List every claim in the draft that the notes do not support, or that the notes contradict. Include claims that were reworded, merged, exaggerated, or given a cause, date, owner, or comparison the notes never state.
@@ -33,20 +42,78 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
+// Gemini takes an OpenAPI-style schema (no additionalProperties)
+const GSCHEMA = {
+  type: "OBJECT",
+  properties: {
+    findings: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          quote: { type: "STRING" },
+          problem: { type: "STRING" },
+          severity: { type: "STRING", enum: ["error", "warning"] },
+          fix: { type: "STRING" },
+        },
+        required: ["quote", "problem", "severity", "fix"],
+      },
+    },
+  },
+  required: ["findings"],
+};
+
+const userText = (draft, source) => `<notes>\n${source}\n</notes>\n\n<draft>\n${draft}\n</draft>`;
+
+async function errorFrom(res, provider) {
+  let detail = "";
+  try { const j = await res.json(); detail = j?.error?.message ?? ""; } catch {}
+  const bad = res.status === 401 || res.status === 403 || (provider === "gemini" && res.status === 400 && /api key/i.test(detail));
+  const why = bad ? "The API key was not accepted." : res.status === 429 ? "Rate limited: try again in a minute." : res.status === 529 || res.status >= 500 ? "The API is busy: try again shortly." : `The API returned ${res.status}.`;
+  return new Error(`${why}${detail ? ` (${detail})` : ""}`);
+}
+
+async function geminiCheck(draft, source, { apiKey, model = GEMINI_MODEL, signal }) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+    signal,
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts: [{ text: userText(draft, source) }] }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: GSCHEMA, temperature: 0, maxOutputTokens: 16000 },
+    }),
+  });
+  if (!res.ok) throw await errorFrom(res, "gemini");
+  const msg = await res.json();
+  if (msg.promptFeedback?.blockReason) throw new Error("The AI declined to check this draft.");
+  const cand = msg.candidates?.[0];
+  if (cand?.finishReason === "SAFETY") throw new Error("The AI declined to check this draft.");
+  if (cand?.finishReason === "MAX_TOKENS") throw new Error("The draft is too long for one AI pass. Check it in parts.");
+  const text = (cand?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { throw new Error("The AI reply was not valid JSON."); }
+  return toFindings(draft, parsed.findings ?? []);
+}
+
 /**
- * Ask Claude which claims in the draft the notes don't support.
+ * Ask Claude (or Gemini) which claims in the draft the notes don't support.
  * @param {string} draft
  * @param {string} source  the notes (required: without them there is nothing to check against)
  * @param {object} opts
- * @param {string} opts.apiKey      the user's Anthropic API key
- * @param {string} [opts.model]     defaults to AI_MODEL
+ * @param {string} opts.apiKey      the user's Anthropic key (sk-ant-...) or Google AI Studio key (AIza...)
+ * @param {string} [opts.provider]  "anthropic" or "gemini"; worked out from the key when left out
+ * @param {string} [opts.model]     defaults to AI_MODEL, or GEMINI_MODEL for Gemini
  * @param {boolean} [opts.browser]  true when called from a web page (adds the direct-browser-access header)
  * @param {AbortSignal} [opts.signal]
  * @returns {Promise<object[]>} findings in Manti's shape, check "ai-claim"
  */
-export async function aiCheck(draft, source, { apiKey, model = AI_MODEL, browser = false, signal } = {}) {
-  if (!apiKey) throw new Error("No API key. The AI double-check uses your own Anthropic key.");
+export async function aiCheck(draft, source, { apiKey, provider, model, browser = false, signal } = {}) {
+  if (!apiKey) throw new Error("No API key. The AI double-check uses your own Anthropic or Gemini key.");
   if (!source?.trim()) throw new Error("The AI double-check needs your notes to check against.");
+  provider = provider || aiProvider(apiKey) || "anthropic";
+  if (provider === "gemini") return geminiCheck(draft, source, { apiKey, model: model || GEMINI_MODEL, signal });
+  model = model || AI_MODEL;
   const headers = {
     "content-type": "application/json",
     "x-api-key": apiKey,
@@ -65,15 +132,10 @@ export async function aiCheck(draft, source, { apiKey, model = AI_MODEL, browser
       fallbacks: "default",
       output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
       system: SYSTEM,
-      messages: [{ role: "user", content: `<notes>\n${source}\n</notes>\n\n<draft>\n${draft}\n</draft>` }],
+      messages: [{ role: "user", content: userText(draft, source) }],
     }),
   });
-  if (!res.ok) {
-    let detail = "";
-    try { detail = (await res.json())?.error?.message ?? ""; } catch {}
-    const why = res.status === 401 ? "The API key was not accepted." : res.status === 429 ? "Rate limited: try again in a minute." : res.status === 529 || res.status >= 500 ? "The API is busy: try again shortly." : `The API returned ${res.status}.`;
-    throw new Error(`${why}${detail ? ` (${detail})` : ""}`);
-  }
+  if (!res.ok) throw await errorFrom(res, "anthropic");
   const msg = await res.json();
   if (msg.stop_reason === "refusal") throw new Error("The AI declined to check this draft.");
   if (msg.stop_reason === "max_tokens") throw new Error("The draft is too long for one AI pass. Check it in parts.");

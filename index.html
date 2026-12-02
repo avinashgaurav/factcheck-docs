@@ -18,6 +18,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
   main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
   h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
@@ -35,8 +36,21 @@
   .primary { background: var(--accent); color: var(--bg); }
   .ghost { background: transparent; color: var(--fg); border-color: var(--line); }
   .hint { color: var(--muted); font-size: 13px; }
-  #summary { display: none; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 16px; }
-  #score { font-size: 28px; font-weight: 700; }
+  #summary { display: none; padding: 16px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 12px; }
+  #headline { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+  #kinds { margin: 0 0 10px; padding-left: 20px; }
+  #kinds li { margin: 2px 0; }
+  .legend { color: var(--muted); font-size: 13px; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .legend .sw:not(:first-child) { margin-left: 8px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+  .sw.error { background: var(--err); } .sw.warning { background: var(--warn); } .sw.note { background: var(--note); }
+  #score { margin-left: auto; }
+  .eyebrow { color: var(--muted); font-size: 13px; font-weight: 600; margin: 0 0 4px; letter-spacing: .02em; }
+  .step { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 12px; margin-right: 6px; }
+  .step.inv { background: var(--bg); color: var(--accent); }
+  .toggle { font-weight: 400; font-size: 14px; display: flex; gap: 8px; align-items: center; margin: 0; cursor: pointer; }
+  .gap { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; padding: 2px 12px; border-top: 1px solid var(--line); background: var(--panel); }
+  #exnote { margin: -12px 0 20px; }
   .pill { font-size: 13px; padding: 2px 8px; border-radius: 99px; }
   .pill.error { background: var(--err-bg); color: var(--err); }
   .pill.warning { background: var(--warn-bg); color: var(--warn); }
@@ -62,34 +76,39 @@
 </head>
 <body>
 <main>
-  <h1>factcheck-docs</h1>
-  <p class="lede">Paste an AI-written doc and the notes you gave the AI. Every number, source, name and date that has no receipt in your notes gets flagged, along with sums that don't add up. It runs in your browser: nothing you paste is sent anywhere.</p>
+  <p class="eyebrow">factcheck-docs</p>
+  <h1>Did the AI make things up?</h1>
+  <p class="lede">Paste what the AI wrote and the notes you gave it. You'll see every number, source, name or date that isn't in your notes, and any maths that doesn't add up. Nothing you paste leaves your browser.</p>
+  <p class="hint" id="exnote">Below is an example, already checked. Clear it and paste your own.</p>
 
   <div class="grid">
     <div>
-      <label for="draft">The AI-written draft <span>(markdown or plain text)</span></label>
+      <label for="draft"><b class="step" aria-hidden="true">1</b> What the AI wrote <span>(the PRD, update, plan or email)</span></label>
       <textarea id="draft" spellcheck="false" placeholder="Paste the PRD, update or plan here"></textarea>
     </div>
     <div>
-      <label for="source">What you gave the AI <span>(optional: notes, data, the thread)</span></label>
-      <textarea id="source" spellcheck="false" placeholder="Paste your own notes here. Without them, only maths, dates, sources, leftovers and vague claims are checked."></textarea>
+      <label for="source"><b class="step" aria-hidden="true">2</b> What you gave the AI <span>(your notes, data or the thread)</span></label>
+      <textarea id="source" spellcheck="false" placeholder="Paste your notes here. Without them, only maths, dates, sources and placeholders are checked."></textarea>
     </div>
   </div>
 
   <div class="bar">
-    <button class="primary" id="run">Check it</button>
-    <button class="ghost" id="example">Load an example</button>
-    <span class="hint">Or from a terminal: <code>npx factcheck-docs draft.md --source notes.md</code></span>
+    <button class="primary" id="run"><b class="step inv" aria-hidden="true">3</b> Check it</button>
+    <button class="ghost" id="clear">Clear and paste my own</button>
+    <button class="ghost" id="example">Show the example</button>
   </div>
 
   <div id="summary" role="status" aria-live="polite">
-    <span id="score"></span>
-    <span id="counts"></span>
+    <p id="headline"></p>
+    <ul id="kinds"></ul>
+    <p class="legend" id="legend"><span class="sw error"></span>Very likely wrong <span class="sw warning"></span>Worth a check <span class="sw note"></span>Tidy up <span id="score"></span></p>
   </div>
+  <div class="bar" id="viewbar" hidden><label class="toggle"><input type="checkbox" id="all" /> Show the whole document, not just the lines with problems</label></div>
   <div id="doc"></div>
 
   <footer>
     A plain script, not an AI: fast, free and the same answer every time. It tells you where to look; you decide what is wrong.
+    Also works from a terminal (<code>npx factcheck-docs draft.md --source notes.md</code>) and inside Claude Code.
     <a href="https://github.com/avinashgaurav/factcheck-docs">Source and how it was tested</a>.
   </footer>
 </main>
@@ -140,36 +159,80 @@ Assumption: 20% of customers will adopt it in month one.`;
     return html;
   }
 
-  function run() {
+  const KIND = {
+    "unsourced-number": ["number not in your notes", "numbers not in your notes", "Not in your notes"],
+    "math-error": ["maths mistake", "maths mistakes", "Maths doesn't add up"],
+    "contradiction": ["figure that changes within the doc", "figures that change within the doc", "Says two different things"],
+    "fake-source": ["source or link to check", "sources or links to check", "Source to check"],
+    "invented-name": ["name not in your notes", "names not in your notes", "Name not in your notes"],
+    "date-error": ["date problem", "date problems", "Date problem"],
+    "leftover": ["placeholder left in", "placeholders left in", "Placeholder left in"],
+    "vague-claim": ["vague claim", "vague claims", "Vague claim"],
+  };
+  const plain = (m) => m
+    .replace(/ is not in your input, not computed from it, and not labelled as an assumption or target\./, " isn't in your notes and can't be worked out from them. If it's an estimate or target, say so.")
+    .replace(/your input gives/g, "your notes give")
+    .replace(/your input/g, "your notes");
+  let last = null;
+
+  function run(scroll = true) {
     const draft = $("draft").value;
     if (!draft.trim()) { $("draft").focus(); return; }
     const r = factcheck(draft, { source: $("source").value });
-    const byLine = new Map();
-    for (const x of r.findings) (byLine.get(x.line) ?? byLine.set(x.line, []).get(x.line)).push(x);
+    last = { draft, r };
+    const n = r.findings.length;
+    const byKind = {};
+    for (const x of r.findings) byKind[x.check] = (byKind[x.check] ?? 0) + 1;
 
-    $("summary").style.display = "flex";
-    $("score").textContent = `${r.score}/100 (${r.grade})`;
-    const { error, warning, note } = r.counts;
-    $("counts").innerHTML = r.findings.length
-      ? `<span class="pill error">${error} errors</span> <span class="pill warning">${warning} warnings</span> <span class="pill note">${note} notes</span>` +
-        (r.sourceChecks ? "" : ` <span class="hint">Add your notes to also check numbers, names and dates against them.</span>`)
-      : `<span class="clean">No problems found.</span>`;
-
-    const rows = draft.replace(/\r\n?/g, "\n").split("\n").map((line, i) => {
-      const items = byLine.get(i + 1) ?? [];
-      const worst = items.reduce((w, x) => (RANK[x.severity] > RANK[w] ? x.severity : w), "");
-      const why = items.map((x) => `<span class="why ${x.severity}"><b>${x.severity}</b>${esc(x.message)}</span>`).join("");
-      return `<div class="row ${worst}"><div class="ln">${i + 1}</div><div class="txt">${highlight(line, items) || "&nbsp;"}${why}</div></div>`;
-    });
-    $("doc").innerHTML = rows.join("");
-    $("doc").style.display = "block";
-    $("summary").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("summary").style.display = "block";
+    $("headline").textContent = n
+      ? `Found ${n} thing${n === 1 ? "" : "s"} to check`
+      : r.sourceChecks
+        ? "Nothing to flag. Every number, name and date is in your notes."
+        : "Nothing to flag in the maths, dates and sources. Add your notes in box 2 to check the rest.";
+    $("kinds").innerHTML = Object.keys(KIND).filter((k) => byKind[k])
+      .map((k) => `<li>${byKind[k]} ${KIND[k][byKind[k] === 1 ? 0 : 1]}</li>`).join("") +
+      (r.sourceChecks ? "" : `<li class="hint">Add your notes in box 2 to also check numbers, names and dates against them.</li>`);
+    $("score").textContent = `Score ${r.score}/100`;
+    $("viewbar").hidden = !n;
+    $("legend").hidden = !n;
+    render();
+    if (scroll) $("summary").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  $("run").addEventListener("click", run);
-  $("example").addEventListener("click", () => { $("draft").value = EXAMPLE_DRAFT; $("source").value = EXAMPLE_SOURCE; run(); });
-  if (location.hash === "#example") $("example").click();
+  function render() {
+    if (!last) return;
+    const { draft, r } = last;
+    const showAll = $("all").checked || !r.findings.length;
+    const byLine = new Map();
+    for (const x of r.findings) (byLine.get(x.line) ?? byLine.set(x.line, []).get(x.line)).push(x);
+    const out = [];
+    let skipped = false;
+    draft.replace(/\r\n?/g, "\n").split("\n").forEach((line, i) => {
+      const items = byLine.get(i + 1) ?? [];
+      if (!showAll && !items.length) { skipped = true; return; }
+      if (skipped && out.length) out.push(`<div class="gap">&middot;&middot;&middot;</div>`);
+      skipped = false;
+      const worst = items.reduce((w, x) => (RANK[x.severity] > RANK[w] ? x.severity : w), "");
+      const why = items.map((x) => `<span class="why ${x.severity}"><b>${esc(KIND[x.check]?.[2] ?? x.check)}</b>${esc(plain(x.message))}</span>`).join("");
+      out.push(`<div class="row ${worst}"><div class="ln">${i + 1}</div><div class="txt">${highlight(line, items) || "&nbsp;"}${why}</div></div>`);
+    });
+    $("doc").innerHTML = out.join("");
+    $("doc").style.display = "block";
+  }
+
+  const loadExample = () => { $("draft").value = EXAMPLE_DRAFT; $("source").value = EXAMPLE_SOURCE; $("exnote").hidden = false; };
+  const isExample = () => $("draft").value === EXAMPLE_DRAFT && $("source").value === EXAMPLE_SOURCE;
+  $("run").addEventListener("click", () => { $("exnote").hidden = !isExample(); run(); });
+  $("example").addEventListener("click", () => { loadExample(); run(); });
+  $("clear").addEventListener("click", () => {
+    $("draft").value = ""; $("source").value = ""; last = null; $("exnote").hidden = true;
+    $("summary").style.display = "none"; $("doc").style.display = "none"; $("viewbar").hidden = true; $("draft").focus();
+  });
+  $("all").addEventListener("change", render);
   document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") run(); });
+  loadExample();
+  run(false);
 </script>
 </body>
 </html>

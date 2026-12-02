@@ -119,7 +119,7 @@ export function contradictions(units) {
       const k = `${n.kind}:${key}`;
       const prev = seen.get(k);
       if (prev && Math.abs(prev.value - n.value) > 1e-9 && prev.unit !== u) {
-        out.push(f("contradiction", "warning", u, n.raw, `"${key}" is ${n.raw} here but ${prev.raw} on line ${prev.line}.`));
+        out.push(f("contradiction", "warning", u, n.raw, `"${key}" is ${n.raw} here but ${prev.raw} ${prev.line === u.line ? "earlier on this line" : `on line ${prev.line}`}.`));
       } else if (!prev) seen.set(k, { value: n.value, raw: n.raw, line: u.line, unit: u });
     }
   }

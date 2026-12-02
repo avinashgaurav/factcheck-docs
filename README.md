@@ -20,7 +20,7 @@ Score 23/100 (F)  6 errors, 5 warnings, 2 notes
   L8    error    math-error       Change from 42,000 to 51,000 is 21.4%, not 30%.
   L9    error    math-error       300 of 1,200 is 25.0%, not 40%.
   L13   error    date-error       31 April does not exist.
-  L14   warning  contradiction    "csat" is 85% here but 82% on line 14.
+  L14   warning  contradiction    "csat" is 85% here but 82% earlier on this line.
   L15   note     leftover         Placeholder still to fill: [link]
 ```
 

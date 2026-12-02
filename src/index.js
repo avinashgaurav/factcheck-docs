@@ -26,7 +26,7 @@ export const DIMENSIONS = [
  * @param {string[]} [opts.only]   Run only these checks.
  * @param {string[]} [opts.allowNames]  Names that are fine even if not in the source (your company, your product).
  * @param {object[]} [opts.extra]  Findings from elsewhere (the optional AI double-check) to score alongside.
- * @returns {{ score: number, grade: string, findings: object[], counts: object, dimensions: object[], checksRun: string[] }}
+ * @returns {{ score: number, grade: string, findings: object[], counts: object, dimensions: {key,label,score,lost,count,ran}[], checksRun: string[] }}
  */
 export function factcheck(doc, opts = {}) {
   const source = opts.source ?? "";
@@ -67,7 +67,8 @@ export function factcheck(doc, opts = {}) {
   const dimensions = DIMENSIONS.map((d) => {
     const hits = findings.filter((x) => d.checks.includes(x.check));
     const ran = d.checks.some((c) => names.includes(c) || extra.some((x) => x.check === c));
-    return { key: d.key, label: d.label, score: Math.max(0, 100 - hits.reduce((s, x) => s + WEIGHT[x.severity], 0)), count: hits.length, ran };
+    const lost = hits.reduce((s, x) => s + WEIGHT[x.severity], 0); // the areas' lost points add up to 100 - score (floored at 0)
+    return { key: d.key, label: d.label, score: Math.max(0, 100 - lost), lost, count: hits.length, ran };
   });
   return { score, grade: grade(score), findings, counts, dimensions, checksRun: names, sourceChecks: hasSource };
 }

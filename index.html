@@ -4,16 +4,23 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Manti: the fact-checker for AI-written docs</title>
-<meta name="description" content="Paste an AI-written doc and the notes you gave the AI. Manti runs 14 checks for made-up numbers, fake sources and quotes, wrong maths, broken dates and missing pieces, scores it, and fixes what it can. Free, private, runs in your browser." />
+<meta name="description" content="Paste an AI-written doc and the notes you gave the AI. Manti runs 23 checks for made-up numbers, fake sources and quotes, wrong maths and scale, broken dates and missing pieces, scores it, and fixes what it can. Free, private, runs in your browser." />
 <meta property="og:title" content="Manti: catch what the AI made up" />
-<meta property="og:description" content="14 checks, a scorecard and one-click fixes for AI-written docs. Free and private." />
+<meta property="og:description" content="23 checks, a scorecard and one-click fixes for AI-written docs. Free and private." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://avinashgaurav.github.io/manti/" />
+<meta property="og:image" content="https://avinashgaurav.github.io/manti/og.png" />
+<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="canonical" href="https://avinashgaurav.github.io/manti/" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: tool-first. Slim hero with a CSS 3D scan demo, the working checker (draft left, report right),
-   then how it works, the 14 checks, where it runs, and proof. Coral Reef glass. */
+   then the 23 checks, where it runs, and proof. Coral Reef glass. */
 :root {
-  --bg: #fff4f1; --bg2: #eafaf7; --ink: #1b2333; --soft: #566175; --faint: #8891a1;
+  --bg: #fff4f1; --bg2: #eafaf7; --ink: #1b2333; --soft: #566175; --faint: #667085;
   --coral: #f43f5e; --teal: #14b8a6; --coral-soft: #fda4af; --teal-soft: #5eead4; --leaf: #0f766e; --sun: #fde047;
   --accent: linear-gradient(135deg, #f43f5e 0%, #fb7185 35%, #14b8a6 100%);
   --glass: rgba(255,255,255,.62); --glass-hi: rgba(255,255,255,.84); --glass-bd: rgba(255,255,255,.95); --line: rgba(27,35,51,.10);
@@ -25,19 +32,19 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #77828f; --leaf: #5eead4;
+  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #939eab; --leaf: #5eead4;
   --glass: rgba(255,255,255,.055); --glass-hi: rgba(255,255,255,.09); --glass-bd: rgba(255,255,255,.12); --line: rgba(255,255,255,.10);
   --err: #fca5a5; --err-bg: rgba(248,113,113,.15); --warn: #fcd34d; --warn-bg: rgba(252,211,77,.13); --note: #93c5fd; --note-bg: rgba(147,197,253,.13); --ok: #6ee7b7; --ok-bg: rgba(110,231,183,.14);
   --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 24px 60px -24px rgba(0,0,0,.6); color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #77828f; --leaf: #5eead4;
+  --bg: #0d1217; --bg2: #0b191b; --ink: #eef3f6; --soft: #a9b4c0; --faint: #939eab; --leaf: #5eead4;
   --glass: rgba(255,255,255,.055); --glass-hi: rgba(255,255,255,.09); --glass-bd: rgba(255,255,255,.12); --line: rgba(255,255,255,.10);
   --err: #fca5a5; --err-bg: rgba(248,113,113,.15); --warn: #fcd34d; --warn-bg: rgba(252,211,77,.13); --note: #93c5fd; --note-bg: rgba(147,197,253,.13); --ok: #6ee7b7; --ok-bg: rgba(110,231,183,.14);
   --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 24px 60px -24px rgba(0,0,0,.6); color-scheme: dark; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
 .mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none; background:
   radial-gradient(40% 40% at 8% 6%, color-mix(in srgb, var(--coral-soft) 55%, transparent), transparent 70%),
@@ -59,7 +66,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 textarea:focus-visible { outline: none; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); padding: 11px 20px; border-radius: 999px; font: 700 15px var(--f-body); border: 1px solid transparent; text-decoration: none; white-space: nowrap; transition: transform .15s ease, box-shadow .15s ease, background .15s; }
 .btn:active { transform: translateY(1px) scale(.99); }
-.btn-main { background: var(--accent); color: #fff; box-shadow: 0 10px 26px -8px rgba(244,63,94,.55), 0 1px 0 rgba(255,255,255,.35) inset; }
+.btn-main { background: linear-gradient(135deg, #e11d48 0%, #be185d 55%, #0f766e 100%); color: #fff; box-shadow: 0 10px 26px -8px rgba(244,63,94,.55), 0 1px 0 rgba(255,255,255,.35) inset; }
 .btn-main:hover { box-shadow: 0 14px 34px -8px rgba(244,63,94,.6), 0 1px 0 rgba(255,255,255,.35) inset; }
 .btn-ghost { background: var(--glass-hi); border-color: var(--glass-bd); color: var(--ink); }
 .btn-ghost:hover { background: var(--glass); }
@@ -185,11 +192,13 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .dim { font-size: 12.5px; }
 .dim .t { display: flex; justify-content: space-between; font-weight: 600; } .dim .t span:last-child { font-variant-numeric: tabular-nums; color: var(--soft); }
 .dim .b { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 4px; }
-.dim .b i { display: block; height: 100%; border-radius: 99px; background: var(--accent); width: 0; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.dim .b i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #fb7185, #e11d48); width: 0; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.dim.clean .t span:last-child { color: var(--ok); }
+.dims-cap { font-size: 12px; font-weight: 600; color: var(--faint); letter-spacing: .04em; text-transform: uppercase; flex: none; margin-bottom: -6px; }
 .dim.off { opacity: .45; }
 .buddy { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soft); }
 .buddy svg { width: 46px; height: 38px; flex: none; }
-.filters { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; flex: none; }
+.filters { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; flex: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 32px; }
 .filters button { flex: none; }
 .filters button { border: 1px solid var(--line); background: var(--glass); padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 .filters button b { font-variant-numeric: tabular-nums; }
@@ -203,9 +212,27 @@ mark.error { --c: var(--err); } mark.warning { --c: var(--warn); } mark.note { -
 .item .m { grid-column: 2; font-size: 13.5px; line-height: 1.45; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .actions .btn { padding: 10px 12px; font-size: 14px; }
+.actions .btn-ghost { border-color: var(--line); }
+.ai-btn { grid-column: 1 / -1; border: 1px dashed color-mix(in srgb, var(--teal) 60%, transparent); background: transparent; border-radius: 999px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; color: var(--leaf); }
+.ai-btn small { color: var(--faint); font-weight: 500; }
+.ai-btn:hover { background: color-mix(in srgb, var(--teal) 8%, transparent); }
+.ai-btn:disabled { opacity: .7; cursor: progress; }
+.dlg { max-width: 470px; width: calc(100vw - 32px); padding: var(--s5); border-radius: var(--r-lg); color: var(--ink); background: var(--bg); border: 1px solid var(--glass-bd); box-shadow: var(--shadow); }
+.dlg::backdrop { background: rgba(10,15,25,.45); backdrop-filter: blur(3px); }
+.dlg form { display: flex; flex-direction: column; gap: var(--s3); }
+.dlg h3 { font-size: 22px; }
+.dlg p, .dlg li { font-size: 14.5px; color: var(--soft); }
+.dlg ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.fld { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.fld input { font: 14px var(--f-mono); padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--glass-hi); color: var(--ink); }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--soft); }
+.dlg-b { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s2); }
+.pick { border: 0; background: none; padding: 0; color: var(--leaf); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.proofline { margin-top: var(--s3); font-size: 14.5px; color: var(--soft); }
+.proofline a { color: var(--leaf); font-weight: 600; }
 .empty { text-align: center; color: var(--soft); padding: var(--s5) var(--s4); font-size: 14.5px; display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
 .empty svg { width: 110px; height: 92px; }
-.report.idle .score, .report.idle .actions, .report.idle .buddy, .report.idle .filters, .report.idle .dims { display: none; }
+.report.idle .score, .report.idle .actions, .report.idle .buddy, .report.idle .filters, .report.idle .dims, .report.idle .dims-cap { display: none; }
 .copybox { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--soft); }
 .copybox textarea { min-height: 120px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 12px; background: var(--glass); }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(20px); opacity: 0; padding: 10px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; transition: .25s; z-index: 40; pointer-events: none; max-width: calc(100vw - 32px); text-align: center; }
@@ -216,25 +243,9 @@ section.more { padding-block: var(--s7) 0; scroll-margin-top: 70px; }
 .sec-h { display: flex; flex-direction: column; gap: var(--s3); max-width: 760px; margin-bottom: var(--s5); }
 .sec-h h2 { font-size: clamp(28px, 3.8vw, 44px); line-height: 1.08; font-weight: 800; }
 .sec-h p { color: var(--soft); font-size: 17px; }
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); counter-reset: s; }
-.stepc { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
-.stepc::before { counter-increment: s; content: counter(s); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 800 15px var(--f-display); margin-bottom: var(--s2); }
-.stepc h3 { font-size: 19px; } .stepc p { color: var(--soft); font-size: 14.5px; }
-.group { margin-bottom: var(--s5); }
-.group h3 { font-size: 13px; font-family: var(--f-body); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin-bottom: var(--s3); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--s4); perspective: 900px; }
-.tile { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; transform-style: preserve-3d; transition: transform .2s ease; }
-.tile h4 { font: 700 18px/1.25 var(--f-display); margin: 0; transform: translateZ(22px); letter-spacing: -.02em; }
-.tile p { font-size: 14.5px; color: var(--soft); transform: translateZ(12px); }
-.cube { width: 42px; height: 42px; transform: translateZ(36px); }
-.ex { font: 12.5px/1.5 var(--f-mono); border-top: 1px dashed var(--line); padding-top: var(--s3); margin-top: auto; transform: translateZ(10px); }
-.ex s { color: var(--err); text-decoration-thickness: 2px; } .ex em { font-style: normal; color: var(--ok); font-weight: 700; }
-.tile code { font: 12.5px var(--f-mono); color: var(--leaf); overflow-wrap: anywhere; margin-top: auto; }
+.cube { width: 42px; height: 42px; }
 .tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); }
 .tag.live { background: var(--ok-bg); color: var(--ok); }
-.proof { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--s6); padding: var(--s7) var(--s6); align-items: center; border-radius: var(--r-lg); }
-.big { font: 800 clamp(64px, 10vw, 120px)/.95 var(--f-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.proof ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--s3); color: var(--soft); }
 .areas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: var(--r-lg); overflow: hidden; }
 .area { padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2); min-width: 0; border-left: 1px solid var(--line); }
 .area:first-child { border-left: 0; }
@@ -244,13 +255,6 @@ section.more { padding-block: var(--s7) 0; scroll-margin-top: 70px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s1); }
 .pills span { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--glass-hi); border: 1px solid var(--line); }
 .area .cube { width: 34px; height: 34px; }
-.area ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
-.area li { display: flex; flex-direction: column; gap: 2px; padding-top: var(--s3); border-top: 1px dashed var(--line); }
-.area li:first-child { border-top: 0; padding-top: 0; }
-.area li b { font-size: 15px; }
-.area li span { font-size: 13.5px; color: var(--soft); }
-.area li code { font: 12px var(--f-mono); color: var(--soft); }
-.area li code s { color: var(--err); text-decoration-thickness: 2px; } .area li code em { font-style: normal; color: var(--ok); font-weight: 700; }
 .duo { display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--s4); align-items: stretch; }
 .card-pad { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; border-radius: var(--r-lg); }
 .h3 { font: 700 22px/1.2 var(--f-display); letter-spacing: -.02em; margin: 0; }
@@ -280,6 +284,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 @media (max-width: 600px) {
   .top nav, .wide { display: none; } .logo { font-size: 18px; } .logo small { display: none; }
   .hero { padding-top: var(--s4); }
+  .demo { display: none; }
   .demo { height: 330px; --ry: -8deg; --rx: 4deg; }
   .scene { inset: 40px 4px 10px 4px; }
   .sheet { inset: 0 24px 56px 0; padding: 20px 18px 16px; }
@@ -331,7 +336,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
 <div class="page">
 <header class="top band"><div class="wrap"><div class="top-in glass">
   <a class="logo" href="#top"><svg class="mark" aria-hidden="true"><use href="#manti"/></svg><span>manti <small>fact-checker for AI docs</small></span></a>
-  <nav aria-label="Main"><a href="#try">Try it</a><a href="#checks">14 checks</a><a href="#anywhere">Use it anywhere</a><a href="#anywhere">How it was tested</a></nav>
+  <nav aria-label="Main"><a href="#try">Try it</a><a href="#checks">23 checks</a><a href="#anywhere">Use it anywhere</a><a href="#proof">How it was tested</a></nav>
   <a class="btn btn-ghost" href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener"><span>★ Star<span class="wide"> on GitHub</span></span></a>
 </div></div></header>
 
@@ -339,9 +344,10 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   <div>
     <p class="eyebrow">The fact-checker for AI-written docs</p>
     <h1>Catch what the AI <span class="squiggle">made up,<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 30 2, 50 20, 80 10 S 130 2, 160 12 S 190 16, 198 8"/></svg></span> before your boss does.</h1>
-    <p class="lede">Paste the AI's draft and the notes you gave it. Manti runs 14 checks, scores the doc on six things a reviewer cares about, and fixes what it can in one click: wrong maths, wrong weekdays, fake sources, invented quotes.</p>
-    <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><a class="btn btn-ghost" href="#anywhere"><code style="font:600 14px var(--f-mono)">npx manti</code></a></div>
-    <ul class="chips"><li><b>14</b> checks</li><li>Word, PDF or text</li><li>Private, runs in your browser</li><li>No AI inside</li></ul>
+    <p class="lede">Paste the AI's draft and the notes you gave it. Manti runs 23 checks, scores the doc on six things a reviewer cares about, and fixes what it can in one click: wrong maths, wrong scale, fake sources, invented quotes.</p>
+    <div class="cta"><a class="btn btn-main" href="#try">Check a document</a><button class="btn btn-ghost" id="npx" title="Copy the command"><code style="font:600 14px var(--f-mono)">npx manti</code></button></div>
+    <ul class="chips"><li><b>23</b> checks</li><li>Word, PDF or text</li><li>Private, runs in your browser</li><li>No AI unless you ask</li></ul>
+    <p class="proofline">It flagged 19 of 25 AI drafts that an AI judge failed. <a href="#proof">How it was tested</a></p>
   </div>
 
   <div class="demo" id="demo" aria-hidden="true">
@@ -363,7 +369,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       <span class="hnote n2"><i></i>That's 21.4%, not 30%</span>
       <span class="hnote n3"><i></i>15 May 2027 is a Saturday</span>
       <div class="result glass">
-        <div class="top"><span class="lbl">Score</span><span class="swap"><span class="n bef">0</span><span class="n aft">91</span></span></div>
+        <div class="top"><span class="lbl">Score</span><span class="swap"><span class="n bef">8</span><span class="n aft">91</span></span></div>
         <div class="mini"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <span class="fixbtn">Fix my draft</span>
       </div>
@@ -378,7 +384,7 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
       <div class="seg" role="group" aria-label="View"><button id="mPaste" aria-pressed="false">Paste</button><button id="mReport" aria-pressed="true">Report</button><button id="mDiff" aria-pressed="false" disabled>Changes</button></div>
       <div class="bar-r">
         <button class="btn btn-ghost" id="example">Try an example</button>
-        <button class="btn btn-ghost" id="clear">Check my own</button>
+        <button class="btn btn-ghost" id="clear">Start blank</button>
         <button class="btn btn-main" id="run">Check it <kbd>⌘↵</kbd></button>
       </div>
     </div>
@@ -387,11 +393,11 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
         <div id="paste" hidden>
           <div class="pane-h"><span class="step"><b>1</b>What the AI wrote</span><small>PRD, update, plan, email</small></div>
           <div class="edwrap"><textarea id="draft" spellcheck="false" aria-label="What the AI wrote" placeholder="Paste the AI-written draft here: a PRD, an exec update, a launch plan, an email."></textarea></div>
-          <div class="drop" data-for="draft">Drop a Word, PDF, .md or .txt file here, or <label for="fDraft">choose a file</label><input type="file" id="fDraft" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
+          <div class="drop" data-for="draft">Drop a Word, PDF, .md or .txt file here, or <button type="button" class="pick" data-input="fDraft">choose a file</button><input type="file" id="fDraft" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
           <div style="border-top:1px solid var(--line)">
             <div class="pane-h"><span class="step"><b>2</b>What you gave the AI</span><small>notes, data, the thread</small></div>
             <div class="edwrap"><textarea id="source" spellcheck="false" aria-label="What you gave the AI" placeholder="Paste what you gave the AI: notes, numbers, the Slack thread. Skip it and Manti still checks the maths, dates, sources and structure."></textarea></div>
-            <div class="drop" data-for="source">Drop a Word, PDF, .md, .txt or .csv file here, or <label for="fSource">choose a file</label><input type="file" id="fSource" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
+            <div class="drop" data-for="source">Drop a Word, PDF, .md, .txt or .csv file here, or <button type="button" class="pick" data-input="fSource">choose a file</button><input type="file" id="fSource" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
           </div>
         </div>
         <div id="reportView">
@@ -409,19 +415,20 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
           <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="50" fill="none" stroke-width="12"/><circle class="val" id="dialVal" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="num"><div><span id="scoreNum">0</span><small>out of 100</small></div></div></div>
           <div class="verdict"><h3 id="verdict">Checking…</h3><p id="verdictSub"></p></div>
         </div>
-        <div class="dims" id="dims" aria-label="Scorecard"></div>
+        <p class="dims-cap" id="dimsCap">Where the points went</p>
+        <div class="dims" id="dims" aria-label="Points lost by area"></div>
         <div class="buddy"><svg aria-hidden="true"><use href="#manti"/></svg><span id="buddy">Manti is reading your draft…</span></div>
         <div class="filters" id="filters" role="group" aria-label="Filter by kind"></div>
         <div class="list" id="list"></div>
         <div class="copybox" id="copybox" hidden><p>Your browser blocked copying. Select all and copy:</p><textarea id="copyText" readonly aria-label="Text to copy"></textarea></div>
-        <div class="actions"><button class="btn btn-main" id="fix">Fix my draft</button><button class="btn btn-ghost" id="copy">Copy as comments</button></div>
+        <div class="actions"><button class="btn btn-main" id="fix">Fix my draft</button><button class="btn btn-ghost" id="copy">Copy as comments</button><button class="ai-btn" id="aiOpen">+ AI double-check <small>with your own key</small></button></div>
       </aside>
     </div>
   </div>
 
 
   <section class="more" id="checks" aria-labelledby="checks-h">
-    <div class="sec-h"><p class="eyebrow">14 checks, 6 scores</p><h2 id="checks-h">A grammar tool reads your sentences. Manti checks your facts.</h2><p>Each check rolls up into one of six scores, so you see at a glance where a draft is weak.</p></div>
+    <div class="sec-h"><p class="eyebrow">23 checks, 6 scores</p><h2 id="checks-h">A grammar tool reads your sentences. Manti checks your facts.</h2><p>Each check rolls up into one of six scores, so you see at a glance where a draft is weak.</p></div>
     <div class="areas glass" id="areas"></div>
   </section>
 
@@ -429,13 +436,14 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
   <section class="more duo" id="anywhere" aria-labelledby="any-h">
     <div class="glass card-pad">
       <p class="eyebrow">Use it anywhere</p>
-      <h2 id="any-h" class="h3">Here, in your terminal, or inside Claude</h2>
+      <h2 id="any-h" class="h3">Here, in your terminal, in pull requests, or inside Claude</h2>
       <ul class="uses">
         <li><b>This page</b><span>Paste text or drop a Word, PDF or markdown file.</span></li>
-        <li><b>Terminal and CI</b><code>npx manti draft.md -s notes.md --fix</code></li>
+        <li><b>Terminal</b><code>npx manti draft.md -s notes.md --fix</code></li>
+        <li><b>Pull requests</b><code>uses: avinashgaurav/manti@v1</code></li>
         <li><b>Claude Code</b><code>/plugin install manti@manti</code></li>
       </ul>
-      <p class="soon-line"><span class="tag">Coming soon</span> GitHub Action for pull requests, and a Chrome extension.</p>
+      <p class="soon-line"><span class="tag">Coming soon</span> A Chrome extension, to check a doc where you write it.</p>
     </div>
     <div class="glass card-pad" id="proof">
       <p class="eyebrow">How it was tested</p>
@@ -445,13 +453,27 @@ footer { padding-block: var(--s7); color: var(--faint); font-size: 14px; display
     </div>
   </section>
 
-  <footer><span>Manti is free and open source (MIT). No AI inside, so it gives the same answer every time.</span><a href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener">Source, method and changelog on GitHub</a></footer>
+  <footer><span>Manti is free and open source (MIT). No AI unless you ask for it, so it gives the same answer every time.</span><a href="https://github.com/avinashgaurav/manti" target="_blank" rel="noopener">Source, method and changelog on GitHub</a></footer>
 </div></main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="dlg" id="aiDlg" aria-labelledby="aiH">
+  <form id="aiForm">
+    <h3 id="aiH">AI double-check</h3>
+    <p>Manti's checks are rules, so a reworded claim can slip past them. This asks Claude to read your draft against your notes as well.</p>
+    <ul>
+      <li>Uses <b>your own</b> Anthropic API key, billed to you at Anthropic's normal rates.</li>
+      <li>Sends the draft and your notes to api.anthropic.com, and nowhere else.</li>
+      <li>Every AI finding must quote your draft word for word, or Manti drops it.</li>
+    </ul>
+    <label class="fld">Anthropic API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required></label>
+    <label class="chk"><input type="checkbox" id="aiRemember"> Remember the key on this device</label>
+    <div class="dlg-b"><button type="button" class="btn btn-ghost" id="aiCancel">Cancel</button><button type="submit" class="btn btn-main">Run AI check</button></div>
+  </form>
+</dialog>
 
 <script type="module">
-import { factcheck, fixAll, DIMENSIONS } from "./src/index.js";
+import { factcheck, fixAll, DIMENSIONS, aiCheck } from "./src/index.js";
 import { fileToText } from "./web/files.js";
 
 const $ = (id) => document.getElementById(id);
@@ -463,6 +485,10 @@ const KIND = {
   "table-total": "Table total is off", "fake-source": "Source to check", "overclaim": "Stated as certain",
   "date-error": "Date problem", "missing-section": "Missing section", "missing-owner": "No owner or date",
   "leftover": "Placeholder left in", "vague-claim": "Vague claim",
+  "scale-mismatch": "Wrong scale or unit", "rounding-drift": "Rounded too far", "percent-points": "% vs points",
+  "direction-flip": "Up or down?", "relative-date": "Date with no anchor", "broken-link": "Broken link",
+  "role-change": "Job title changed", "readability": "Hard to read", "missing-fact": "Left out of the draft",
+  "ai-claim": "AI: not backed by notes",
 };
 const plain = (m) => m
   .replace(/ is not in your input, not computed from it, and not labelled as an assumption or target\./, " isn't in your notes and can't be worked out from them. If it's an estimate or target, say so.")
@@ -473,6 +499,7 @@ Sana: Customers keep asking for export to Excel. 4 customers asked this quarter.
 Raj: Acme pastes the export into an email to their CFO every Monday.
 Lee: An xlsx button is about 3 days. A scheduled email report would be about 8 days.
 Our cloud bill went from 42,000 USD in October to 51,000 USD in November.
+Trial-to-paid conversion went from 20% to 25% in the pilot.
 Reporting infra costs 1,500 USD per month.
 Launch planned for 15 May 2027.`;
 const EX_DRAFT = `# PRD: Scheduled CFO report
@@ -480,6 +507,7 @@ const EX_DRAFT = `# PRD: Scheduled CFO report
 ## Problem
 4 customers asked for Excel export this quarter. Studies show 68% of finance teams prefer email reports.
 Acme and Globex paste the export into a CFO email every Monday. Sana said "our CFO hates the export more than anything".
+Trial-to-paid conversion went from 20% to 25% in the pilot, up 5%.
 
 ## Cost
 The cloud bill went from 42,000 USD to 51,000 USD, a 30% increase.
@@ -500,8 +528,11 @@ Docs: [link].
 - Write the email template
 - Raj to set up the scheduler by Thursday`;
 
-let state = { r: null, draft: "", filter: null, fixed: null };
-const check = (t, source = $("source").value) => factcheck(t, { source });
+let state = { r: null, draft: "", filter: null, fixed: null, extra: null };
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// AI findings only count for the exact draft and notes they were made for
+const aiFor = (t, source) => (state.extra && state.extra.draft === t && state.extra.source === source ? state.extra.items : []);
+const check = (t, source = $("source").value) => factcheck(t, { source, extra: aiFor(t, source) });
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600); }
 function mode(m) {
@@ -526,13 +557,14 @@ function run({ keepDiff = false } = {}) {
   const r = check(draft, source);
   state = { ...state, r, draft, source, filter: null };
   if (!keepDiff) { state.fixed = null; $("mDiff").disabled = true; }
-  $("report").classList.remove("idle"); $("copybox").hidden = true;
+  $("report").classList.remove("idle"); $("copybox").hidden = true; $("list").hidden = false;
   const n = r.findings.length, e = r.counts.error;
+  const tooShort = draft.trim().split(/\s+/).length < 12;
   $("dialVal").style.strokeDashoffset = String(314.16 * (1 - r.score / 100));
   countTo(r.score);
-  $("verdict").textContent = !n ? (r.sourceChecks ? "Looks clean" : "No problems in what Manti could check") : e ? `${e} likely wrong, ${n - e} to double-check` : `${n} thing${n === 1 ? "" : "s"} to double-check`;
-  $("verdictSub").textContent = !r.sourceChecks ? "Add your notes to also check numbers, names, quotes and periods." : n ? "Click an item to jump to its line." : "Every number, name and date is in your notes.";
-  $("buddy").textContent = !n ? "Manti found nothing made up. Ship it." : e ? `Manti punched ${e} thing${e === 1 ? "" : "s"}. Mantis shrimp hit hard.` : "Nothing clearly wrong. Manti has a few questions.";
+  $("verdict").textContent = !n && tooShort ? "Too short to judge" : !n ? (r.sourceChecks ? "Looks clean" : "No problems in what Manti could check") : e ? `${e} likely wrong, ${n - e} to double-check` : `${n} thing${n === 1 ? "" : "s"} to double-check`;
+  $("verdictSub").textContent = !n && tooShort ? "Paste the whole draft: Manti needs sentences to check." : !r.sourceChecks ? "Add your notes to also check numbers, names, quotes and periods." : n ? "Click an item to jump to its line." : "Every number, name and date is in your notes.";
+  $("buddy").textContent = !n && tooShort ? "Give Manti more to read." : !n ? "Manti found nothing made up. Ship it." : e ? `Manti punched ${e} thing${e === 1 ? "" : "s"}. Mantis shrimp hit hard.` : "Nothing clearly wrong. Manti has a few questions.";
   $("srcNote").textContent = r.sourceChecks ? "against your notes" : "no notes added";
   renderDims(); renderFilters(); renderList(); renderReview();
   mode("report");
@@ -552,7 +584,10 @@ function countTo(target) {
 }
 
 function renderDims() {
-  $("dims").innerHTML = state.r.dimensions.map((d) => `<div class="dim${d.ran && (state.r.sourceChecks || d.key !== "accuracy") ? "" : " off"}"><div class="t"><span>${esc(d.label)}</span><span>${d.score}</span></div><div class="b"><i data-w="${d.score}"></i></div></div>`).join("");
+  // each area shows the points it lost; together they explain the score (which stops at 0)
+  const total = state.r.dimensions.reduce((s, d) => s + d.lost, 0);
+  $("dimsCap").textContent = total > 100 ? "Where the points went (the score stops at 0)" : "Where the points went";
+  $("dims").innerHTML = state.r.dimensions.map((d) => `<div class="dim${d.ran && (state.r.sourceChecks || d.key !== "accuracy") ? "" : " off"}${d.lost ? "" : " clean"}" title="${d.count} finding${d.count === 1 ? "" : "s"}"><div class="t"><span>${esc(d.label)}</span><span>${d.lost ? "\u2212" + d.lost : "0"}</span></div><div class="b"><i data-w="${Math.min(100, d.lost)}"></i></div></div>`).join("");
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("#dims i").forEach((i) => { i.style.width = i.dataset.w + "%"; })));
   setTimeout(() => document.querySelectorAll("#dims i").forEach((i) => { i.style.width = i.dataset.w + "%"; }), 120);
 }
@@ -617,7 +652,7 @@ function fixIt() {
 
 async function copy(text, okMsg) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
-  catch { $("copybox").hidden = false; $("copyText").value = text; $("copyText").focus(); $("copyText").select(); }
+  catch { $("copybox").hidden = false; $("list").hidden = true; $("copyText").value = text; $("copyText").focus(); $("copyText").select(); }
 }
 function copyComments() {
   if (!state.r || !state.r.findings.length) { toast("Nothing to copy"); return; }
@@ -647,9 +682,43 @@ document.querySelectorAll(".drop").forEach((d) => {
 });
 $("fDraft").addEventListener("change", (e) => readFile(e.target.files[0], "draft"));
 $("fSource").addEventListener("change", (e) => readFile(e.target.files[0], "source"));
+document.querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => $(b.dataset.input).click()));
+$("npx").addEventListener("click", () => copy("npx manti draft.md --source notes.md", "Copied: npx manti draft.md --source notes.md"));
+
+// optional AI double-check, with the user's own key; the key stays in this browser
+const KEY = "manti.aiKey";
+const AI_LABEL = $("aiOpen").innerHTML;
+const savedKey = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
+$("aiOpen").addEventListener("click", () => {
+  if (!state.r) { run(); return; }
+  if (!$("source").value.trim()) { toast("Add your notes in box 2 first: the AI checks the draft against them."); mode("paste"); $("source").focus(); return; }
+  $("aiKey").value = state.aiKey || savedKey(); $("aiRemember").checked = !!savedKey();
+  $("aiDlg").showModal();
+});
+$("aiCancel").addEventListener("click", () => $("aiDlg").close());
+$("aiForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const key = $("aiKey").value.trim();
+  if (!key) return;
+  state.aiKey = key;
+  try { if ($("aiRemember").checked) localStorage.setItem(KEY, key); else localStorage.removeItem(KEY); } catch {}
+  $("aiDlg").close();
+  const draft = $("draft").value, source = $("source").value, btn = $("aiOpen");
+  btn.disabled = true; btn.textContent = "Claude is reading your draft\u2026";
+  try {
+    const items = await aiCheck(draft, source, { apiKey: key, browser: true });
+    state.extra = { draft, source, items };
+    run({ keepDiff: true });
+    toast(items.length ? `The AI found ${items.length} more thing${items.length === 1 ? "" : "s"} to check.` : "The AI found nothing more.");
+  } catch (err) {
+    toast(err.message || "The AI check failed.");
+  } finally {
+    btn.disabled = false; btn.innerHTML = AI_LABEL;
+  }
+});
 
 $("filters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.filter = b.dataset.k || null; renderFilters(); renderList(); });
-$("list").addEventListener("click", (e) => { const b = e.target.closest(".item"); if (!b) return; mode("report"); const row = $("L" + b.dataset.line); if (!row) return; row.scrollIntoView({ behavior: "smooth", block: "center" }); row.classList.remove("pulse"); void row.offsetWidth; row.classList.add("pulse"); });
+$("list").addEventListener("click", (e) => { const b = e.target.closest(".item"); if (!b) return; mode("report"); const row = $("L" + b.dataset.line); if (!row) return; row.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "center" }); row.classList.remove("pulse"); void row.offsetWidth; row.classList.add("pulse"); });
 $("run").addEventListener("click", () => run());
 $("fix").addEventListener("click", fixIt);
 $("copy").addEventListener("click", copyComments);
@@ -668,7 +737,7 @@ $("clear").addEventListener("click", () => {
 });
 document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); } });
 
-// the 14 checks, one card per scorecard area
+// the 23 checks, one column per scorecard area
 const CHECK_INFO = {
   "unsourced-number": ["Made-up numbers", "<s>68% of teams</s> → not in your notes"],
   "invented-name": ["Invented names", "<s>Globex</s> → who?"],
@@ -684,6 +753,16 @@ const CHECK_INFO = {
   "missing-owner": ["No owner or date", "<s>Write the template</s> → who, by when?"],
   "leftover": ["Leftovers", "<s>Docs: [link]</s> → still to fill"],
   "vague-claim": ["Vague claims", "<s>significantly</s> → by how much?"],
+  "scale-mismatch": ["Wrong scale or unit", "<s>12M</s> → <em>1.2M</em>"],
+  "rounding-drift": ["Rounding drift", "<s>nearly 50%</s> → <em>38.6%</em>"],
+  "percent-points": ["% vs points", "<s>up 5%</s> → <em>up 5 points</em>"],
+  "direction-flip": ["Up or down", "<s>rose</s> from 6% to 4%"],
+  "relative-date": ["Dates with no anchor", "<s>last quarter</s> → which one?"],
+  "broken-link": ["Broken links", "<s>[docs](example.com)</s>"],
+  "role-change": ["Changed job titles", "<s>Priya (VP)</s> → <em>Priya (PM)</em>"],
+  "readability": ["Readability", "<s>utilize</s> → <em>use</em>"],
+  "missing-fact": ["Left-out facts", "churn 4.2% never made it in"],
+  "ai-claim": ["AI double-check", "reworded claims, with your key"],
 };
 const AREA_NOTE = { accuracy: "Is it in your notes?", maths: "Does it add up?", sources: "Can you back it?", dates: "Is the date real?", completeness: "Is anything missing?", clarity: "Is it specific?" };
 const HUES = [["#f43f5e", "#fb7185"], ["#14b8a6", "#5eead4"], ["#fb7185", "#14b8a6"], ["#0ea5a4", "#f43f5e"], ["#f43f5e", "#14b8a6"], ["#14b8a6", "#fb7185"]];
@@ -693,13 +772,9 @@ $("areas").innerHTML = DIMENSIONS.map((d, i) => {
   return `<div class="area"><div class="area-h">${cube}<h3>${esc(d.label)}</h3><small>${esc(AREA_NOTE[d.key] ?? "")}</small></div><div class="pills">${d.checks.map((k) => `<span title="e.g. ${esc(CHECK_INFO[k][1].replace(/<[^>]+>/g, ""))}">${CHECK_INFO[k][0]}</span>`).join("")}</div></div>`;
 }).join("");
 
-// 3D tilt: tiles and the hero scene follow the pointer
-const fine = matchMedia("(pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 3D tilt: the hero scene follows the pointer
+const fine = matchMedia("(pointer: fine)").matches && !REDUCE;
 if (fine) {
-  document.querySelectorAll(".no-tilt").forEach((t) => {
-    t.addEventListener("pointermove", (e) => { const r = t.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; t.style.transform = `rotateX(${-y * 10}deg) rotateY(${x * 12}deg) translateZ(6px)`; });
-    t.addEventListener("pointerleave", () => { t.style.transform = ""; });
-  });
   const demo = $("demo");
   addEventListener("pointermove", (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; demo.style.setProperty("--ry", `${-14 + x * 12}deg`); demo.style.setProperty("--rx", `${6 - y * 8}deg`); }, { passive: true });
 }

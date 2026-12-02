@@ -74,7 +74,7 @@ export function mathErrors(units) {
   for (const u of units) {
     const t = u.text;
     // "from 42,000 to 51,000 (+21%)" or "from 10% to 6%, a 40% drop"
-    for (const m of t.matchAll(/from\s+[$€£₹]?([\d,.]+)\s*%?\s*(?:[a-zA-Z]+\s+){0,3}to\s+[$€£₹]?([\d,.]+)\s*%?[^.%\d]{0,40}?([+-]?\d+(?:\.\d+)?)\s*%\s*(increase|rise|growth|jump|up|drop|decrease|decline|fall|down|lift|more|less|higher|lower)?/gi)) {
+    for (const m of t.matchAll(/from\s+[$€£₹]?([\d,.]*\d)(?![\d,.]*\d)\s*%?\s*(?:[a-zA-Z]+\s+){0,3}to\s+[$€£₹]?([\d,.]*\d)(?![\d,.]*\d)\s*%?[^.%\d]{0,40}?(?<![\d.])([+-]?\d+(?:\.\d+)?)\s*%\s*(increase|rise|growth|jump|up|drop|decrease|decline|fall|down|lift|more|less|higher|lower)?/gi)) {
       const a = num(m[1]), b = num(m[2]), claimed = Math.abs(num(m[3]));
       if (!a || isNaN(b) || isNaN(claimed)) continue;
       const actual = Math.abs(((b - a) / a) * 100);

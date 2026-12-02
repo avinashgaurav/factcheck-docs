@@ -7,12 +7,20 @@ const LIBS = {
   pdf: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
   pdfWorker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
 };
+// Subresource integrity: the browser refuses a library whose bytes don't match these hashes.
+const SRI = {
+  [LIBS.mammoth]: "sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz",
+  [LIBS.pdf]: "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e",
+  [LIBS.pdfWorker]: "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2",
+};
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${src}"]`)?.dataset.loaded) return resolve();
     const s = document.createElement("script");
     s.src = src;
+    s.integrity = SRI[src];
+    s.crossOrigin = "anonymous";
     s.onload = () => { s.dataset.loaded = "1"; resolve(); };
     s.onerror = () => reject(new Error("Couldn't load the file reader. Check your connection and try again."));
     document.head.appendChild(s);
@@ -37,7 +45,7 @@ export async function fileToText(file) {
     await loadScript(LIBS.pdfWorker);
     const lib = window.pdfjsLib;
     lib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
-    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
     const pages = [];
     for (let p = 1; p <= doc.numPages; p++) pages.push(pageToText(await (await doc.getPage(p)).getTextContent()));
     const text = pages.join("\n\n").trim();

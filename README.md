@@ -2,9 +2,9 @@
 
 **The fact-checker for AI-written docs. Catch what the AI made up, before your boss does.**
 
-You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, or a launch date that falls on the wrong weekday. Manti reads the draft against what you actually gave the AI, runs 14 checks, scores it on six things a reviewer cares about, and fixes what it can.
+You give an AI your notes and it gives back a PRD, an exec update or a launch plan. Somewhere in there is a "23% lift" you never said, a "studies show" with no study, a quote nobody said, or a launch date that falls on the wrong weekday. Manti reads the draft against what you actually gave the AI, runs 23 checks, scores it on six things a reviewer cares about, and fixes what it can.
 
-It is a plain script, not another AI: fast, free, offline, and the same answer every time. (Manti is a mantis shrimp. They have the best eyes in the sea.)
+It is a plain script, not another AI: fast, free, offline, and the same answer every time. (An AI double-check is there if you want it, with your own key.) (Manti is a mantis shrimp. They have the best eyes in the sea.)
 
 **Use it in your browser: [avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/)**. Paste text or drop a Word, PDF or markdown file; it all runs in the page and nothing is sent anywhere.
 
@@ -34,21 +34,30 @@ Fixed 6 things. 8 left for you ...
 | | `invented-quote` | Words in quote marks that nobody in your notes said | Yes |
 | | `period-mismatch` | A per-month figure in your notes written as per year here, or the other way round | Yes |
 | | `contradiction` | The same metric with two values in one doc | No |
+| | `scale-mismatch` | Right digits, wrong size or unit: 1.2M in your notes, 12M here; 200 ms written as 200 s | Yes |
+| | `rounding-drift` | Rounding that changes the story: 38.6% in your notes becomes "nearly 50%" | Yes |
+| | `direction-flip` | "Rose" when the numbers fell, or when your notes say it went down | Partly |
+| | `role-change` | Priya the PM in your notes becomes Priya the VP | Yes |
 | Maths | `math-error` | Percent changes, "X of Y (Z%)" and `a + b = c` that don't add up | No |
 | | `table-total` | A Total row that doesn't match the rows above it | No |
+| | `percent-points` | "Up 5%" when 20% to 25% is 5 points (a 25% rise) | No |
 | Sources | `fake-source` | "Studies show", "according to Gartner", norms stated as fact, links not in your notes | Partly |
 | | `overclaim` | "Guaranteed", "risk-free", "definitely": forecasts written as certainties | No |
+| | `broken-link` | Empty links, example.com, "htps://", reference links never defined | No |
 | Dates | `date-error` | Impossible dates, wrong weekdays, past dates written as plans, dates not in your notes | Partly |
+| | `relative-date` | "Last quarter", "next month" in a doc that never says when it was written | No |
 | Completeness | `missing-section` | A PRD with no risks or goals, a launch plan with no owner or rollback, an update with no ask | No |
 | | `missing-owner` | Next steps or action items with no owner or no date | No |
 | | `leftover` | `[TBD]`, `[link]`, "insert X here", `{{template}}` text | No |
+| | `missing-fact` | Key figures in your notes that never made it into the draft | Yes |
 | Clarity | `vague-claim` | "Significantly", "industry-leading", "best-in-class" with no number behind them | No |
+| | `readability` | Jargon ("utilize", "move the needle"), 40-word sentences, a reading grade too high for busy readers | No |
 
 A number counts as sourced if it is in your notes, or a reader could compute it from them (sums, differences, ratios, percentages, percent changes, monthly to yearly), including step by step through numbers the doc already derived. A sentence that says "assumption", "estimate", "target", "TBD" or similar is treated as labelled.
 
 **Score:** the overall score starts at 100 and loses 10 per error, 3 per warning and 1 per note. Each of the six scorecard areas is scored the same way on its own checks.
 
-**Fix:** `--fix` (or "Fix my draft" on the website) rewrites only what it can do without guessing: it corrects wrong maths, wrong weekdays, per-month vs per-year mix-ups and table totals; drops "studies show" style sources; removes quote marks from invented quotes; labels unsourced figures "(estimate)"; softens certainty words; cuts hype adverbs; and turns impossible dates into `[date]`. Names, owners, missing sections, links and contradictions are left for you, and listed.
+**Fix:** `--fix` (or "Fix my draft" on the website) rewrites only what it can do without guessing: it corrects wrong maths, wrong weekdays, per-month vs per-year mix-ups and table totals; drops "studies show" style sources; removes quote marks from invented quotes; labels unsourced figures "(estimate)"; softens certainty words; cuts hype adverbs; puts back the right scale, unit, rounded figure or job title from your notes; writes "5 points" for a points change; swaps jargon for plain words; and turns impossible dates into `[date]`. Names, owners, missing sections, links, contradictions, direction flips and relative dates are left for you, and listed.
 
 ## Usage
 
@@ -61,6 +70,7 @@ npx manti draft.md -s notes.md --json          # machine-readable
 npx manti draft.md -s notes.md --fail-under 80 # exit 1 below 80, for CI
 npx manti draft.md -s notes.md --fix > fixed.md  # safe fixes; what's left goes to stderr
 npx manti draft.md -s notes.md --allow Acme,Northwind   # names that are fine
+ANTHROPIC_API_KEY=... npx manti draft.md -s notes.md --ai  # add the optional AI double-check
 ```
 
 From code:
@@ -72,6 +82,42 @@ const { text } = fixAll(draft, (t) => factcheck(t, { source: notes }).findings);
 ```
 
 Node 18 or later. No dependencies.
+
+## In a pull request (GitHub Action)
+
+Put docs in your repo and Manti checks each one a PR adds or changes: every finding shows on its line in the PR, a score table goes in the job summary, and the job fails below `fail-under`. Notes are picked up from a sibling `<name>.notes.md` or `<name>.source.md`, or set with `source`.
+
+```yaml
+# .github/workflows/manti.yml
+name: manti
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: avinashgaurav/manti@v1
+        with:
+          fail-under: 70          # 0 to only annotate
+          # files: "docs/**/*.md"  # default: the .md files changed in the PR
+          # source: notes/q3.md    # default: <name>.notes.md next to each doc
+          # allow: Acme,Northwind
+```
+
+No AI and no secrets: it runs the same checks as the CLI, on the runner.
+
+## AI double-check (optional)
+
+The rules catch what can be checked exactly. A claim that was reworded ("revenue grew because of the new pricing" when your notes give no cause) needs a reader. `--ai` (or the AI switch on the website) sends the draft and your notes to Claude with **your own** Anthropic key and adds what it finds as `ai-claim` findings under Accuracy.
+
+- Off by default. Without it, nothing leaves your machine.
+- Every AI finding must quote your draft word for word; anything it can't point to is dropped, so it can't invent problems on lines that don't exist.
+- AI suggestions are shown, never applied by Fix.
+- Uses `claude-opus-5-5` by default (`--ai-model` to change). On the website the key stays in your browser and is sent only to `api.anthropic.com`.
 
 ## Use it in Claude Code
 
@@ -113,16 +159,17 @@ What that means:
 - From PDFs, tables and bullet lists come through as plain lines, so the table-total and owner checks only work on Word, markdown or text.
 - It matches numbers, not meaning: a sourced number used for the wrong thing passes.
 - Name detection is a heuristic on capitalised words; use `--allow` for your own company and product names.
-- Claims without numbers ("customers love it") need an AI judge. That is the next layer.
-- The judge comparison below was run with the original checks; the six new ones are covered by tests, not yet by that comparison.
+- Claims without numbers ("customers love it") need a reader: use the optional AI double-check.
+- The judge comparison above was run with the original eight checks; the newer ones are covered by tests, not yet by that comparison.
 
 ## Roadmap
 
 1. ~~Script checks, scorecard, CLI~~
 2. ~~Paste-and-check web page~~ (`index.html`; runs in the browser, nothing is sent anywhere)
 2b. ~~Six more checks, a six-part scorecard and safe auto-fix~~ (0.2.0)
+2c. ~~Nine more checks (23 in all), a GitHub Action, and an optional AI double-check~~ (0.3.0)
 3. ~~Claude Code skill: check drafts as they are written~~
-4. AI-judge layer: unsupported claims, hearsay written as fact, missing essentials by doc type, commitments with no owner
+4. Chrome extension: check a doc where you write it
 5. Eval mode: test your own AI-writing prompts against cases, with and without a change
 
 ## License

@@ -110,3 +110,11 @@ test("AI double-check: request shape, quotes must be real, scored as accuracy", 
     globalThis.fetch = real;
   }
 });
+
+test("regression: maths never splits a number ('from 20% to 25%' is not 'from 20 to 2, 5%')", () => {
+  const src = "Trial-to-paid conversion went from 20% to 25% in the pilot.";
+  const d = "# Update\nTrial-to-paid conversion went from 20% to 25% in the pilot, up 5%.";
+  const { text } = fixAll(d, (t) => factcheck(t, { source: src }).findings, 3, { source: src });
+  assert.match(text, /from 20% to 25% in the pilot, up 5 points\./);
+  assert.equal(factcheck("Users went from 1,200 to 1,500 in May.", { only: ["math-error"] }).findings.length, 0);
+});

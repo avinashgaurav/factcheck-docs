@@ -17,7 +17,7 @@ const KIND = {
 const plain = (m) => m
   .replace(/ is not in your input, not computed from it, and not labelled as an assumption or target\./, " isn't in your notes and can't be worked out from them. If it's an estimate or target, say so.")
   .replace(/your input gives/g, "your notes give").replace(/your input/g, "your notes");
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 if (new URLSearchParams(location.search).has("win")) document.body.classList.add("win");
 
@@ -28,8 +28,8 @@ const meta = () => {
   $("draftMeta").textContent = d ? `${d} words` : "";
 };
 
-let saveT;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => chrome.storage.local.set({ notes: $("notes").value, draft: $("draft").value }), 250); };
+// save the field that changed, right away: the popup closes the moment it loses focus
+const save = (id) => chrome.storage.local.set({ [id]: $(id).value }).catch(() => {});
 
 const check = (t) => factcheck(t, { source: $("notes").value });
 
@@ -60,7 +60,7 @@ async function fix() {
   const { text, changes, left } = fixAll(before, (t) => check(t).findings, 3, { source: $("notes").value });
   if (!changes.length) { $("status").innerHTML = "<b>Nothing Fix can change safely.</b> The rest needs you: each item says what to check."; return; }
   $("draft").value = text;
-  save(); meta();
+  save("draft"); meta();
   render(check(text));
   let copied = true;
   try { await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1500))]); } catch { copied = false; }
@@ -69,9 +69,9 @@ async function fix() {
 
 $("run").addEventListener("click", run);
 $("fix").addEventListener("click", fix);
-for (const id of ["notes", "draft"]) $(id).addEventListener("input", () => { save(); meta(); });
-$("clearNotes").addEventListener("click", () => { $("notes").value = ""; save(); meta(); $("notes").focus(); });
-$("clearDraft").addEventListener("click", () => { $("draft").value = ""; save(); meta(); $("list").innerHTML = ""; $("status").textContent = ""; $("score").hidden = true; $("fix").disabled = true; $("draft").focus(); });
+for (const id of ["notes", "draft"]) $(id).addEventListener("input", () => { save(id); meta(); });
+$("clearNotes").addEventListener("click", () => { $("notes").value = ""; save("notes"); meta(); $("notes").focus(); });
+$("clearDraft").addEventListener("click", () => { $("draft").value = ""; save("draft"); meta(); $("list").innerHTML = ""; $("status").textContent = ""; $("score").hidden = true; $("fix").disabled = true; $("draft").focus(); });
 document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") run(); });
 
 const { notes = "", draft = "", autorun = false } = await chrome.storage.local.get(["notes", "draft", "autorun"]);
@@ -80,3 +80,11 @@ $("draft").value = draft;
 meta();
 if (autorun) { await chrome.storage.local.set({ autorun: false }); run(); }
 else (draft ? $("run") : $("draft")).focus();
+
+// a right-click while this window is open (the fallback window) updates it instead of being overwritten by it
+chrome.storage.onChanged.addListener((ch, area) => {
+  if (area !== "local") return;
+  for (const id of ["notes", "draft"]) if (ch[id] && ch[id].newValue !== $(id).value) $(id).value = ch[id].newValue ?? "";
+  meta();
+  if (ch.autorun?.newValue) { chrome.storage.local.set({ autorun: false }); run(); }
+});

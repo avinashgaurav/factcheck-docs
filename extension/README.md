@@ -25,3 +25,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpack
 ## Privacy
 
 Manti for Chrome collects nothing and sends nothing. Your notes and last draft are kept on your computer (`chrome.storage.local`) so they are there next time; **Clear** removes them. The extension reads a page only when you pick one of its right-click menu items, and only the text you selected.
+
+## Versions
+
+The extension has its own version in `extension/manifest.json`. Bump it whenever you rebuild for the store, including after engine changes in `src/`.

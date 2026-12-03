@@ -26,7 +26,7 @@ What it catches:
 - "Approved" vs "pending", "mandatory" vs "preferred"
 - Next steps with no owner or deadline, leftover [TBD]s
 
-Rules, not another AI: the same answer every time, and your text never leaves your computer.
+Rules, not another AI: the same answer for the same text, and your text never leaves your computer.
 
 Free and open source (MIT): https://github.com/avinashgaurav/manti
 Website: https://avinashgaurav.github.io/manti/

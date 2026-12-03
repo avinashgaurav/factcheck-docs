@@ -19,20 +19,26 @@ async function selected(info, tab) {
   return info.selectionText ?? "";
 }
 
+// the toolbar popup if Chrome allows it here, else one Manti window that is reused
 async function openPopup() {
-  try { await chrome.action.openPopup(); }
-  catch { await chrome.windows.create({ url: "popup.html?win=1", type: "popup", width: 440, height: 680 }); }
+  try { await chrome.action.openPopup(); return; } catch {}
+  const { winId } = await chrome.storage.session.get("winId");
+  if (winId) { try { await chrome.windows.update(winId, { focused: true }); return; } catch {} }
+  const w = await chrome.windows.create({ url: "popup.html?win=1", type: "popup", width: 440, height: 680 });
+  await chrome.storage.session.set({ winId: w.id });
 }
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === "manti-check") chrome.action.setBadgeText({ text: "" }).catch(() => {});
   const text = await selected(info, tab);
   if (info.menuItemId === "manti-notes") {
     await chrome.storage.local.set({ notes: text });
-    chrome.action.setBadgeBackgroundColor({ color: "#14b8a6" });
-    chrome.action.setBadgeText({ text: "notes" });
-    setTimeout(() => chrome.action.setBadgeText({ text: "" }), 2500);
+    // a short "notes" badge confirms the save (if the worker sleeps first, the next click clears it)
+    chrome.action.setBadgeBackgroundColor({ color: "#14b8a6" }).catch(() => {});
+    chrome.action.setBadgeText({ text: "notes" }).catch(() => {});
+    setTimeout(() => chrome.action.setBadgeText({ text: "" }).catch(() => {}), 2500);
   } else if (info.menuItemId === "manti-check") {
     await chrome.storage.local.set({ draft: text, autorun: true });
-    await openPopup();
+    try { await openPopup(); } catch { await chrome.storage.local.set({ autorun: false }); }
   }
 });

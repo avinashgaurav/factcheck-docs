@@ -1235,10 +1235,20 @@ $("ownDoc").addEventListener("click", () => {
   $("draft").value = stash.d; $("source").value = stash.s; state.extra = stash.extra; stash = null; fromExample = false;
   exampleBar(null); run(); toast("Back to your own draft and notes.");
 });
+// a paste or drop that fills an empty box or replaces all of it is the user's own text; a few words pasted into an example are an edit
+const isPasteIn = (ev) => ev.inputType === "insertFromPaste" || ev.inputType === "insertFromDrop";
+let wholeBox = false;
+for (const id of ["draft", "source"]) $(id).addEventListener("beforeinput", (ev) => {
+  const t = ev.target;
+  wholeBox = isPasteIn(ev) && (!t.value.trim() || (t.selectionStart === 0 && t.selectionEnd === t.value.length));
+});
+const draftIsExample = () => Object.values(EXAMPLES).some((e) => e.draft === $("draft").value);
 for (const id of ["draft", "source"]) $(id).addEventListener("input", (ev) => {
   exampleBar(null); $("try").classList.remove("teasing");
-  // pasted or dropped text is the user's own; boxes emptied by hand drop what was kept
-  if (ev.inputType === "insertFromPaste" || ev.inputType === "insertFromDrop") fromExample = false;
+  // notes pasted beside an untouched example draft stay part of the example, so the kept copy is never half example
+  if (isPasteIn(ev) && wholeBox && (id === "draft" || !draftIsExample())) fromExample = false;
+  wholeBox = false;
+  // boxes emptied by hand drop what was kept
   if (!$("draft").value.trim() && !$("source").value.trim()) { fromExample = false; stash = null; }
 });
 document.querySelector(".starter .ex").addEventListener("click", (e) => { const b = e.target.closest("button[data-ex]"); if (b) { loadExample(b.dataset.ex); mode("report"); } });

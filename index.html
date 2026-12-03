@@ -449,6 +449,17 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
 .steps b { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 600 11.5px var(--f-mono); color: var(--ink); background: var(--glass-hi); border: 1px solid var(--line); }
 .ex { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--faint); }
 .ex button { border: 1px solid var(--line); background: var(--glass); padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink); transition: border-color .15s, background .15s; }
+.exbar { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin: 0 0 var(--s3); padding: 10px 12px 10px 16px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent); background: color-mix(in srgb, var(--teal) 12%, transparent); font-size: 15px; }
+.exbar[hidden] { display: none; } .exbar .sp { flex: 1; } .exbar b { font-weight: 600; }
+.exbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; }
+#draft.ghost::placeholder, #source.ghost::placeholder { opacity: .38; }
+.report.teaser { position: relative; }
+.report.teaser > *:not(.veil) { filter: blur(3px); opacity: .5; pointer-events: none; user-select: none; }
+.veil { position: absolute; inset: 0; display: grid; place-items: center; z-index: 5; padding: var(--s4); }
+.veil[hidden] { display: none; }
+.veil-card { text-align: center; max-width: 300px; background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--glass-bd); border-radius: var(--r-md); padding: 22px 20px; backdrop-filter: blur(6px); }
+.veil-card h3 { font-size: 20px; margin: 0 0 6px; } .veil-card p { margin: 0 0 16px; color: var(--soft); font-size: 14.5px; line-height: 1.5; }
+@media (prefers-reduced-motion: no-preference) { .report.teaser > *:not(.veil) { transition: filter .3s, opacity .3s; } }
 .ex button:hover { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, transparent); }
 /* closing call to action */
 .final-in { position: relative; overflow: hidden; text-align: center; padding: var(--s8) var(--s5); border-radius: var(--r-lg); border: 1px solid var(--glass-bd); background: var(--glass); display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
@@ -637,6 +648,7 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
       <ol class="steps"><li><b>1</b>Paste the AI's draft</li><li><b>2</b>Add your notes</li><li><b>3</b>Fix in one click</li></ol>
       <div class="ex" role="group" aria-label="Load an example"><span>Try an example:</span><button type="button" data-ex="update">Weekly update</button><button type="button" data-ex="prd">PRD</button><button type="button" data-ex="launch">Launch plan</button><button type="button" data-ex="hero">Summer sale</button></div>
     </div>
+    <div class="exbar" id="exbar" hidden><span class="dot" aria-hidden="true"></span><span>You are looking at an example: <b id="exName"></b></span><span class="sp"></span><button class="btn btn-main" type="button" id="ownDoc">Check your own doc</button></div>
     <div class="app-body">
       <div class="pane">
         <div id="paste" hidden>
@@ -660,6 +672,7 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
         </div>
       </div>
       <aside class="pane report" id="report" aria-label="Report">
+        <div class="veil" id="veil" hidden><div class="veil-card"><h3>This is what you get</h3><p>Paste your draft and notes on the left, then Check it. Or see a full example first.</p><button class="btn btn-main" type="button" id="viewEx">View with example</button></div></div>
         <div class="score">
           <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="50" fill="none" stroke-width="10"/><circle class="val" id="dialVal" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="num"><div><span id="scoreNum">0</span><small>/ 100</small></div></div></div>
           <div class="verdict" aria-live="polite"><h3 id="verdict">Checking…</h3><p id="verdictSub"></p></div>
@@ -902,6 +915,7 @@ function run({ keepDiff = false } = {}) {
   const draft = $("draft").value;
   if (!draft.trim()) { mode("paste"); $("draft").focus(); toast("Paste a draft in box 1 first."); return; }
   const source = $("source").value;
+  if (draft !== state.example) exampleBar(null);
   const r = check(draft, source);
   state = { ...state, r, draft, source, filter: null };
   if (!keepDiff) { state.fixed = null; $("mDiff").disabled = true; }
@@ -1169,12 +1183,29 @@ $("share").addEventListener("click", async () => {
 $("copyFixed").addEventListener("click", () => state.fixed && copy(state.fixed.text, "Fixed draft copied."));
 $("undo").addEventListener("click", () => { if (!state.fixed) return; $("draft").value = state.fixed.before; run(); toast("Undone. Back to your original draft."); });
 $("mPaste").addEventListener("click", () => mode("paste"));
-$("mReport").addEventListener("click", () => { if (state.r) mode("report"); else run(); });
+$("mReport").addEventListener("click", () => { if ($("report").classList.contains("teaser") && !$("draft").value.trim()) { loadExample("update"); mode("report"); } else if (state.r) mode("report"); else run(); });
 $("mDiff").addEventListener("click", () => { if (state.fixed) mode("diff"); });
-function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); }
+function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; state.example = e.draft; run(); exampleBar(e.label); }
+// while an example is showing, a bar names it and offers the way back to the user's own doc
+function exampleBar(label) {
+  $("exbar").hidden = !label; if (label) $("exName").textContent = label;
+  if (label) { $("report").classList.remove("teaser"); $("veil").hidden = true; }
+}
+// first visit: Paste view with the example as faded hints, the report blurred behind "View with example"
+function teaser() {
+  const e = EXAMPLES.update;
+  $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run();
+  $("draft").value = ""; $("source").value = ""; state.example = null;
+  $("draft").placeholder = e.draft; $("source").placeholder = e.src;
+  $("draft").classList.add("ghost"); $("source").classList.add("ghost");
+  exampleBar(null); $("report").classList.add("teaser"); $("veil").hidden = false; mode("paste");
+}
+$("viewEx").addEventListener("click", () => { loadExample("update"); mode("report"); });
+$("ownDoc").addEventListener("click", () => { teaser(); $("draft").focus(); });
 document.querySelector(".starter .ex").addEventListener("click", (e) => { const b = e.target.closest("button[data-ex]"); if (b) { loadExample(b.dataset.ex); mode("report"); } });
 $("clear").addEventListener("click", () => {
   $("draft").value = ""; $("source").value = ""; state = { r: null, draft: "", filter: null, fixed: null };
+  exampleBar(null); $("report").classList.remove("teaser"); $("veil").hidden = true;
   $("report").classList.add("idle"); $("copybox").hidden = true; $("mDiff").disabled = true;
   $("list").innerHTML = `<div class="empty"><b>Paste a draft to start.</b><span>Draft in box 1, your notes in box 2, then Check it.</span></div>`;
   $("dialVal").style.strokeDashoffset = "314.16"; countTo.token = null; $("scoreNum").textContent = "0";
@@ -1259,8 +1290,8 @@ if (fine) {
   addEventListener("pointermove", (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; demo.style.setProperty("--ry", `${-8 + x * 10}deg`); demo.style.setProperty("--rx", `${4 - y * 6}deg`); }, { passive: true });
 }
 
-// a shared report link (#r=...) opens that draft and notes; otherwise the exec update example
-loadShared().then((ok) => { if (!ok) loadExample("update"); });
+// a shared report link (#r=...) opens that draft and notes; otherwise the Paste view with the example as a teaser
+loadShared().then((ok) => { if (!ok) teaser(); });
 
 // the accuracy numbers count up the first time they scroll into view
 if (!REDUCE && "IntersectionObserver" in window) {

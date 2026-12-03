@@ -1184,7 +1184,7 @@ $("share").addEventListener("click", async () => {
 $("copyFixed").addEventListener("click", () => state.fixed && copy(state.fixed.text, "Fixed draft copied."));
 $("undo").addEventListener("click", () => { if (!state.fixed) return; $("draft").value = state.fixed.before; run(); toast("Undone. Back to your original draft."); });
 $("mPaste").addEventListener("click", () => mode("paste"));
-$("mReport").addEventListener("click", () => { if (isTeasing()) { if ($("draft").value.trim()) run(); else { loadExample("update"); mode("report"); } } else if (state.r && $("draft").value === state.draft) mode("report"); else run(); });
+$("mReport").addEventListener("click", () => { if (isTeasing()) { if ($("draft").value.trim()) run(); else { loadExample("update"); mode("report"); } } else if (state.r && $("draft").value === state.draft && $("source").value === state.source) mode("report"); else run(); });
 $("mDiff").addEventListener("click", () => { if (state.fixed) mode("diff"); });
 function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); exampleBar(e.label); }
 // while an example is showing, a bar names it and offers the way back; the user's own edits or files clear it
@@ -1195,7 +1195,7 @@ function setTeaser(on) {
   $("report").classList.toggle("teaser", on); $("veil").hidden = !on;
   for (const c of $("report").children) if (c.id !== "veil") c.inert = on;
 }
-function leaveTeaser() { if (isTeasing()) setTeaser(false); }
+function leaveTeaser() { if (isTeasing()) { setTeaser(false); ghost(false); } }
 let PH = null;
 function ghost(on) {
   const e = EXAMPLES.update;

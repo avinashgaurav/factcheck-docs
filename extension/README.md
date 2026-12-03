@@ -14,7 +14,7 @@ Google Docs draws its page on a canvas, so its text can't be right-clicked: copy
 
 Until it is in the Chrome Web Store:
 
-1. Download `manti-extension.zip` from the [latest extension release](https://github.com/avinashgaurav/manti/releases?q=extension) and unzip it.
+1. Download `manti-extension.zip` from the [latest extension release](https://github.com/avinashgaurav/manti/releases?q=extension) and unzip it into its own folder.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick the unzipped folder.
 4. Pin the mantis to your toolbar.

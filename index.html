@@ -1054,7 +1054,7 @@ async function readFile(file, target) {
   toast(`Reading ${file.name}…`);
   try {
     const { text, kind } = await fileToText(file);
-    $(target).value = text; exampleBar(null); fromExample = false;
+    $(target).value = text; exampleBar(null); own[target] = true;
     toast(`Loaded ${file.name}${kind === "text" ? "" : ` (${kind}, read in your browser)`}`);
     if (target === "draft" || $("draft").value.trim()) run();
   } catch (e) {
@@ -1177,7 +1177,7 @@ async function unpack(str) {
 async function loadShared() {
   const m = /^#r=(.+)$/.exec(location.hash);
   if (!m) return false;
-  try { const { d, s } = await unpack(m[1]); $("draft").value = d ?? ""; $("source").value = s ?? ""; exampleBar(null); stash = null; fromExample = false; run(); toast("Opened a shared report. It was never uploaded anywhere."); return true; }
+  try { const { d, s } = await unpack(m[1]); $("draft").value = d ?? ""; $("source").value = s ?? ""; exampleBar(null); stash = null; own.draft = own.source = true; run(); toast("Opened a shared report. It was never uploaded anywhere."); return true; }
   catch { toast("That share link is broken or too big to open."); return false; }
 }
 $("share").addEventListener("click", async () => {
@@ -1193,12 +1193,17 @@ $("mPaste").addEventListener("click", () => mode("paste"));
 $("mReport").addEventListener("click", () => { if (isTeasing()) { if ($("draft").value.trim()) run(); else { loadExample("update"); mode("report"); } } else if (state.r && $("draft").value === state.draft && $("source").value === state.source) mode("report"); else run(); });
 $("mDiff").addEventListener("click", () => { if (state.fixed) mode("diff"); });
 // the user's own draft and notes, kept when an example replaces them so "Back to your doc" can restore them
-// fromExample: the boxes hold an example or an edit of one, so it is never stashed over the user's own text
-let stash = null, fromExample = false;
+// own: per box, whether it holds the user's own text (not an example or an edit of one); only own text is kept
+let stash = null;
+const own = { draft: true, source: true };
 function loadExample(key) {
   const e = EXAMPLES[key], d = $("draft").value, src = $("source").value;
-  if (!fromExample && (d.trim() || src.trim())) stash = { d, s: src, extra: state.extra };
-  fromExample = true;
+  if ((own.draft && d.trim()) || (own.source && src.trim())) {
+    stash = { ...stash };
+    if (own.draft && d.trim()) { stash.d = d; stash.extra = state.extra; }
+    if (own.source && src.trim()) stash.s = src;
+  }
+  own.draft = own.source = false;
   $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); exampleBar(e.label);
 }
 // while an example is showing, a bar names it and offers the way back; the user's own edits or files clear it
@@ -1227,24 +1232,35 @@ function teaser() {
   v.setAttribute("aria-live", "polite");
   $("draft").value = ""; $("source").value = "";
   state = { r: null, draft: "", filter: null, fixed: null, extra: null }; $("mDiff").disabled = true;
-  ghost(true); exampleBar(null); setTeaser(true); mode("paste"); fromExample = false;
+  ghost(true); exampleBar(null); setTeaser(true); mode("paste"); own.draft = own.source = true; stash = null;
 }
 for (const id of ["viewEx", "viewEx2"]) $(id).addEventListener("click", () => { loadExample("update"); mode("report"); $("mReport").focus(); });
 $("ownDoc").addEventListener("click", () => {
   if (!stash) { teaser(); $("draft").focus(); return; }
-  $("draft").value = stash.d; $("source").value = stash.s; state.extra = stash.extra; stash = null; fromExample = false;
+  $("draft").value = stash.d ?? ""; $("source").value = stash.s ?? ""; state.extra = stash.extra ?? null; stash = null; own.draft = own.source = true;
   exampleBar(null); run(); toast("Back to your own draft and notes.");
 });
-for (const id of ["draft", "source"]) $(id).addEventListener("input", (ev) => {
+// a box becomes the user's own when they fill it from empty or replace all of it (paste, or typing over a select-all);
+// a few words pasted or typed into an example are an edit. Drag selections are unreliable, so a drop counts only into an empty box
+// and dragging text out never does. If kept notes are replaced by newer notes, the newer ones are kept with the kept draft.
+const pre = {};
+for (const id of ["draft", "source"]) $(id).addEventListener("beforeinput", (ev) => {
+  const t = ev.target, v = t.value, blank = !v.trim();
+  const all = !blank && v.slice(t.selectionStart, t.selectionEnd).trim() === v.trim();
+  const drag = ev.inputType === "insertFromDrop" || ev.inputType === "deleteByDrag";
+  pre[id] = ev.inputType !== "deleteByDrag" && (blank || (all && !drag));
+});
+for (const id of ["draft", "source"]) $(id).addEventListener("input", () => {
   exampleBar(null); $("try").classList.remove("teasing");
-  // pasted or dropped text is the user's own; boxes emptied by hand drop what was kept
-  if (ev.inputType === "insertFromPaste" || ev.inputType === "insertFromDrop") fromExample = false;
-  if (!$("draft").value.trim() && !$("source").value.trim()) { fromExample = false; stash = null; }
+  if (pre[id]) own[id] = true;
+  pre[id] = false;
+  // both boxes emptied by hand: nothing is kept
+  if (!$("draft").value.trim() && !$("source").value.trim()) { own.draft = own.source = true; stash = null; }
 });
 document.querySelector(".starter .ex").addEventListener("click", (e) => { const b = e.target.closest("button[data-ex]"); if (b) { loadExample(b.dataset.ex); mode("report"); } });
 $("clear").addEventListener("click", () => {
   $("draft").value = ""; $("source").value = ""; state = { r: null, draft: "", filter: null, fixed: null };
-  exampleBar(null); leaveTeaser(); ghost(false); stash = null; fromExample = false;
+  exampleBar(null); leaveTeaser(); ghost(false); stash = null; own.draft = own.source = true;
   $("report").classList.add("idle"); $("copybox").hidden = true; $("mDiff").disabled = true;
   $("list").innerHTML = `<div class="empty"><b>Paste a draft to start.</b><span>Draft in box 1, your notes in box 2, then Check it.</span></div>`;
   $("dialVal").style.strokeDashoffset = "314.16"; countTo.token = null; $("scoreNum").textContent = "0";

@@ -1054,7 +1054,7 @@ async function readFile(file, target) {
   toast(`Reading ${file.name}…`);
   try {
     const { text, kind } = await fileToText(file);
-    $(target).value = text; exampleBar(null); if (target === "draft") fromExample = false;
+    $(target).value = text; exampleBar(null); fromExample = false;
     toast(`Loaded ${file.name}${kind === "text" ? "" : ` (${kind}, read in your browser)`}`);
     if (target === "draft" || $("draft").value.trim()) run();
   } catch (e) {
@@ -1235,9 +1235,11 @@ $("ownDoc").addEventListener("click", () => {
   $("draft").value = stash.d; $("source").value = stash.s; state.extra = stash.extra; stash = null; fromExample = false;
   exampleBar(null); run(); toast("Back to your own draft and notes.");
 });
-for (const id of ["draft", "source"]) $(id).addEventListener("input", () => {
+for (const id of ["draft", "source"]) $(id).addEventListener("input", (ev) => {
   exampleBar(null); $("try").classList.remove("teasing");
-  if (!$("draft").value.trim() && !$("source").value.trim()) fromExample = false;
+  // pasted or dropped text is the user's own; boxes emptied by hand drop what was kept
+  if (ev.inputType === "insertFromPaste" || ev.inputType === "insertFromDrop") fromExample = false;
+  if (!$("draft").value.trim() && !$("source").value.trim()) { fromExample = false; stash = null; }
 });
 document.querySelector(".starter .ex").addEventListener("click", (e) => { const b = e.target.closest("button[data-ex]"); if (b) { loadExample(b.dataset.ex); mode("report"); } });
 $("clear").addEventListener("click", () => {

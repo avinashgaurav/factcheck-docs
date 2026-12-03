@@ -2,28 +2,30 @@
 
 **Title** (80 chars max):
 
-Show HN: Manti – check an AI-written doc against the notes you gave the AI
-
-> HN titles use a dash after the product name by convention. If you'd rather avoid it: "Show HN: Manti, a fact-checker for AI-written docs (no AI inside)".
+Show HN: Manti, a rule-based fact-checker for AI-written docs
 
 **URL:** https://avinashgaurav.github.io/manti/
 
 **First comment** (post right after submitting):
 
-I'm a PM. I give an AI my notes and it gives back a PRD or an exec update that reads well, and every few drafts there's a "23% lift" I never said, a "studies show" with no study, or a launch date on the wrong weekday. Reading every number against my notes was the slow part, so I wrote a script to do it.
+I'm a PM. I give an AI my notes and it gives back a PRD or a weekly update that reads well, and every few drafts there's a "23% lift" I never said, a "studies show" with no study, or "approved" when my notes say pending. Reading every line against my notes was the slow part, so I wrote a script to do it.
 
-Manti takes the draft and the notes and runs 25 plain checks: figures not in your notes or computable from them, wrong maths and table totals, 1.2M becoming 12M, "up 5%" when it's 5 points, "nearly 50%" when the notes say 38.6%, invented names and quotes, fake sources, impossible dates, action items with no owner. It scores the doc on six areas and fixes what it can without guessing.
+Manti takes the draft and the notes and runs 25 plain checks: figures not in your notes or computable from them, wrong maths and table totals, 1.2M becoming 12M, "up 5%" when it's 5 points, monthly written as yearly, invented names and quotes, fake sources, changed job titles, wrong weekdays, status flips (approved vs pending, mandatory vs preferred), and action items with no owner. Each problem shows on its line, and Fix repairs what it can without guessing.
 
 Some choices:
 
-- No AI by default. Same answer every time, runs in the browser, nothing is uploaded. There's an optional AI pass with your own key for reworded claims the rules can't see; every AI finding must quote the draft word for word or it's dropped.
-- It treats a number as sourced if a reader could compute it from the notes (sums, ratios, percent changes, monthly to yearly), including step by step.
-- CLI (`npx @avinashgaurav/manti draft.md -s notes.md --fix`), a GitHub Action that annotates docs in PRs, and a Claude Code plugin.
+- Rules, not an LLM. Same answer every time, runs in the browser, nothing is uploaded. There's an optional AI double-check with your own Claude or Gemini key for reworded claims the rules can't see; every AI finding must quote the draft word for word or it's dropped.
+- A number counts as sourced if a reader could compute it from the notes (sums, ratios, percent changes, monthly to yearly). Targets and forecasts must appear in the notes as written.
+- CLI (`npx @avinashgaurav/manti draft.md --source notes.md --fix`), a GitHub Action that annotates docs in PRs (on the Marketplace), and a Claude Code plugin. Zero dependencies.
 
-How good is it? On 96 Claude-written drafts graded by an AI judge, errors plus warnings flagged 19 of the 25 the judge failed, and also flagged 32 of 71 it passed, mostly durations and counts the judge was inconsistent about. Small, one-off and I tuned rules on those drafts, so take it as a reviewer's aid, not a verdict. Method and script are in the README.
+How good is it? Three numbers, from most to least flattering:
 
-It matches numbers, not meaning, so a sourced number used for the wrong thing passes. I'd love drafts that fool it.
+- 745 of 799 mistakes I planted one at a time into 12 docs (93%), and Fix broke nothing. I tuned on this, so it means "these phrasings are handled".
+- 163 of 190 mistakes in 58 docs written by ChatGPT and Gemini (86%), after tuning on them.
+- 48 of 79 (61%) on the latest round of those docs, scored before I changed anything. That's the fair number.
 
-Code (MIT, zero dependencies): https://github.com/avinashgaurav/manti
+The misses are mostly claims with no number and nothing in the notes to contradict them ("this improves cash flow"). It matches numbers and statuses, not meaning, so a sourced number used for the wrong thing passes. Every miss is listed in docs/ACCURACY.md. I'd love drafts that fool it.
 
-**When to post:** a weekday, around 8 to 10am US Eastern. Stay in the thread for the first two hours and answer every comment.
+Code (MIT): https://github.com/avinashgaurav/manti
+
+**When to post:** a weekday, around 8 to 10am US Eastern. Stay in the thread for the first two hours and answer every comment. Don't post on the same day as Product Hunt; HN is better a few days later.

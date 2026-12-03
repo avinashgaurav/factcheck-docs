@@ -1240,14 +1240,15 @@ $("ownDoc").addEventListener("click", () => {
   $("draft").value = stash.d ?? ""; $("source").value = stash.s ?? ""; state.extra = stash.extra ?? null; stash = null; own.draft = own.source = true;
   exampleBar(null); run(); toast("Back to your own draft and notes.");
 });
-// a paste or drop that fills an empty box or replaces all of it is the user's own text; a few words pasted into an example are an edit
-// a box becomes the user's own when they fill it from empty or replace all of it (paste, typing over a select-all);
-// a few words pasted or typed into an example are an edit. A drop's selection is unreliable, so only a drop into an empty box counts.
+// a box becomes the user's own when they fill it from empty or replace all of it (paste, or typing over a select-all);
+// a few words pasted or typed into an example are an edit. Drag selections are unreliable, so a drop counts only into an empty box
+// and dragging text out never does. If kept notes are replaced by newer notes, the newer ones are kept with the kept draft.
 const pre = {};
 for (const id of ["draft", "source"]) $(id).addEventListener("beforeinput", (ev) => {
   const t = ev.target, v = t.value, blank = !v.trim();
   const all = !blank && v.slice(t.selectionStart, t.selectionEnd).trim() === v.trim();
-  pre[id] = blank || (all && ev.inputType !== "insertFromDrop");
+  const drag = ev.inputType === "insertFromDrop" || ev.inputType === "deleteByDrag";
+  pre[id] = ev.inputType !== "deleteByDrag" && (blank || (all && !drag));
 });
 for (const id of ["draft", "source"]) $(id).addEventListener("input", () => {
   exampleBar(null); $("try").classList.remove("teasing");

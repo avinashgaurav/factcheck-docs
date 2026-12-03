@@ -457,9 +457,10 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
 .report.teaser > *:not(.veil) { filter: blur(3px); opacity: .5; pointer-events: none; user-select: none; }
 .veil { position: absolute; inset: 0; display: grid; place-items: center; z-index: 5; padding: var(--s4); }
 .veil[hidden] { display: none; }
-.veil-card { text-align: center; max-width: 300px; background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--glass-bd); border-radius: var(--r-md); padding: 22px 20px; backdrop-filter: blur(6px); }
+.veil-card { text-align: center; max-width: 300px; background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--glass-bd); border-radius: var(--r-md); padding: 22px 20px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .veil-card h3 { font-size: 20px; margin: 0 0 6px; } .veil-card p { margin: 0 0 16px; color: var(--soft); font-size: 14.5px; line-height: 1.5; }
-@media (prefers-reduced-motion: no-preference) { .report.teaser > *:not(.veil) { transition: filter .3s, opacity .3s; } }
+@media (prefers-reduced-motion: no-preference) { .report > * { transition: filter .3s, opacity .3s; } }
+@media (max-width: 600px) { .exbar .btn { flex: 1 1 100%; } }
 .ex button:hover { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, transparent); }
 /* closing call to action */
 .final-in { position: relative; overflow: hidden; text-align: center; padding: var(--s8) var(--s5); border-radius: var(--r-lg); border: 1px solid var(--glass-bd); background: var(--glass); display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
@@ -915,7 +916,7 @@ function run({ keepDiff = false } = {}) {
   const draft = $("draft").value;
   if (!draft.trim()) { mode("paste"); $("draft").focus(); toast("Paste a draft in box 1 first."); return; }
   const source = $("source").value;
-  if (draft !== state.example) exampleBar(null);
+  leaveTeaser();
   const r = check(draft, source);
   state = { ...state, r, draft, source, filter: null };
   if (!keepDiff) { state.fixed = null; $("mDiff").disabled = true; }
@@ -1047,7 +1048,7 @@ async function readFile(file, target) {
   toast(`Reading ${file.name}…`);
   try {
     const { text, kind } = await fileToText(file);
-    $(target).value = text;
+    $(target).value = text; exampleBar(null);
     toast(`Loaded ${file.name}${kind === "text" ? "" : ` (${kind}, read in your browser)`}`);
     if (target === "draft" || $("draft").value.trim()) run();
   } catch (e) {
@@ -1183,29 +1184,41 @@ $("share").addEventListener("click", async () => {
 $("copyFixed").addEventListener("click", () => state.fixed && copy(state.fixed.text, "Fixed draft copied."));
 $("undo").addEventListener("click", () => { if (!state.fixed) return; $("draft").value = state.fixed.before; run(); toast("Undone. Back to your original draft."); });
 $("mPaste").addEventListener("click", () => mode("paste"));
-$("mReport").addEventListener("click", () => { if ($("report").classList.contains("teaser") && !$("draft").value.trim()) { loadExample("update"); mode("report"); } else if (state.r) mode("report"); else run(); });
+$("mReport").addEventListener("click", () => { if (isTeasing()) { if ($("draft").value.trim()) run(); else { loadExample("update"); mode("report"); } } else if (state.r && $("draft").value === state.draft) mode("report"); else run(); });
 $("mDiff").addEventListener("click", () => { if (state.fixed) mode("diff"); });
-function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; state.example = e.draft; run(); exampleBar(e.label); }
-// while an example is showing, a bar names it and offers the way back to the user's own doc
-function exampleBar(label) {
-  $("exbar").hidden = !label; if (label) $("exName").textContent = label;
-  if (label) { $("report").classList.remove("teaser"); $("veil").hidden = true; }
+function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); exampleBar(e.label); }
+// while an example is showing, a bar names it and offers the way back; the user's own edits or files clear it
+function exampleBar(label) { $("exbar").hidden = !label; if (label) $("exName").textContent = label; }
+// the report pane blurred behind "View with example"; inert keeps its buttons out of reach of keyboard and screen readers
+function isTeasing() { return $("report").classList.contains("teaser"); }
+function setTeaser(on) {
+  $("report").classList.toggle("teaser", on); $("veil").hidden = !on;
+  for (const c of $("report").children) if (c.id !== "veil") c.inert = on;
 }
-// first visit: Paste view with the example as faded hints, the report blurred behind "View with example"
-function teaser() {
+function leaveTeaser() { if (isTeasing()) setTeaser(false); }
+let PH = null;
+function ghost(on) {
   const e = EXAMPLES.update;
-  $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run();
-  $("draft").value = ""; $("source").value = ""; state.example = null;
-  $("draft").placeholder = e.draft; $("source").placeholder = e.src;
-  $("draft").classList.add("ghost"); $("source").classList.add("ghost");
-  exampleBar(null); $("report").classList.add("teaser"); $("veil").hidden = false; mode("paste");
+  PH ??= { draft: $("draft").placeholder, source: $("source").placeholder };
+  for (const id of ["draft", "source"]) { $(id).placeholder = on ? (id === "draft" ? e.draft : e.src) : PH[id]; $(id).classList.toggle("ghost", on); }
 }
-$("viewEx").addEventListener("click", () => { loadExample("update"); mode("report"); });
+// first visit: Paste view with the example as faded hints, its report blurred behind "View with example"
+function teaser() {
+  const e = EXAMPLES.update, v = $("verdict");
+  v.setAttribute("aria-live", "off");
+  $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run();
+  v.setAttribute("aria-live", "polite");
+  $("draft").value = ""; $("source").value = "";
+  state = { r: null, draft: "", filter: null, fixed: null, extra: null }; $("mDiff").disabled = true;
+  ghost(true); exampleBar(null); setTeaser(true); mode("paste");
+}
+$("viewEx").addEventListener("click", () => { loadExample("update"); mode("report"); $("mReport").focus(); });
 $("ownDoc").addEventListener("click", () => { teaser(); $("draft").focus(); });
+for (const id of ["draft", "source"]) $(id).addEventListener("input", () => exampleBar(null));
 document.querySelector(".starter .ex").addEventListener("click", (e) => { const b = e.target.closest("button[data-ex]"); if (b) { loadExample(b.dataset.ex); mode("report"); } });
 $("clear").addEventListener("click", () => {
   $("draft").value = ""; $("source").value = ""; state = { r: null, draft: "", filter: null, fixed: null };
-  exampleBar(null); $("report").classList.remove("teaser"); $("veil").hidden = true;
+  exampleBar(null); leaveTeaser(); ghost(false);
   $("report").classList.add("idle"); $("copybox").hidden = true; $("mDiff").disabled = true;
   $("list").innerHTML = `<div class="empty"><b>Paste a draft to start.</b><span>Draft in box 1, your notes in box 2, then Check it.</span></div>`;
   $("dialVal").style.strokeDashoffset = "314.16"; countTo.token = null; $("scoreNum").textContent = "0";

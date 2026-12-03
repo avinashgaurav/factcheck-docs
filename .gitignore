@@ -5,3 +5,5 @@ evals/results/
 .claude/worktrees/
 .gstack/
 bench/external/
+extension/lib/
+dist/

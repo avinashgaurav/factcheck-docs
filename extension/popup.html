@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manti</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="top">
+  <img src="icons/48.png" width="28" height="28" alt="">
+  <div class="brand"><b>Manti</b><span>Catch what the AI made up</span></div>
+  <div id="score" class="score" hidden></div>
+</header>
+
+<section class="box">
+  <div class="lbl"><label for="notes">Your notes</label><span id="notesMeta" class="meta"></span><button id="clearNotes" class="link" type="button">Clear</button></div>
+  <textarea id="notes" rows="3" placeholder="Paste what you gave the AI, or select it on any page and right-click &ldquo;Use as Manti notes&rdquo;. Optional."></textarea>
+</section>
+
+<section class="box">
+  <div class="lbl"><label for="draft">AI draft</label><span id="draftMeta" class="meta"></span><button id="clearDraft" class="link" type="button">Clear</button></div>
+  <textarea id="draft" rows="6" placeholder="Paste the draft, or select it on any page and right-click &ldquo;Check with Manti&rdquo;."></textarea>
+</section>
+
+<div class="actions">
+  <button id="run" class="primary" type="button">Check</button>
+  <button id="fix" class="ghost" type="button" disabled>Fix and copy</button>
+</div>
+
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<ol id="list" class="list"></ol>
+
+<footer class="foot">
+  <span>Runs on your computer. Nothing is uploaded.</span>
+  <a href="https://avinashgaurav.github.io/manti/" target="_blank" rel="noopener">Full report on the site</a>
+</footer>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

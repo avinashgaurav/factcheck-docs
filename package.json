@@ -7,7 +7,9 @@
     "manti": "bin/manti.js",
     "factcheck-docs": "bin/manti.js"
   },
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js"
@@ -25,7 +27,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "bench": "node bench/run.js"
+    "bench": "node bench/run.js",
+    "build:extension": "node scripts/build-extension.js"
   },
   "keywords": [
     "ai",

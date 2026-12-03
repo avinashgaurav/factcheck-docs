@@ -1,6 +1,6 @@
 {
   "name": "manti",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Manti checks AI-written docs against the notes they came from: made-up numbers, fake sources and quotes, wrong maths, broken dates, missing owners and sections. Fixes what it can, flags the rest.",
   "author": {
     "name": "Avinash Gaurav",

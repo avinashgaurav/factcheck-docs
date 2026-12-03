@@ -6,14 +6,14 @@ Three tests, each with its limits. Short version: Manti is strong on sources, pl
 
 | Test | What it measures | Result |
 | --- | --- | --- |
-| Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **745 caught on the right line (93%)**, 705 (88%) by the exact check built for that mistake; 2 notes on the 12 clean docs; Fix broke nothing |
+| Planted errors (`npm run bench`) | 799 mistakes planted one at a time into 12 hand-written docs | **745 caught on the right line (93%)**, 703 (88%) by the exact check built for that mistake; 2 notes on the 12 clean docs; Fix broke nothing |
 | Outside test cases, unseen (`bench/external.js`) | Round 3: 24 docs from ChatGPT and Gemini, scored before any change | **48 of 79 caught (61%)**, or 48 of 82 (59%) if you count 3 key lines that the key itself calls correct; 5 false alarms on 6 clean docs. This is the fairest number: Manti had never seen these docs. |
-| Outside test cases, after tuning | All three rounds, 58 docs, 190 mistakes | **163 of 190 (86%)**, 6 false alarms on 16 clean docs. Every round was used to improve the checks, so this is "these phrasings are handled", not a rate on new docs. |
+| Outside test cases, after tuning | All three rounds, 58 docs, 190 mistakes | **164 of 190 (86%)**, 6 false alarms on 16 clean docs. Every round was used to improve the checks, so this is "these phrasings are handled", not a rate on new docs. |
 | An AI judge (below) | Real Claude-written PM docs graded by Sonnet for invented figures | **19 of the 25** the judge failed (29 of 36 across all 173 drafts on disk) |
 
 ## Planted errors, per check
 
-`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 745 of 799 planted errors caught on the planted line (705 by the exact check), 2 notes on the 12 clean drafts, and Fix broke nothing. By area: Sources 100%, Clarity 100%, Maths 98%, Completeness 97%, Dates 90%, Accuracy 84%. Many of these phrasings were added after earlier runs of this same benchmark missed them, so read it as "these phrasings are handled", and use the outside cases for an unbiased rate. Per-check results, every miss and the caveats are in [bench/RESULTS.md](../bench/RESULTS.md).
+`node bench/run.js` plants one known error at a time into 12 hand-written, faithful drafts (PRD, exec update, launch plan, board memo, incident review, pricing note, OKRs and more) and records, per check, whether it fires on that line, what it flags on the clean drafts, and whether Fix repairs it without touching anything else. On 2 December 2026: 745 of 799 planted errors caught on the planted line (703 by the exact check; 2 now go to the more specific count check), 2 notes on the 12 clean drafts, and Fix broke nothing. By area: Sources 100%, Clarity 100%, Maths 98%, Completeness 97%, Dates 90%, Accuracy 84%. Many of these phrasings were added after earlier runs of this same benchmark missed them, so read it as "these phrasings are handled", and use the outside cases for an unbiased rate. Per-check results, every miss and the caveats are in [bench/RESULTS.md](../bench/RESULTS.md).
 
 ## Outside test cases
 
@@ -32,7 +32,7 @@ What round 3 added: targets and forecasts must appear in your notes as written (
 
 What moved the number in rounds 1 and 2: two new checks (`notes-conflict` for status flips, `count-mismatch` for counts that differ, including "five" vs "three"), a check of claimed % changes against the table row they name, "nearly half" style fractions, a quote given to the wrong person, and a dozen smaller fixes. Every fix has a test, and each round was re-run against the planted-error benchmark so nothing that worked before broke.
 
-What is still missed (27 of 190): claims with no number and no status line to contradict ("this improves cash flow", "implement automatic scaling across all environments", "publish a customer announcement"), totals that happen to be computable from other numbers in the notes, and one-off phrasings. A rule that flagged lines whose words barely appear in the notes was tried and dropped: it raised as many false alarms on clean drafts as real finds. The answer keys from both models were also wrong in places, so these numbers are approximate.
+What is still missed (26 of 190): claims with no number and no status line to contradict ("this improves cash flow", "implement automatic scaling across all environments", "publish a customer announcement"), totals that happen to be computable from other numbers in the notes, and one-off phrasings. A rule that flagged lines whose words barely appear in the notes was tried and dropped: it raised as many false alarms on clean drafts as real finds. The answer keys from both models were also wrong in places, so these numbers are approximate.
 
 ## Agreement with an AI judge
 
@@ -66,3 +66,7 @@ Read with care: 2 cases, written by me. The first run of the drafting case score
 ## Limits of these tests
 
 - The judge comparison above covers `unsourced-number` and `fake-source` only (`ALL=1` runs every check, but the judge's rule is about figures and sources). The other checks are measured by the planted-error benchmark in `bench/`.
+
+## Fixes from a tester's report (3 December 2026)
+
+A tester checked a short weekly update with planted mistakes and reported five lines Manti did not flag: a count written as "Sign-ups this week: 12" in the notes, a job title outside the built-in list ("Marketing Associate"), "per month" vs "per year" with three words in between, "stopped" in the notes vs "still running" in the draft, and "nobody" or 0 in the notes vs "every" in the draft. All five are now caught and each has a regression test. A count that differs from a counting sentence in the notes is an error; one that differs from a labelled count ("Sign-ups: 12") is a warning, since labels are a looser source. These cases are in-sample: they say these phrasings are handled, and they do not change the unseen rate above. The planted-error benchmark kept 745 of 799 and 2 notes on clean drafts; the outside cases went from 163 to 164 of 190 with the same 6 false alarms.

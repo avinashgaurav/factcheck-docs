@@ -128,3 +128,54 @@ test("unsourced-number: KR numbers in a list are labels, not figures", () => {
   assert.equal(only("unsourced-number", "Unmeasurable today: KR1.1–1.4, KR2.2 and KR3.2 have no baseline.", src).length, 0);
   assert.equal(only("unsourced-number", "No baseline yet for KR 1.1, 1.2, 1.3, 2.2, 2.3, 3.2 and 3.3.", src).length, 0);
 });
+
+// Misses reported by a tester on a short weekly update (3 Dec 2026)
+test("count-mismatch: a labelled count in the notes ('Sign-ups this week: 12')", () => {
+  const src = "Sign-ups this week: 12.\nSupport: 15-min Loom training shared with the team.";
+  assert.equal(only("count-mismatch", "We got 15 sign-ups this week.", src).length, 1);
+  assert.equal(only("count-mismatch", "We got 12 sign-ups this week.", src).length, 0);
+  assert.equal(only("count-mismatch", "Support got 15 new tickets this week.", src).length, 0);
+});
+
+test("role-change: titles outside the fixed list ('Marketing Associate')", () => {
+  const src = "Sam (Marketing Associate) owns the Reddit campaign.";
+  assert.equal(only("role-change", "Sam (Head of Growth) owns the Reddit campaign.", src).length, 1);
+  assert.equal(only("role-change", "Sam (Marketing Associate) owns the Reddit campaign.", src).length, 0);
+});
+
+test("period-mismatch: a few words between the figure and the period", () => {
+  const src = "Expected savings: 5% of cloud spend per month.";
+  assert.equal(only("period-mismatch", "Customers can expect to save 5% of cloud spend per year.", src).length, 1);
+  assert.equal(only("period-mismatch", "Customers can expect to save 5% of cloud spend per month.", src).length, 0);
+});
+
+test("notes-conflict: stopped in the notes, still running in the draft", () => {
+  const src = "Reddit ads stopped on 3 Dec.";
+  assert.equal(only("notes-conflict", "Reddit ads are still running.", src).length, 1);
+  assert.equal(only("notes-conflict", "Reddit ads stopped on 3 Dec.", src).length, 0);
+  assert.equal(only("notes-conflict", "Reddit ads are no longer running.", src).length, 0);
+});
+
+test("notes-conflict: nobody or 0 in the notes, every or all in the draft", () => {
+  const src = "Cloud accounts connected: 0. Nobody has connected a cloud account yet.";
+  assert.equal(only("notes-conflict", "Every sign-up connected a cloud account.", src).length, 1);
+  assert.equal(only("notes-conflict", "No sign-up has connected a cloud account yet.", src).length, 0);
+});
+
+test("notes-conflict: clean statuses and other phases are not contradictions", () => {
+  assert.equal(only("notes-conflict", "We resolved all blockers.", "Blockers: 0").length, 0);
+  assert.equal(only("notes-conflict", "The all-hands covered risks.", "Risks: None").length, 0);
+  assert.equal(only("notes-conflict", "Phase 2 is running on schedule.", "Phase 1 ended on 30 Nov.").length, 0);
+  assert.equal(only("notes-conflict", "Phase 1 is still running.", "Phase 1 ended on 30 Nov.").length, 1);
+  assert.equal(only("notes-conflict", "Running costs for the trial program are $5k.", "Trial program ended on 1 Dec.").length, 0);
+  assert.equal(only("notes-conflict", "Cloud spend is running at $40k a month.", "Cloud spend stopped growing in November.").length, 0);
+  assert.equal(only("notes-conflict", "Q4 campaign is live.", "Q3 campaign paused.").length, 0);
+  assert.equal(only("notes-conflict", "Reddit ads are still running at $50 a day.", "Reddit ads paused on 3 Dec.").length, 1);
+  // the "none" rule still applies alongside "nobody"
+  assert.equal(only("notes-conflict", "Three customers agreed to pricing.", "No customers have agreed to pricing.").length, 1);
+});
+
+test("role-change: a shortened title is the same title", () => {
+  assert.equal(only("role-change", "Priya (Executive) leads.", "Priya (Account Executive) leads.").length, 0);
+  assert.equal(only("role-change", "Priya (Account Manager) leads.", "Priya (Product Manager) leads.").length, 1);
+});

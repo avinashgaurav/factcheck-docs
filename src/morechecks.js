@@ -212,7 +212,7 @@ export function brokenLinks(units) {
 /** 21. People whose job title changed between your notes and the draft. */
 // "VP Product" and "Director Marcus" look alike: without "of" or a comma, only a department word can follow the title
 const DEPT = "(?:Product|Engineering|Eng|Design|Sales|Marketing|Finance|Operations|Ops|Growth|Data|Security|Support|Talent|People|HR|Platform|Infrastructure|Research|Partnerships|AI|IT|Legal|Revenue|Strategy|Mobile|Billing|Enterprise|DevOps|Backend|Frontend|iOS|Android)";
-const TITLE = `(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|(?:SVP|EVP|VP)(?:,? of [A-Z][a-z]+|,? ${DEPT}\\b)?|Head of [A-Z][a-z]+|(?:${DEPT} )?Director(?:,? of [A-Z][a-z]+|,? ${DEPT}\\b)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher|SRE|Scientist|Developer)|(?:Eng|Engineering|Tech|Design|SRE|QA|Data|Product|Growth|Sales|Support|Security|Mobile|iOS|Android|Backend|Frontend|DevOps|Billing|Enterprise) Lead|Staff PM|Lead PM|Co-?founder|Founder|Intern)`;
+const TITLE = `(?:CEO|CTO|CFO|COO|CPO|CMO|CRO|CISO|(?:SVP|EVP|VP)(?:,? of [A-Z][a-z]+|,? ${DEPT}\\b)?|Head of [A-Z][a-z]+|(?:${DEPT} )?Director(?:,? of [A-Z][a-z]+|,? ${DEPT}\\b)?|(?:Senior |Staff |Principal |Lead )?(?:PM|EM|Product Manager|Engineering Manager|Program Manager|Engineer|Designer|Analyst|Architect|Researcher|SRE|Scientist|Developer)|(?:Eng|Engineering|Tech|Design|SRE|QA|Data|Product|Growth|Sales|Support|Security|Mobile|iOS|Android|Backend|Frontend|DevOps|Billing|Enterprise) Lead|Staff PM|Lead PM|Co-?founder|Founder|Intern|(?:[A-Z][a-z]+ ){0,3}(?:Associate|Specialist|Coordinator|Executive|Officer|Consultant|Strategist|Assistant|Administrator|Representative|Recruiter|Accountant|Manager|Writer|Editor|Advocate))`;
 const NAME = "([A-Z][a-z]+(?: [A-Z][a-z]+)?)";
 const NOT_NAME = new Set("The Our Their Your Its This That Every Each Any Some New Former Acting Interim And Or With Ask Tell".split(" "));
 const ROLE_RES = [
@@ -244,7 +244,9 @@ export function roleChanges(units, ctx) {
   for (const u of units) {
     for (const r of rolesIn(u.text)) {
       const k = known.get(r.name.split(" ")[0].toLowerCase());
-      if (k && normTitle(k.title) !== normTitle(r.title)) {
+      // "Account Executive" and "Executive" are the same title, one shortened
+      const a = k && normTitle(k.title), b = normTitle(r.title);
+      if (k && a !== b && !a.endsWith(" " + b) && !b.endsWith(" " + a)) {
         // a bare label ("Design: Chloe") reads as a job title once spelled out
         const t = { Design: "Designer", Eng: "Engineer", Engineering: "Engineer", Data: "Data Analyst", PMM: "Product Marketing Manager" }[k.title] ?? k.title;
         out.push(f("role-change", "error", u, r.span, `${r.name} is ${/^[AEIOU]/.test(t) ? "an" : "a"} ${t} in your notes, not ${r.title}.`, { from: r.span, to: r.span.replace(r.title, t) }));

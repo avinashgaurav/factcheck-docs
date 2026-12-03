@@ -45,7 +45,7 @@ const MUST = /\b(?:must|mandatory|required|requires?|essential|need(?:s)? to hav
 const OPTIONAL = /\b(?:preferred|optional|nice[- ]to[- ]have|a plus|desirable|bonus|not (?:mandatory|required))\b/i;
 const GENERIC_SKILL = new Set(["experience", "experienc", "skill", "knowledge", "familiarity", "background", "exposure"]);
 // a running cost, total or rate is not the thing still running
-const RUNNING = /\b(?:still (?:running|live|active|on|going|open)|(?:is|are) (?:still )?(?:running|live|active)|continu(?:e|es|ing) to run|remains? (?:live|active|on))\b(?!\s+(?:at|costs?|totals?|rates?|over|under|behind|ahead|late|low|high)\b)/i;
+const RUNNING = /\b(?:still (?:running|live|active|on|going|open)|(?:is|are) still (?:running|live|active)|(?:is|are) (?:live|active)|(?:is|are) running(?!\s+(?:at|costs?|totals?|rates?|over|under|behind|ahead|late|low|high)\b)|continu(?:e|es|ing) to run|remains? (?:live|active|on))\b/i;
 const ALL = /\b(?:every|all|each|everyone|everybody)\b(?!-)|\b100%/i;
 // "We resolved all blockers" agrees with "Blockers: 0"
 const RESOLVED = /\b(?:resolved|fixed|cleared|closed|answered|mitigated|addressed|removed|handled|cancell?ed|dropped)\b/i;
@@ -86,12 +86,15 @@ function statements(source) {
   return out;
 }
 
-// "Phase 1 ended" says nothing about Phase 2: a number or version beside the subject in the notes must also be in the draft
+// "Phase 1 ended" says nothing about Phase 2, nor "Q3 campaign paused" about Q4: a number, version or period tag
+// on the subject in the notes must also be in the draft
+const STOP_VERB = /\s+(?:(?:was|were|is|are|has been|have been)\s+)?(?:stopped|paused|ended|cancell?ed|discontinued|shut down|turned off|switched off|halted|wound down)\b/i;
+const TAG = /\b(?:[A-Z]{1,2}\d{1,4}|v?\d+(?:\.\d+)*|(?:phase|stage|sprint|wave|round|step|cohort)\s+(?:one|two|three|four|five|six|[ivx]{1,4}))\b/gi;
 function sameQualifier(note, text) {
-  const q = note.match(/^(?:[-*]\s*)?[A-Za-z][\w -]{0,40}?\b(?:v?\d+(?:\.\d+)*|[IVX]+)\b(?=\s+(?:was |were |is |are |has been |have been )?(?:stopped|paused|ended|cancell?ed|discontinued|shut down|turned off|switched off|halted|wound down))/);
-  if (!q) return true;
-  const tag = q[0].match(/\b(v?\d+(?:\.\d+)*|[IVX]+)\s*$/)[1];
-  return new RegExp(`\\b${tag.replace(/\./g, "\\.")}\\b`).test(text);
+  const m = note.replace(/^[-*]\s*/, "").match(STOP_VERB);
+  if (!m) return true;
+  const tags = note.replace(/^[-*]\s*/, "").slice(0, m.index).match(TAG) ?? [];
+  return tags.every((t) => new RegExp(`\\b${t.replace(/\./g, "\\.").replace(/\s+/g, "\\s+")}\\b`, "i").test(text));
 }
 
 /** 24. The draft says the opposite of what your notes say about a decision, a scope or a status. */

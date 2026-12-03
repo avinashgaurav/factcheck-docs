@@ -169,6 +169,8 @@ test("notes-conflict: clean statuses and other phases are not contradictions", (
   assert.equal(only("notes-conflict", "Phase 1 is still running.", "Phase 1 ended on 30 Nov.").length, 1);
   assert.equal(only("notes-conflict", "Running costs for the trial program are $5k.", "Trial program ended on 1 Dec.").length, 0);
   assert.equal(only("notes-conflict", "Cloud spend is running at $40k a month.", "Cloud spend stopped growing in November.").length, 0);
+  assert.equal(only("notes-conflict", "Q4 campaign is live.", "Q3 campaign paused.").length, 0);
+  assert.equal(only("notes-conflict", "Reddit ads are still running at $50 a day.", "Reddit ads paused on 3 Dec.").length, 1);
   // the "none" rule still applies alongside "nobody"
   assert.equal(only("notes-conflict", "Three customers agreed to pricing.", "No customers have agreed to pricing.").length, 1);
 });

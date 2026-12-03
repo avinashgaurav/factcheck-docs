@@ -16,7 +16,7 @@ Some choices:
 
 - Rules, not an LLM. Same answer every time, runs in the browser, nothing is uploaded. There's an optional AI double-check with your own Claude or Gemini key for reworded claims the rules can't see; every AI finding must quote the draft word for word or it's dropped.
 - A number counts as sourced if a reader could compute it from the notes (sums, ratios, percent changes, monthly to yearly). Targets and forecasts must appear in the notes as written.
-- CLI (`npx @avinashgaurav/manti draft.md --source notes.md --fix`), a GitHub Action that annotates docs in PRs (on the Marketplace), and a Claude Code plugin.
+- A Chrome extension (right-click a selected draft on any page; no network calls), a CLI (`npx @avinashgaurav/manti draft.md --source notes.md --fix`), a GitHub Action that annotates docs in PRs (on the Marketplace), and a Claude Code plugin.
 
 How good is it? Three numbers, from most to least flattering:
 

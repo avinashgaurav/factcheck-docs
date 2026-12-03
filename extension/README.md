@@ -10,13 +10,16 @@ The checks are the same 25 as the website and CLI, copied from `src/` at build t
 
 Google Docs draws its page on a canvas, so its text can't be right-clicked: copy it and paste it into the popup.
 
-## Try it before it's in the store
+## Install
 
-```bash
-npm run build:extension
-```
+Until it is in the Chrome Web Store:
 
-Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension/` folder.
+1. Download `manti-extension.zip` from the [latest extension release](https://github.com/avinashgaurav/manti/releases?q=extension) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the unzipped folder.
+4. Pin the mantis to your toolbar.
+
+From a clone of this repo instead: `npm run build:extension`, then **Load unpacked** on the `extension/` folder.
 
 ## Publish to the Chrome Web Store
 

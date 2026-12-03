@@ -450,6 +450,11 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
 .ex { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--faint); }
 .ex button { border: 1px solid var(--line); background: var(--glass); padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink); transition: border-color .15s, background .15s; }
 .exbar { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin: 0 0 var(--s3); padding: 10px 12px 10px 16px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent); background: color-mix(in srgb, var(--teal) 12%, transparent); font-size: 15px; }
+.edwrap { position: relative; }
+.ghost-cap { display: none; position: absolute; right: 10px; bottom: 8px; font-size: 12.5px; color: var(--faint); background: var(--glass-hi); border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; pointer-events: none; }
+textarea.ghost:placeholder-shown + .ghost-cap { display: block; }
+.teasehint { display: none; align-items: center; gap: var(--s3); flex-wrap: wrap; margin: 0 0 var(--s3); font-size: 14.5px; color: var(--soft); }
+@media (max-width: 1040px) { .app.teasing .teasehint { display: flex; } }
 .exbar[hidden] { display: none; } .exbar .sp { flex: 1; } .exbar b { font-weight: 600; }
 .exbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; }
 #draft.ghost::placeholder, #source.ghost::placeholder { opacity: .38; }
@@ -650,15 +655,16 @@ footer { margin-top: var(--s8); border-top: 1px solid var(--line); padding-block
       <div class="ex" role="group" aria-label="Load an example"><span>Try an example:</span><button type="button" data-ex="update">Weekly update</button><button type="button" data-ex="prd">PRD</button><button type="button" data-ex="launch">Launch plan</button><button type="button" data-ex="hero">Summer sale</button></div>
     </div>
     <div class="exbar" id="exbar" hidden><span class="dot" aria-hidden="true"></span><span>You are looking at an example: <b id="exName"></b></span><span class="sp"></span><button class="btn btn-main" type="button" id="ownDoc">Check your own doc</button></div>
+    <div class="teasehint"><span>Not sure what to paste?</span><button class="btn btn-ghost" type="button" id="viewEx2">View with example</button></div>
     <div class="app-body">
       <div class="pane">
         <div id="paste" hidden>
           <div class="pane-h"><span class="step"><b>1</b>What the AI wrote</span><small>PRD, update, plan, email</small></div>
-          <div class="edwrap"><textarea id="draft" spellcheck="false" aria-label="What the AI wrote" placeholder="Paste the AI-written draft here: a PRD, an exec update, a launch plan, an email."></textarea></div>
+          <div class="edwrap"><textarea id="draft" spellcheck="false" aria-label="What the AI wrote" placeholder="Paste the AI-written draft here: a PRD, an exec update, a launch plan, an email."></textarea><span class="ghost-cap" aria-hidden="true">Faded text is only an example</span></div>
           <div class="drop" data-for="draft">Drop a Word, PDF, .md or .txt file here, or <button type="button" class="pick" data-input="fDraft">choose a file</button><input type="file" id="fDraft" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
           <div style="border-top:1px solid var(--line)">
             <div class="pane-h"><span class="step"><b>2</b>What you gave the AI</span><small>notes, data, the thread</small></div>
-            <div class="edwrap"><textarea id="source" spellcheck="false" aria-label="What you gave the AI" placeholder="Paste what you gave the AI: notes, numbers, the Slack thread. Skip it and Manti still checks the maths, dates, sources and structure."></textarea></div>
+            <div class="edwrap"><textarea id="source" spellcheck="false" aria-label="What you gave the AI" placeholder="Paste what you gave the AI: notes, numbers, the Slack thread. Skip it and Manti still checks the maths, dates, sources and structure."></textarea><span class="ghost-cap" aria-hidden="true">Faded text is only an example</span></div>
             <div class="drop" data-for="source">Drop a Word, PDF, .md, .txt or .csv file here, or <button type="button" class="pick" data-input="fSource">choose a file</button><input type="file" id="fSource" accept=".md,.markdown,.txt,.csv,.docx,.pdf,text/plain" hidden></div>
           </div>
         </div>
@@ -1186,13 +1192,23 @@ $("undo").addEventListener("click", () => { if (!state.fixed) return; $("draft")
 $("mPaste").addEventListener("click", () => mode("paste"));
 $("mReport").addEventListener("click", () => { if (isTeasing()) { if ($("draft").value.trim()) run(); else { loadExample("update"); mode("report"); } } else if (state.r && $("draft").value === state.draft && $("source").value === state.source) mode("report"); else run(); });
 $("mDiff").addEventListener("click", () => { if (state.fixed) mode("diff"); });
-function loadExample(key) { const e = EXAMPLES[key]; $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); exampleBar(e.label); }
+// the user's own draft and notes, kept when an example replaces them so "Back to your doc" can restore them
+let stash = null;
+const isExampleText = (t) => Object.values(EXAMPLES).some((e) => e.draft === t);
+function loadExample(key) {
+  const e = EXAMPLES[key], d = $("draft").value;
+  if ($("exbar").hidden && d.trim() && !isExampleText(d)) stash = { d, s: $("source").value };
+  $("draft").value = e.draft; $("source").value = e.src; state.extra = null; run(); exampleBar(e.label);
+}
 // while an example is showing, a bar names it and offers the way back; the user's own edits or files clear it
-function exampleBar(label) { $("exbar").hidden = !label; if (label) $("exName").textContent = label; }
+function exampleBar(label) {
+  $("exbar").hidden = !label; if (!label) return;
+  $("exName").textContent = label; $("ownDoc").textContent = stash ? "Back to your doc" : "Check your own doc";
+}
 // the report pane blurred behind "View with example"; inert keeps its buttons out of reach of keyboard and screen readers
 function isTeasing() { return $("report").classList.contains("teaser"); }
 function setTeaser(on) {
-  $("report").classList.toggle("teaser", on); $("veil").hidden = !on;
+  $("report").classList.toggle("teaser", on); $("veil").hidden = !on; $("try").classList.toggle("teasing", on);
   for (const c of $("report").children) if (c.id !== "veil") c.inert = on;
 }
 function leaveTeaser() { if (isTeasing()) { setTeaser(false); ghost(false); } }
@@ -1212,13 +1228,17 @@ function teaser() {
   state = { r: null, draft: "", filter: null, fixed: null, extra: null }; $("mDiff").disabled = true;
   ghost(true); exampleBar(null); setTeaser(true); mode("paste");
 }
-$("viewEx").addEventListener("click", () => { loadExample("update"); mode("report"); $("mReport").focus(); });
-$("ownDoc").addEventListener("click", () => { teaser(); $("draft").focus(); });
+for (const id of ["viewEx", "viewEx2"]) $(id).addEventListener("click", () => { loadExample("update"); mode("report"); $("mReport").focus(); });
+$("ownDoc").addEventListener("click", () => {
+  if (!stash) { teaser(); $("draft").focus(); return; }
+  $("draft").value = stash.d; $("source").value = stash.s; stash = null; state.extra = null;
+  exampleBar(null); run(); toast("Back to your own draft and notes.");
+});
 for (const id of ["draft", "source"]) $(id).addEventListener("input", () => exampleBar(null));
 document.querySelector(".starter .ex").addEventListener("click", (e) => { const b = e.target.closest("button[data-ex]"); if (b) { loadExample(b.dataset.ex); mode("report"); } });
 $("clear").addEventListener("click", () => {
   $("draft").value = ""; $("source").value = ""; state = { r: null, draft: "", filter: null, fixed: null };
-  exampleBar(null); leaveTeaser(); ghost(false);
+  exampleBar(null); leaveTeaser(); ghost(false); stash = null;
   $("report").classList.add("idle"); $("copybox").hidden = true; $("mDiff").disabled = true;
   $("list").innerHTML = `<div class="empty"><b>Paste a draft to start.</b><span>Draft in box 1, your notes in box 2, then Check it.</span></div>`;
   $("dialVal").style.strokeDashoffset = "314.16"; countTo.token = null; $("scoreNum").textContent = "0";

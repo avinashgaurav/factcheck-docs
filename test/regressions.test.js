@@ -179,3 +179,10 @@ test("role-change: a shortened title is the same title", () => {
   assert.equal(only("role-change", "Priya (Executive) leads.", "Priya (Account Executive) leads.").length, 0);
   assert.equal(only("role-change", "Priya (Account Manager) leads.", "Priya (Product Manager) leads.").length, 1);
 });
+
+test("count-mismatch: the message names the count and the thing, nothing after it", () => {
+  const [x] = only("count-mismatch", "We got 15 sign-ups this week.", "Sign-ups this week: 12.");
+  assert.equal(x.message, 'Your notes say "Sign-ups this week: 12", not 15 sign-ups.');
+  const [y] = only("count-mismatch", "We have 10 existing customers today.", "We have 5 existing customers in the pilot.");
+  assert.match(y.message, /not 10 existing customers\.$/);
+});

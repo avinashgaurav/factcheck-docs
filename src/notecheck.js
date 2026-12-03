@@ -202,7 +202,9 @@ function counts(text) {
     // the counted thing: skip describers ("10 existing customers" -> customer)
     const noun = DESCRIBERS.has(m[2].toLowerCase()) && w2 ? w2 : w1;
     if (!noun || STOP.has(m[2].toLowerCase()) || ["time", "per", "percent", "point", "item", "thing", "one", "more"].includes(noun)) continue;
-    out.push({ v, raw: m[0], noun, desc: DESCRIBERS.has(m[2].toLowerCase()) ? m[2].toLowerCase() : "", generic: GENERIC.has(noun) });
+    // the counted thing ends at the noun: "15 sign-ups this week" is shown as "15 sign-ups"
+    const raw = DESCRIBERS.has(m[2].toLowerCase()) && m[3] ? m[0] : `${m[1]} ${m[2]}`;
+    out.push({ v, raw, noun, desc: DESCRIBERS.has(m[2].toLowerCase()) ? m[2].toLowerCase() : "", generic: GENERIC.has(noun) });
   }
   return out;
 }
@@ -243,7 +245,9 @@ export function countMismatch(units, ctx) {
       // durations ("12 months" vs "6 months") are everywhere, so they need two shared topic words
       const hit = same.find((n) => [...n.words].filter((w) => w !== c.noun && st.has(w)).length >= (c.generic ? 2 : 1));
       if (!hit) continue;
-      out.push(f("count-mismatch", hit.fromLabel ? "warning" : "error", u, c.raw, `Your notes say "${hit.raw}" ("${hit.line.length > 90 ? hit.line.slice(0, 87) + "..." : hit.line}"), not ${c.raw}.`));
+      // quote the whole note line only when it adds something beyond the count itself
+      const ctxLine = hit.line.replace(/[.\s]+$/, "") === hit.raw ? "" : ` ("${hit.line.length > 90 ? hit.line.slice(0, 87) + "..." : hit.line}")`;
+      out.push(f("count-mismatch", hit.fromLabel ? "warning" : "error", u, c.raw, `Your notes say "${hit.raw}"${ctxLine}, not ${c.raw}.`));
     }
   }
   return out;

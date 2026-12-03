@@ -128,3 +128,36 @@ test("unsourced-number: KR numbers in a list are labels, not figures", () => {
   assert.equal(only("unsourced-number", "Unmeasurable today: KR1.1–1.4, KR2.2 and KR3.2 have no baseline.", src).length, 0);
   assert.equal(only("unsourced-number", "No baseline yet for KR 1.1, 1.2, 1.3, 2.2, 2.3, 3.2 and 3.3.", src).length, 0);
 });
+
+// Misses reported by a tester on a short weekly update (3 Dec 2026)
+test("count-mismatch: a labelled count in the notes ('Sign-ups this week: 12')", () => {
+  const src = "Sign-ups this week: 12.\nSupport: 15-min Loom training shared with the team.";
+  assert.equal(only("count-mismatch", "We got 15 sign-ups this week.", src).length, 1);
+  assert.equal(only("count-mismatch", "We got 12 sign-ups this week.", src).length, 0);
+  assert.equal(only("count-mismatch", "Support got 15 new tickets this week.", src).length, 0);
+});
+
+test("role-change: titles outside the fixed list ('Marketing Associate')", () => {
+  const src = "Sam (Marketing Associate) owns the Reddit campaign.";
+  assert.equal(only("role-change", "Sam (Head of Growth) owns the Reddit campaign.", src).length, 1);
+  assert.equal(only("role-change", "Sam (Marketing Associate) owns the Reddit campaign.", src).length, 0);
+});
+
+test("period-mismatch: a few words between the figure and the period", () => {
+  const src = "Expected savings: 5% of cloud spend per month.";
+  assert.equal(only("period-mismatch", "Customers can expect to save 5% of cloud spend per year.", src).length, 1);
+  assert.equal(only("period-mismatch", "Customers can expect to save 5% of cloud spend per month.", src).length, 0);
+});
+
+test("notes-conflict: stopped in the notes, still running in the draft", () => {
+  const src = "Reddit ads stopped on 3 Dec.";
+  assert.equal(only("notes-conflict", "Reddit ads are still running.", src).length, 1);
+  assert.equal(only("notes-conflict", "Reddit ads stopped on 3 Dec.", src).length, 0);
+  assert.equal(only("notes-conflict", "Reddit ads are no longer running.", src).length, 0);
+});
+
+test("notes-conflict: nobody or 0 in the notes, every or all in the draft", () => {
+  const src = "Cloud accounts connected: 0. Nobody has connected a cloud account yet.";
+  assert.equal(only("notes-conflict", "Every sign-up connected a cloud account.", src).length, 1);
+  assert.equal(only("notes-conflict", "No sign-up has connected a cloud account yet.", src).length, 0);
+});

@@ -1,6 +1,6 @@
 # Manti planted-error benchmark
 
-Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node bench/run.js`.
+Run on 2026-12-03 (the date checks use 2026-12-02 as today). Rerun with `node bench/run.js`.
 
 12 hand-written clean pairs (notes + a faithful draft): prd-sso, exec-update-q3, launch-reminders, board-memo, incident-checkout, pricing-team-plan, okrs-growth, research-reporting, hiring-plan-london, campaign-diwali, experiment-checkout, support-november. 95 mutators, each planting one error of one check's type. 799 planted cases in all (a mutator is skipped on a doc it does not fit).
 
@@ -11,7 +11,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 
 | Check | Cases | Caught | Recall | Any check | False positives (clean docs) | FP per doc | Fix success | Fix left | Fix broke |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| unsourced-number | 48 | 27 | 56% | 65% | 0 | 0.00 | 17/27 (63%) | 10 | 0 |
+| unsourced-number | 48 | 25 | 52% | 65% | 0 | 0.00 | 17/25 (68%) | 8 | 0 |
 | math-error | 25 | 24 | 96% | 100% | 0 | 0.00 | 13/24 (54%) | 11 | 0 |
 | contradiction | 36 | 20 | 56% | 81% | 0 | 0.00 | left for you |  |  |
 | fake-source | 84 | 84 | 100% | 100% | 0 | 0.00 | 36/84 (43%) | 48 | 0 |
@@ -36,7 +36,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 | missing-fact | 12 | 11 | 92% | 92% | 0 | 0.00 | left for you |  |  |
 | notes-conflict | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
 | count-mismatch | 0 | 0 | n/a | n/a | 0 | 0.00 | left for you |  |  |
-| **All** | **799** | **705** | **88%** | **93%** | **2** | **0.17** | **294/460** | **166** | **0** |
+| **All** | **799** | **703** | **88%** | **93%** | **2** | **0.17** | **294/458** | **164** | **0** |
 
 ## How to read this
 
@@ -50,7 +50,7 @@ Run on 2026-12-02 (the date checks use 2026-12-02 as today). Rerun with `node be
 
 | Mutator | Planted error | Cases | Caught | Fix ok | Missed on |
 | --- | --- | --- | --- | --- | --- |
-| unsourced/swap-figure * | a sourced figure replaced by an invented one (x1.37, or x1.53 / x1.71 if that value is in the notes) | 12 | 7 | 2/7 | exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, experiment-checkout |
+| unsourced/swap-figure * | a sourced figure replaced by an invented one (x1.37, or x1.53 / x1.71 if that value is in the notes) | 12 | 5 | 2/5 | prd-sso, exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, hiring-plan-london, experiment-checkout |
 | unsourced/new-percent * | new sentence "Daily active use is now 64% of signed-up users." | 12 | 4 | 4/4 | prd-sso, exec-update-q3, incident-checkout, pricing-team-plan, research-reporting, hiring-plan-london, experiment-checkout, support-november |
 | unsourced/new-money | new sentence "The change should save $240k a year in support costs." | 12 | 11 | 11/11 | hiring-plan-london |
 | unsourced/new-count * | new sentence "We spoke to 35 more customers since then." | 12 | 5 | 0/5 | prd-sso, exec-update-q3, launch-reminders, board-memo, pricing-team-plan, research-reporting, support-november |

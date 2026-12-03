@@ -15,6 +15,12 @@ const GA = (s) => s.replace(/\bGA\b/g, "general availability");
 const RULES = [
   // "Azure and GCP are explicitly out of scope", "Push notifications are excluded from the MVP"
   { kind: "excluded", re: /^(?:[-*]\s*)?(?:but\s+)?(.{3,60}?)\s+(?:is|are)\s+(?:explicitly\s+|currently\s+)?(?:out of scope|excluded|not (?:in scope|included|supported))/i },
+  // "Nobody has connected a cloud account yet", "No customers have upgraded": nobody did it, so "every" or "all" is wrong
+  { kind: "nobody", re: /\b(?:nobody|no one|no (?:customers?|users?|teams?|accounts?|sign-?ups?|one)|none of (?:the |our )?[a-z-]+)\s+(?:has|have|had)\s+(?:yet\s+|so far\s+)?((?:[a-z]+ed)\s+.{3,40}?)(?:\s+(?:yet|so far))?\s*(?:[.,;]|$)/i },
+  // "Cloud accounts connected: 0"
+  { kind: "nobody", re: /^(?:[-*]\s*)?([A-Za-z][A-Za-z -]{2,40}?):\s*(?:0|zero|none)(?![\d.,:])/i },
+  // "Reddit ads stopped on 3 Dec", "The pilot was paused": the draft must not say it is still going
+  { kind: "stopped", re: /^(?:[-*]\s*)?(.{3,60}?)\s+(?:(?:was|were|is|are|has been|have been)\s+)?(?:stopped|paused|ended|cancell?ed|discontinued|shut down|turned off|switched off|halted|wound down)\b/i },
   // "No support for GitHub Copilot", "No paid advertising campaign has been approved", "No revenue impact has been quantified"
   { kind: "none", re: /\bno\s+(?:support for\s+)?(.{3,60}?)\s*(?:(?:has|have|was|were|is|are)\s+(?:been\s+)?(?:approved|agreed|calculated|quantified|conducted|forecast|confirmed|finali[sz]ed|planned|set|made|priced|announced|committed|decided|selected|chosen|scheduled|provided|established|specified|recorded|given|deployed|signed)|in this release|yet\b|\.|$)/i },
   // "Expansion into European markets is being evaluated, not approved", "Snowflake integration is still pending", "not yet priced", "awaiting approval"
@@ -37,6 +43,8 @@ const WAITING = /\b(?:no|not|never|without|pending|awaiting|until|subject to|onc
 const MUST = /\b(?:must|mandatory|required|requires?|essential|need(?:s)? to have)\b/i;
 const OPTIONAL = /\b(?:preferred|optional|nice[- ]to[- ]have|a plus|desirable|bonus|not (?:mandatory|required))\b/i;
 const GENERIC_SKILL = new Set(["experience", "experienc", "skill", "knowledge", "familiarity", "background", "exposure"]);
+const RUNNING = /\b(?:still (?:running|live|active|on|going|open)|(?:is|are) (?:running|live|active|ongoing)|running|ongoing|continu(?:e|es|ing) to run|in progress)\b/i;
+const ALL = /\b(?:every|all|each|everyone|everybody|100%)\b/i;
 const DOWN = /\b(?:unavailable|down|failed|offline|outage|affected|disrupted|stopped)\b/i;
 
 // bare small whole numbers ("5 additional", "2 days"), which findNumbers treats as structure; dates and list markers excluded
@@ -97,6 +105,8 @@ export function notesConflict(units, ctx) {
       let bad = false;
       if (fa.kind === "excluded") bad = !NEGATION.test(text);
       else if (fa.kind === "working") bad = DOWN.test(text) && !/\bnot\b/i.test(text);
+      else if (fa.kind === "stopped") bad = RUNNING.test(text) && !/\b(?:not|no longer|n't|stopped|paused|ended)\b/i.test(text);
+      else if (fa.kind === "nobody") bad = ALL.test(text) && !NEGATION.test(text);
       else if (fa.kind === "precondition") bad = !WAITING.test(text) && STRONG.test(text);
       else if (fa.kind === "optional") bad = !OPTIONAL.test(text) && (MUST.test(text) || (bullet && MUST.test(lead)));
       else {
@@ -182,11 +192,22 @@ function counts(text) {
   return out;
 }
 const LIMITED = /\b(?:only|initial|first|pilot|limited to|not (?:the )?(?:entire|whole|all|full))\b/i;
+// "Sign-ups this week: 12": a label then its count; every word of the label can be the counted thing
+function labelCounts(line) {
+  const m = line.match(/^\s*(?:[-*]\s*)?([A-Za-z][A-Za-z -]{2,40}?):\s*(\d[\d,]*)(?![\d,:%\/-]|\.\d|\s*(?:%|percent|am\b|pm\b|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|min|sec|hour|hr|day|week|month|year|yr|[$€£₹kmb]\b))/i);
+  if (!m) return [];
+  const v = parseFloat(m[2].replace(/,/g, ""));
+  if (v >= 1900 && v <= 2100) return [];
+  return words(m[1]).filter((w) => !GENERIC.has(stem(w))).map((w) => ({ v, raw: `${m[1].trim()}: ${m[2]}`, noun: stem(w), desc: "", generic: false }));
+}
 export function countMismatch(units, ctx) {
   if (!ctx.hasSource) return [];
   const notes = [];
   // "11 seats each" is a per-item figure, not a total
   for (const line of (ctx.source ?? "").split("\n")) for (const c of counts(line)) if (!/\b(?:each|apiece)\b/i.test(c.raw + " " + line.slice(line.indexOf(c.raw) + c.raw.length, line.indexOf(c.raw) + c.raw.length + 8))) notes.push({ ...c, words: new Set(words(line).map(stem)), line: line.trim().replace(/^[-*]\s*/, "") });
+  // labelled counts fill in only for things the notes never count in a sentence, so they can't mask a real mismatch
+  const counted = new Set(notes.map((n) => n.noun));
+  for (const line of (ctx.source ?? "").split("\n")) for (const c of labelCounts(line)) if (!counted.has(c.noun)) notes.push({ ...c, words: new Set(words(line).map(stem)), line: line.trim().replace(/^[-*]\s*/, "") });
   const out = [];
   for (const u of units) {
     if (u.heading || u.table) continue;
@@ -207,7 +228,7 @@ export function countMismatch(units, ctx) {
       // durations ("12 months" vs "6 months") are everywhere, so they need two shared topic words
       const hit = same.find((n) => [...n.words].filter((w) => w !== c.noun && st.has(w)).length >= (c.generic ? 2 : 1));
       if (!hit) continue;
-      out.push(f("count-mismatch", "warning", u, c.raw, `Your notes say "${hit.raw}" ("${hit.line.length > 90 ? hit.line.slice(0, 87) + "..." : hit.line}"), not ${c.raw}.`));
+      out.push(f("count-mismatch", "error", u, c.raw, `Your notes say "${hit.raw}" ("${hit.line.length > 90 ? hit.line.slice(0, 87) + "..." : hit.line}"), not ${c.raw}.`));
     }
   }
   return out;

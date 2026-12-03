@@ -35,11 +35,11 @@ export function inventedQuotes(units, ctx) {
 
 /** 10. A figure given per month in your notes but per year here (or the other way round). */
 const PERIOD = [
-  ["day", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per day|a day|\/day|daily|each day)\b/i],
-  ["week", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per week|a week|\/wk|\/week|weekly|each week)\b/i],
-  ["month", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per month|a month|\/mo|\/month|monthly|each month|MRR)\b/i],
-  ["quarter", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per quarter|a quarter|quarterly|each quarter)\b/i],
-  ["year", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,2}?(?:per year|a year|\/yr|\/year|annually|annual|yearly|each year|ARR)\b/i],
+  ["day", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,4}?(?:per day|a day|\/day|daily|each day)\b/i],
+  ["week", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,4}?(?:per week|a week|\/wk|\/week|weekly|each week)\b/i],
+  ["month", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,4}?(?:per month|a month|\/mo|\/month|monthly|each month|MRR)\b/i],
+  ["quarter", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,4}?(?:per quarter|a quarter|quarterly|each quarter)\b/i],
+  ["year", /^\s*(?:\/(?:user|seat|member|account|workspace|org)s?)?(?:[\w-]+\s+){0,4}?(?:per year|a year|\/yr|\/year|annually|annual|yearly|each year|ARR)\b/i],
 ];
 const STOP = new Set("the a an and or of for on in to is are was were be we our it its this that with per each about around roughly usd eur gbp inr dollars".split(" "));
 const topic = (s) => new Set(s.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !STOP.has(w)) ?? []);

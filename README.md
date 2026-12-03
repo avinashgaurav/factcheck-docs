@@ -42,6 +42,8 @@ Every option, the full workflow file and the limits are in [docs/USAGE.md](docs/
 
 **In the browser:** [avinashgaurav.github.io/manti](https://avinashgaurav.github.io/manti/). Paste text or drop a Word, PDF or markdown file. Nothing is uploaded.
 
+**In Chrome** (beta): select a draft on any page, right-click, **Check with Manti**. [Install steps](extension/README.md#install).
+
 **In the terminal** (Node 18+, no dependencies):
 
 ```bash

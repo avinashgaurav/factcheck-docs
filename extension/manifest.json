@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "minimum_chrome_version": "127",
-  "name": "Manti: fact-check AI-written docs",
+  "name": "Manti",
   "short_name": "Manti",
   "version": "0.1.0",
   "description": "Select an AI-written draft and your notes. Manti flags made-up numbers, wrong maths, fake sources and bad dates. Runs offline.",

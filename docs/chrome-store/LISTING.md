@@ -2,7 +2,7 @@
 
 Copy each field into the developer dashboard.
 
-**Name:** Manti: fact-check AI-written docs
+**Name:** Manti
 
 **Summary** (132 characters max):
 Select an AI-written draft and your notes. Manti flags made-up numbers, wrong maths, fake sources and bad dates. Runs offline.

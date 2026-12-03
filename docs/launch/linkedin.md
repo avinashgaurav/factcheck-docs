@@ -25,7 +25,7 @@ I publish the misses too: it caught 93% of 799 mistakes I planted (on rules I tu
 Free and open source. Try the example on the page, it takes 10 seconds:
 https://avinashgaurav.github.io/manti/
 
-Also on npm, as a GitHub Action on the Marketplace, and as a Claude Code plugin.
+Also a Chrome extension in beta (select a draft on any page, right-click, check; install steps on GitHub until it's in the Web Store), on npm, as a GitHub Action on the Marketplace, and as a Claude Code plugin.
 
 If you write with AI, I'd love to know what it catches in your drafts, and what it misses.
 

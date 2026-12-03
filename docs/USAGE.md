@@ -17,8 +17,8 @@ npx @avinashgaurav/manti draft.md -s notes.md --json                      # mach
 npx @avinashgaurav/manti draft.md -s notes.md --fail-under 80             # exit 1 below 80, for CI
 npx @avinashgaurav/manti draft.md -s notes.md --fix > fixed.md            # safe fixes; what's left goes to stderr
 npx @avinashgaurav/manti draft.md -s notes.md --allow Acme,Northwind      # names that are fine
+npx @avinashgaurav/manti --version                                        # which release you have
 ANTHROPIC_API_KEY=... npx @avinashgaurav/manti draft.md -s notes.md --ai  # add the optional AI double-check
-npx @avinashgaurav/manti --version                                         # which release you have
 GEMINI_API_KEY=... npx @avinashgaurav/manti draft.md -s notes.md --ai     # same, with Gemini
 ```
 

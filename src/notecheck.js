@@ -203,7 +203,7 @@ function counts(text) {
     const noun = DESCRIBERS.has(m[2].toLowerCase()) && w2 ? w2 : w1;
     if (!noun || STOP.has(m[2].toLowerCase()) || ["time", "per", "percent", "point", "item", "thing", "one", "more"].includes(noun)) continue;
     // the counted thing ends at the noun: "15 sign-ups this week" is shown as "15 sign-ups"
-    const raw = DESCRIBERS.has(m[2].toLowerCase()) && m[3] ? m[0] : `${m[1]} ${m[2]}`;
+    const raw = DESCRIBERS.has(m[2].toLowerCase()) && m[3] ? m[0] : m[0].match(/^\S+\s+[a-z][a-z-]+/i)[0]; // a slice of the line, spacing kept, so highlight and Fix still find it
     out.push({ v, raw, noun, desc: DESCRIBERS.has(m[2].toLowerCase()) ? m[2].toLowerCase() : "", generic: GENERIC.has(noun) });
   }
   return out;

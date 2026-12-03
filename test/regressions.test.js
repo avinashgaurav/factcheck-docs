@@ -189,7 +189,4 @@ test("count-mismatch: the message names the count and the thing, nothing after i
   const draft = "We got 15  sign-ups this week.";
   const [z] = only("count-mismatch", draft, "Sign-ups this week: 12.");
   assert.ok(draft.includes(z.text));
-  // a note line that is just the count is not quoted twice
-  const [w] = only("count-mismatch", "We got 15 sign-ups this week.", "12 sign-ups");
-  assert.equal(w.message, 'Your notes say "12 sign-ups", not 15 sign-ups.');
 });

@@ -23,6 +23,7 @@ Options:
                           Sends the draft and notes to that provider. Needs --source.
   --ai-model <id>         Model for --ai (default: ${AI_MODEL}, or ${GEMINI_MODEL} with a Gemini key).
   --json                  Print the full result as JSON.
+  -v, --version           Print the version.
   -h, --help              Show this help.
 `;
 
@@ -35,6 +36,7 @@ function parse(argv) {
       return argv[++i];
     };
     if (a === "-h" || a === "--help") o.help = true;
+    else if (a === "-v" || a === "--version") o.version = true;
     else if (a === "-s" || a === "--source") o.sources.push(next());
     else if (a === "--today") o.today = next();
     else if (a === "--only") o.only.push(...next().split(","));
@@ -65,6 +67,11 @@ function read(path) {
 }
 
 const opts = parse(process.argv.slice(2));
+if (opts.version) {
+  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  process.stdout.write(`${version}\n`);
+  process.exit(0);
+}
 if (opts.help || !opts.file) {
   process.stdout.write(HELP);
   process.exit(opts.help ? 0 : 2);

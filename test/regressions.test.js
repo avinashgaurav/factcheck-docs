@@ -161,3 +161,19 @@ test("notes-conflict: nobody or 0 in the notes, every or all in the draft", () =
   assert.equal(only("notes-conflict", "Every sign-up connected a cloud account.", src).length, 1);
   assert.equal(only("notes-conflict", "No sign-up has connected a cloud account yet.", src).length, 0);
 });
+
+test("notes-conflict: clean statuses and other phases are not contradictions", () => {
+  assert.equal(only("notes-conflict", "We resolved all blockers.", "Blockers: 0").length, 0);
+  assert.equal(only("notes-conflict", "The all-hands covered risks.", "Risks: None").length, 0);
+  assert.equal(only("notes-conflict", "Phase 2 is running on schedule.", "Phase 1 ended on 30 Nov.").length, 0);
+  assert.equal(only("notes-conflict", "Phase 1 is still running.", "Phase 1 ended on 30 Nov.").length, 1);
+  assert.equal(only("notes-conflict", "Running costs for the trial program are $5k.", "Trial program ended on 1 Dec.").length, 0);
+  assert.equal(only("notes-conflict", "Cloud spend is running at $40k a month.", "Cloud spend stopped growing in November.").length, 0);
+  // the "none" rule still applies alongside "nobody"
+  assert.equal(only("notes-conflict", "Three customers agreed to pricing.", "No customers have agreed to pricing.").length, 1);
+});
+
+test("role-change: a shortened title is the same title", () => {
+  assert.equal(only("role-change", "Priya (Executive) leads.", "Priya (Account Executive) leads.").length, 0);
+  assert.equal(only("role-change", "Priya (Account Manager) leads.", "Priya (Product Manager) leads.").length, 1);
+});

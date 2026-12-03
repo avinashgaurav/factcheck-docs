@@ -66,7 +66,7 @@ export function factcheck(doc, opts = {}) {
     if (x.check !== "unsourced-number") continue;
     const v = findNumbers(x.text)[0]?.value ?? (/^\d[\d,]*(?:\.\d+)?$/.test(x.text.trim()) ? parseFloat(x.text.replace(/,/g, "")) : null);
     if (v == null) continue;
-    if (findings.some((y) => SPECIFIC.has(y.check) && y.line === x.line && (findNumbers(y.text).some((n) => n.value === v) || parseFloat(y.text.replace(/,/g, "")) === v))) findings.splice(k, 1);
+    if (findings.some((y) => SPECIFIC.has(y.check) && y.line === x.line && (findNumbers(y.text).some((n) => n.value === v) || (y.check === "count-mismatch" && parseFloat(y.text.replace(/,/g, "")) === v)))) findings.splice(k, 1);
   }
   const extra = opts.extra ?? [];
   findings.push(...extra);
